@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">SeniorAssistant</string>
+
+    <!-- Start Screen -->
+    <string name="title_communication">KOMUNIKACJA</string>
+    <string name="btn_call">ZADZWOŃ</string>
+    <string name="btn_sms">WYŚLIJ SMS</string>
+    <string name="btn_photos">ZDJĘCIA</string>
+
+    <!-- Bottom Bar -->
+    <string name="nav_start">START</string>
+    <string name="nav_reminders">PRZYPOMNIENIA</string>
+    <string name="nav_calendar">KALENDARZ</string>
+    <string name="nav_alarm">ALARM</string>
 </resources>

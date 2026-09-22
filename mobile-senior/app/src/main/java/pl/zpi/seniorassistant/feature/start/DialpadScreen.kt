@@ -27,6 +27,8 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,20 +130,21 @@ fun DialpadScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onPress = {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitFirstDown()
                                         if (typedNumber.isNotEmpty()) {
                                             typedNumber = typedNumber.dropLast(1)
                                         }
                                         isDeleting = true
-                                        tryAwaitRelease()
+                                        waitForUpOrCancellation()
                                         isDeleting = false
                                     }
-                                )
+                                }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Backspace, contentDescription = "Usuń", tint = Color.DarkGray)
+                        Icon(Icons.Default.Backspace, contentDescription = "Delete", tint = Color.DarkGray)
                     }
                 }
             }

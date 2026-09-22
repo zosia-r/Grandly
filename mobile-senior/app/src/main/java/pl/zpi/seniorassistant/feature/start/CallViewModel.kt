@@ -21,7 +21,7 @@ class CallViewModel @Inject constructor(
 
     fun fetchContacts() {
         viewModelScope.launch {
-            _contacts.value = contactsRepository.getFavouriteContacts()
+            _contacts.value = contactsRepository.getContacts()
         }
     }
 }

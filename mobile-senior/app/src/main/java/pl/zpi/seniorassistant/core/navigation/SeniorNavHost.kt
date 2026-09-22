@@ -11,6 +11,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import pl.zpi.seniorassistant.feature.start.CallScreen
+import pl.zpi.seniorassistant.feature.start.DialpadScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 
 @Composable
@@ -40,7 +41,13 @@ fun SeniorNavHost(
         composable(NavRoute.Call.route) {
             CallScreen(
                 onBackClick = { navController.popBackStack() },
-                onDialpadClick = { /* TODO */ }
+                onDialpadClick = { navController.navigate(NavRoute.Dialpad.route) }
+            )
+        }
+
+        composable(NavRoute.Dialpad.route) {
+            DialpadScreen(
+                onBackClick = { navController.popBackStack() }
             )
         }
 

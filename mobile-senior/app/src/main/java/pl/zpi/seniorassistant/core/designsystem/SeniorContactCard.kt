@@ -1,6 +1,5 @@
 package pl.zpi.seniorassistant.core.designsystem
 
-import android.text.Layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -17,56 +16,58 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
+import androidx.compose.material.icons.filled.Star
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeniorContactCard(
     initials: String,
     name: String,
     circleColor: Color,
+    isFavorite: Boolean,
     onCallClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
+        onClick = onCallClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .background(circleColor, CircleShape),
+                modifier = Modifier.size(64.dp).background(circleColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = initials,
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(text = initials, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
+
             Spacer(modifier = Modifier.width(16.dp))
 
-            Text(
-                text = name,
-                modifier = Modifier.weight(1f),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF003366)
+                    )
+                    if (isFavorite) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(Icons.Default.Star, contentDescription = "Ulubiony", tint = Color(0xFFFFC107)) // Złoty kolor
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.width(16.dp))
 
-            FilledIconButton(
-                onClick = onCallClick,
-                modifier = Modifier.size(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF4CAF50))
+            Box(
+                modifier = Modifier.size(56.dp).background(Color(0xFF4CAF50), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Call,

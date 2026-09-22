@@ -25,6 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.core.utils.makeDirectCall
+import kotlin.math.abs
 
 @Composable
 fun CallScreen(
@@ -35,6 +37,16 @@ fun CallScreen(
 ) {
     val context = LocalContext.current
     val contacts by viewModel.contacts.collectAsState()
+    var numberToCall by remember { mutableStateOf<String?>(null) }
+
+    val callPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            numberToCall?.let { makeDirectCall(context, it) }
+        }
+        numberToCall = null
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -96,14 +108,20 @@ fun CallScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(contacts) { contact ->
-                val color = avatarColors[(contact.id.toInt() % avatarColors.size)]
+                val color = avatarColors[abs(contact.id.hashCode()) % avatarColors.size]
 
                 SeniorContactCard(
                     initials = contact.initials,
                     name = contact.name,
                     circleColor = color,
+                    isFavorite = contact.isFavorite,
                     onCallClick = {
-                        // TODO
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                            makeDirectCall(context, contact.number)
+                        } else {
+                            numberToCall = contact.number
+                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                        }
                     }
                 )
             }

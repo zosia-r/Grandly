@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Settings, Menu, X } from 'lucide-react';
 
-type View = 'dashboard' | 'alerts' | 'calendar';
+type View = 'dashboard' | 'alerts' | 'calendar' | 'reports';
 
 export const Layout = ({
   children,
@@ -40,7 +40,6 @@ export const Layout = ({
     { key: 'alerts', icon: <Bell size={20} />, label: 'Powiadomienia' },
     { key: 'calendar', icon: <Calendar size={20} />, label: 'Kalendarz & Leki' },
     { key: 'reports', icon: <FileText size={20} />, label: 'Raporty Zdrowotne' },
-    { key: 'settings', icon: <Settings size={20} />, label: 'Ustawienia' },
   ] as const;
 
   return (
@@ -92,7 +91,9 @@ export const Layout = ({
                   ? activeView === 'alerts'
                   : item.key === 'calendar'
                     ? activeView === 'calendar'
-                    : false;
+                    : item.key === 'reports'
+                      ? activeView === 'reports'
+                      : false;
 
             return (
               <NavItem
@@ -104,6 +105,7 @@ export const Layout = ({
                   if (item.key === 'dashboard') setActiveView('dashboard');
                   if (item.key === 'alerts') setActiveView('alerts');
                   if (item.key === 'calendar') setActiveView('calendar');
+                  if (item.key === 'reports') setActiveView('reports');
                   setIsSidebarOpen(false);
                 }}
               />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray';
 

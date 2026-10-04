@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Layout } from './components/Layout';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { Calendar } from './features/calendar/Calendar';
+import { Alerts } from './features/alerts/Alerts';
 
 type View = 'dashboard' | 'alerts' | 'calendar';
 
@@ -12,6 +13,8 @@ function App() {
     switch (activeView) {
       case 'calendar':
         return <Calendar />;
+      case 'alerts':
+        return <Alerts />;
       default:
         return <Dashboard />;
     }
@@ -22,6 +25,8 @@ function App() {
       title={
         activeView === 'dashboard'
           ? 'Dashboard'
+        : activeView === 'alerts'
+          ? 'Alerts'
           : 'Kalendarz & Leki'
       }
       activeView={activeView}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, Activity, Pill, Footprints, Stethoscope, Check, Clock } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, Dot, type Tone } from '../../components/ui';
+import { ChevronLeft, ChevronRight, Activity, Pill, Footprints, Stethoscope, Check} from 'lucide-react';
+import { Card, SectionHeader, Pill as SoftPill, IconTile, Dot, type Tone } from '../../components/ui';
 
 // ============================================================
 // MOCK — GET /api/v1/seniors/{senior_id}/calendar?date=2026-09-02
@@ -102,7 +102,6 @@ export const Calendar = () => {
     year: 'numeric',
   });
 
-  const selectedDayEvents = eventsByDay[selectedDay] ?? [];
   const selectedPlan = selectedDay === 2 ? dailyPlan : [];
   const selectedProgress = selectedDay === 2 ? progress : { completed: 0, total: 0 };
 

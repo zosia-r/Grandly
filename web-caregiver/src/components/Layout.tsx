@@ -102,6 +102,7 @@ export const Layout = ({
                 active={isActive}
                 onClick={() => {
                   if (item.key === 'dashboard') setActiveView('dashboard');
+                  if (item.key === 'alerts') setActiveView('alerts');
                   if (item.key === 'calendar') setActiveView('calendar');
                   setIsSidebarOpen(false);
                 }}

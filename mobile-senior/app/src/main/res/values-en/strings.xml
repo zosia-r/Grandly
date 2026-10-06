@@ -18,4 +18,12 @@
     <string name="btn_back">BACK</string>
     <string name="btn_enter_number">ENTER NUMBER</string>
     <string name="empty_contacts">No favorite contacts found on the phone. Add them in your address book.</string>
+
+    <!-- SMS screen -->
+    <string name="title_send_sms">SEND SMS</string>
+    <string name="hint_select_recipient">Select recipient...</string>
+    <string name="hint_type_message">Type message...</string>
+    <string name="btn_dictate">VOICE TYPING</string>
+    <string name="btn_send">SEND</string>
+
 </resources>

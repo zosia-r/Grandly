@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.designsystem
+package pl.zpi.seniorassistant.feature.start
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

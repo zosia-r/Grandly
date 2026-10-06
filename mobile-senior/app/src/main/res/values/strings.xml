@@ -18,4 +18,12 @@
     <string name="btn_back">WSTECZ</string>
     <string name="btn_enter_number">WPISZ NUMER</string>
     <string name="empty_contacts">Brak ulubionych kontaktów w telefonie. Dodaj je w książce adresowej.</string>
+
+    <!-- SMS screen -->
+    <string name="title_send_sms">WYŚLIJ SMS</string>
+    <string name="hint_select_recipient">Wybierz odbiorcę...</string>
+    <string name="hint_type_message">Wpisz wiadomość...</string>
+    <string name="btn_dictate">DYKTUJ GŁOSOWO</string>
+    <string name="btn_send">WYŚLIJ</string>
+
 </resources>

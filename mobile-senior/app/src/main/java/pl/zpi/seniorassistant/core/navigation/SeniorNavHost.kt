@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import pl.zpi.seniorassistant.feature.start.CallScreen
 import pl.zpi.seniorassistant.feature.start.DialpadScreen
+import pl.zpi.seniorassistant.feature.start.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 
 @Composable
@@ -33,7 +34,11 @@ fun SeniorNavHost(
         composable(NavRoute.Start.route) {
             StartScreen(
                 onCallClick = { navController.navigate(NavRoute.Call.route) },
+<<<<<<< HEAD
                 onSmsClick = { /* TODO */ },
+=======
+                onSmsClick = { navController.navigate(NavRoute.Sms.route) },
+>>>>>>> refs/rewritten/chore-frontend-merge-main-into-feat-web-ui-and-resolve-conflicts
                 onPhotosClick = { /* TODO */ }
             )
         }
@@ -51,6 +56,15 @@ fun SeniorNavHost(
             )
         }
 
+<<<<<<< HEAD
+=======
+        composable(NavRoute.Sms.route) {
+            SmsScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+>>>>>>> refs/rewritten/chore-frontend-merge-main-into-feat-web-ui-and-resolve-conflicts
         composable(NavRoute.Reminders.route) { Text("Przypomnienia", modifier = Modifier.padding(innerPadding)) }
         composable(NavRoute.Calendar.route) { Text("Kalendarz", modifier = Modifier.padding(innerPadding)) }
         composable(NavRoute.Alarm.route) { Text("Alarm", modifier = Modifier.padding(innerPadding)) }

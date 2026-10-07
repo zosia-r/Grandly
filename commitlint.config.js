@@ -6,6 +6,8 @@ module.exports = {
       'always', 
       ['frontend', 'mobile', 'backend', 'ml', 'core', 'deps', 'deps-dev']
     ],
-    'scope-empty': [2, 'never'] 
+    'scope-empty': [2, 'never'],
+    'body-max-line-length': [0, 'always'],
+    'footer-max-line-length': [0, 'always']
   }
 };

@@ -5,8 +5,6 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "ZPI Backend"
     API_V1_STR: str = "/api/v1"
 
-    # Baza używana przez aplikację.
-    # Aplikacja korzysta z asynchronicznego SQLAlchemy + asyncpg.
     DATABASE_URL: str = (
         "postgresql+asyncpg://"
         "dev_user:dev_password@127.0.0.1:5433/zpi_db"

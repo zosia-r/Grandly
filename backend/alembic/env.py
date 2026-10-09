@@ -19,7 +19,7 @@ if str(BASE_DIR) not in sys.path:
 
 
 # ============================================================
-# IMPORTY MODELI
+# MODELS
 # ============================================================
 
 from app.db.session import Base

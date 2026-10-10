@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, FilterSelect, PrimaryButton, AlertListRow } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime, type SeverityFilter, type DateFilter,
   severityOptions, dateOptions, filterAlerts, groupAlertsByDate, MOCK_TODAY } from './alerts-data';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
-import logoImage from '../assets/image.png'
+import logoImage from '../assets/logo.jpg'
 
 type View = 'dashboard' | 'alerts' | 'calendar' | 'reports';
 
@@ -58,11 +58,13 @@ export const Layout = ({
       >
         <div className="p-6 flex items-center justify-between">
           <div className="flex items-center gap-3 font-bold text-xl">
-            <img
-              src={logoImage}
-              alt="Logo OpiekaCare"
-              className="w-12 h-12"
-            />
+            <div className="w-12 h-12 rounded-lg border-2 border-purple-900 overflow-hidden bg-white flex items-center justify-center">
+              <img
+                src={logoImage}
+                alt="Logo OpiekaCare"
+                className="w-full h-full object-cover"
+              />
+            </div>
             OpiekaCare
           </div>
           <button

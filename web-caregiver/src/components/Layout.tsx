@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Bell, Calendar, FileText, Settings, Menu, X } from 'lucide-react';
+import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
+import logoImage from '../assets/image.png'
 
 type View = 'dashboard' | 'alerts' | 'calendar' | 'reports';
 
 export const Layout = ({
   children,
-  title = 'Dashboard',
   activeView,
   setActiveView,
 }: {
@@ -58,7 +58,11 @@ export const Layout = ({
       >
         <div className="p-6 flex items-center justify-between">
           <div className="flex items-center gap-3 font-bold text-xl">
-            <div className="w-8 h-8 bg-purple-600 rounded-lg"></div>
+            <img
+              src={logoImage}
+              alt="Logo OpiekaCare"
+              className="w-12 h-12"
+            />
             OpiekaCare
           </div>
           <button
@@ -129,10 +133,6 @@ export const Layout = ({
               {dateString}
             </span>
             <span className="text-gray-400 text-sm hidden sm:block">{timeString}</span>
-            <div className="h-4 w-px bg-gray-300 mx-1 lg:mx-2 hidden sm:block"></div>
-            <span className="text-sm text-gray-400 hidden md:block truncate">
-              OpiekaCare &gt; <strong className="text-gray-800">{title}</strong>
-            </span>
           </div>
 
           <div className="flex items-center gap-3 lg:gap-4">
@@ -145,7 +145,6 @@ export const Layout = ({
               </div>
               <div className="hidden sm:block text-sm">
                 <p className="font-semibold text-gray-800">Opiekun</p>
-                <p className="text-xs text-gray-500">Administrator</p>
               </div>
             </div>
           </div>

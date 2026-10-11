@@ -1,44 +1,25 @@
-import { useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { Calendar } from './features/calendar/Calendar';
 import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
-
-type View = 'dashboard' | 'alerts' | 'calendar' | 'reports';
+import { ROUTES } from './routes';
 
 function App() {
-  const [activeView, setActiveView] = useState<View>('dashboard');
-
-  const renderView = () => {
-    switch (activeView) {
-      case 'calendar':
-        return <Calendar />;
-      case 'alerts':
-        return <Alerts />;
-      case 'reports':
-        return <Reports />;
-      default:
-        return <Dashboard />;
-    }
-  };
-
   return (
-    <Layout
-      title={
-        activeView === 'dashboard'
-          ? 'Dashboard'
-          : activeView === 'alerts'
-            ? 'Alerts'
-            : activeView === 'reports'
-            ? 'Reports'
-            : 'Kalendarz & Leki'
-      }
-      activeView={activeView}
-      setActiveView={setActiveView}
-    >
-      {renderView()}
-    </Layout>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path={ROUTES.dashboard} element={<Dashboard />} />
+          <Route path={ROUTES.alerts} element={<Alerts />} />
+          <Route path={ROUTES.calendar} element={<Calendar />} />
+          <Route path={ROUTES.reports} element={<Reports />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

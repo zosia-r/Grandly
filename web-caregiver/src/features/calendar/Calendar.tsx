@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Activity, Pill, Footprints, Stethoscope, Check} from 'lucide-react';
-import { Card, SectionHeader, Pill as SoftPill, IconTile, Dot, type Tone } from '../../components/ui';
+import { Card, SectionHeader, Pill as SoftPill, IconTile, Dot, type Tone, PageContainer } from '../../components/ui';
 
 // ============================================================
 // MOCK — GET /api/v1/seniors/{senior_id}/calendar?date=2026-09-02
@@ -106,7 +106,7 @@ export const Calendar = () => {
   const selectedProgress = selectedDay === 2 ? progress : { completed: 0, total: 0 };
 
   return (
-    <div className="max-w-7xl mx-auto flex flex-col gap-6">
+    <PageContainer>
       {/* HEADING */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Kalendarz i Leki</h1>
@@ -208,6 +208,6 @@ export const Calendar = () => {
           </Card>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 };

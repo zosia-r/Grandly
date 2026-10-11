@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Card, FilterSelect, PrimaryButton, AlertListRow } from '../../components/ui';
+import { Card, FilterSelect, PrimaryButton, AlertListRow, PageContainer } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime, type SeverityFilter, type DateFilter,
   severityOptions, dateOptions, filterAlerts, groupAlertsByDate, MOCK_TODAY } from './alerts-data';
 
@@ -14,7 +14,7 @@ export const Alerts = () => {
   const markAllAsRead = () => setAlerts((prev) => prev.map((a) => ({ ...a, isRead: true })));
 
   return (
-    <div className="max-w-7xl mx-auto flex flex-col gap-6">
+    <PageContainer>
       {/* HEADING */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -71,6 +71,6 @@ export const Alerts = () => {
           </div>
         ))}
       </Card>
-    </div>
+    </PageContainer>
   );
 };

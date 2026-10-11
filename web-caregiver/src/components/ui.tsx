@@ -1,17 +1,15 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 // ============================================================
-// MARKA — trzy odcienie tej samej rodziny barwy z logo:
-// - dark: tło sidebara (najciemniejszy)
-// - mid: plakietki (Pill) i przycisk główny — coś pomiędzy dark i accent
-// - accent: jaśniejszy, pastelowy fiolet — ikony i delikatne akcenty
+// BRAND
 // ============================================================
 export const brand = {
   dark: '#3A1A5C',
   mid: '#6B4D8C',
   accent: '#8873AD',
-  soft: '#F2F0F8', // bardzo jasny tint do teł plakietek softBg
+  soft: '#F2F0F8',
   softBorder: '#E3DEF0',
 };
 
@@ -19,23 +17,17 @@ export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray';
 
 const toneMap: Record<
   Tone,
-  { dot: string; solidBg: string; solidText: string; softBg: string; softText: string; softBorder: string }
-> = {
+  { dot: string; solidBg: string; solidText: string; softBg: string; softText: string; softBorder: string }> = {
   red: { dot: 'bg-rose-500', solidBg: 'bg-rose-500', solidText: 'text-white', softBg: 'bg-rose-50', softText: 'text-rose-600', softBorder: 'border-rose-100' },
   amber: { dot: 'bg-amber-500', solidBg: 'bg-amber-500', solidText: 'text-white', softBg: 'bg-amber-50', softText: 'text-amber-600', softBorder: 'border-amber-100' },
   green: { dot: 'bg-emerald-500', solidBg: 'bg-emerald-500', solidText: 'text-white', softBg: 'bg-emerald-50', softText: 'text-emerald-600', softBorder: 'border-emerald-100' },
   blue: { dot: 'bg-sky-500', solidBg: 'bg-sky-500', solidText: 'text-white', softBg: 'bg-sky-50', softText: 'text-sky-600', softBorder: 'border-sky-100' },
-  // "purple" = kolor marki. Pełne/"solid" użycia (plakietki Pill, przycisk
-  // główny) dostają odcień pośredni (mid), a ikony/kropki/miękkie tła
-  // zostają w jaśniejszym, pastelowym odcieniu (accent) — tak jak w sidebarze.
   purple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#6B4D8C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
   gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
 };
 
 export const getTone = (tone: Tone) => toneMap[tone];
 
-// Te same tony jako hex — dla SVG/recharts. "purple" = brand.mid
-// (spójne z plakietkami/przyciskiem, nie z jaśniejszymi ikonami).
 export const toneHex: Record<Tone, string> = {
   red: '#F43F5E',
   amber: '#F59E0B',
@@ -55,13 +47,14 @@ export const severityTone: Record<Severity, Tone> = {
 };
 
 // ============================================================
-// LAYOUT PODSTAWOWY
+// BASE LAYOUT
 // ============================================================
 
-export const Card = ({
-  children,
-  className = '',
-}: {
+export const PageContainer = ({ children }: { children: React.ReactNode }) => (
+  <div className="max-w-[1600px] mx-auto flex flex-col gap-6">{children}</div>
+);
+
+export const Card = ({ children, className = '' }: {
   children: React.ReactNode;
   className?: string;
 }) => <div className={`bg-white rounded-2xl p-6 shadow-sm ${className}`}>{children}</div>;
@@ -74,7 +67,7 @@ export const SectionHeader = ({ title, badge }: { title: string; badge?: React.R
 );
 
 // ============================================================
-// PLAKIETKI I ZNACZNIKI
+// BADGES AND MARKERS
 // ============================================================
 
 export const Pill = ({ tone = 'purple', children }: { tone?: Tone; children: React.ReactNode }) => {
@@ -105,8 +98,6 @@ export const Dot = ({ tone = 'purple', className = '' }: { tone?: Tone; classNam
   return <span className={`inline-block rounded-full ${t.dot} ${className}`} />;
 };
 
-// Główny przycisk akcji — płaski kolor marki (bez gradientu:
-// spójniej i poważniej w kontekście medycznym/opiekuńczym)
 export const PrimaryButton = ({
   children,
   onClick,
@@ -127,11 +118,7 @@ export const PrimaryButton = ({
   </button>
 );
 
-export const FilterSelect = ({
-  value,
-  onChange,
-  options,
-}: {
+export const FilterSelect = ({value, onChange, options,}: {
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
@@ -153,7 +140,24 @@ export const FilterSelect = ({
 );
 
 // ============================================================
-// WIERSZ ALERTU / POWIADOMIENIA
+// EMPTY STATE
+// ============================================================
+
+export const EmptyState = ({ icon, text }: { icon: React.ReactNode; text: string }) => (
+  <div className="flex flex-col items-center justify-center py-8 text-center">
+    <span className="text-gray-300">{icon}</span>
+    <p className="text-sm text-gray-400 mt-2">{text}</p>
+  </div>
+);
+
+export const ShowAllLink = ({ to, count }: { to: string; count: number }) => (
+  <Link to={to} className="block text-center text-sm font-medium text-[#6B4D8C] hover:underline pt-3">
+    Zobacz wszystkie ({count})
+  </Link>
+);
+
+// ============================================================
+// ALERT ROW
 // ============================================================
 
 export const AlertListRow = ({

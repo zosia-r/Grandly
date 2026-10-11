@@ -1,6 +1,20 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 
+// ============================================================
+// MARKA — trzy odcienie tej samej rodziny barwy z logo:
+// - dark: tło sidebara (najciemniejszy)
+// - mid: plakietki (Pill) i przycisk główny — coś pomiędzy dark i accent
+// - accent: jaśniejszy, pastelowy fiolet — ikony i delikatne akcenty
+// ============================================================
+export const brand = {
+  dark: '#3A1A5C',
+  mid: '#6B4D8C',
+  accent: '#8873AD',
+  soft: '#F2F0F8', // bardzo jasny tint do teł plakietek softBg
+  softBorder: '#E3DEF0',
+};
+
 export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray';
 
 const toneMap: Record<
@@ -11,11 +25,25 @@ const toneMap: Record<
   amber: { dot: 'bg-amber-500', solidBg: 'bg-amber-500', solidText: 'text-white', softBg: 'bg-amber-50', softText: 'text-amber-600', softBorder: 'border-amber-100' },
   green: { dot: 'bg-emerald-500', solidBg: 'bg-emerald-500', solidText: 'text-white', softBg: 'bg-emerald-50', softText: 'text-emerald-600', softBorder: 'border-emerald-100' },
   blue: { dot: 'bg-sky-500', solidBg: 'bg-sky-500', solidText: 'text-white', softBg: 'bg-sky-50', softText: 'text-sky-600', softBorder: 'border-sky-100' },
-  purple: { dot: 'bg-purple-500', solidBg: 'bg-purple-600', solidText: 'text-white', softBg: 'bg-purple-50', softText: 'text-purple-600', softBorder: 'border-purple-100' },
+  // "purple" = kolor marki. Pełne/"solid" użycia (plakietki Pill, przycisk
+  // główny) dostają odcień pośredni (mid), a ikony/kropki/miękkie tła
+  // zostają w jaśniejszym, pastelowym odcieniu (accent) — tak jak w sidebarze.
+  purple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#6B4D8C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
   gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
 };
 
 export const getTone = (tone: Tone) => toneMap[tone];
+
+// Te same tony jako hex — dla SVG/recharts. "purple" = brand.mid
+// (spójne z plakietkami/przyciskiem, nie z jaśniejszymi ikonami).
+export const toneHex: Record<Tone, string> = {
+  red: '#F43F5E',
+  amber: '#F59E0B',
+  green: '#10B981',
+  blue: '#0EA5E9',
+  purple: '#6B4D8C',
+  gray: '#9CA3AF',
+};
 
 export type Severity = 'CRITICAL' | 'WARNING' | 'INFO' | 'SUCCESS';
 
@@ -27,7 +55,7 @@ export const severityTone: Record<Severity, Tone> = {
 };
 
 // ============================================================
-// BASIC LAYOUT
+// LAYOUT PODSTAWOWY
 // ============================================================
 
 export const Card = ({
@@ -77,6 +105,8 @@ export const Dot = ({ tone = 'purple', className = '' }: { tone?: Tone; classNam
   return <span className={`inline-block rounded-full ${t.dot} ${className}`} />;
 };
 
+// Główny przycisk akcji — płaski kolor marki (bez gradientu:
+// spójniej i poważniej w kontekście medycznym/opiekuńczym)
 export const PrimaryButton = ({
   children,
   onClick,
@@ -90,7 +120,7 @@ export const PrimaryButton = ({
 }) => (
   <button
     onClick={onClick}
-    className={`flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 transition-colors text-white text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
+    className={`flex items-center justify-center gap-2 bg-[#6B4D8C] hover:bg-[#5A3F75] transition-colors text-white text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
   >
     {icon}
     {children}
@@ -110,7 +140,7 @@ export const FilterSelect = ({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="appearance-none bg-white border border-gray-200 rounded-xl pl-4 pr-9 py-2.5 text-sm font-medium text-gray-600 cursor-pointer hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-100"
+      className="appearance-none bg-white border border-gray-200 rounded-xl pl-4 pr-9 py-2.5 text-sm font-medium text-gray-600 cursor-pointer hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -123,7 +153,7 @@ export const FilterSelect = ({
 );
 
 // ============================================================
-// ALERTS
+// WIERSZ ALERTU / POWIADOMIENIA
 // ============================================================
 
 export const AlertListRow = ({

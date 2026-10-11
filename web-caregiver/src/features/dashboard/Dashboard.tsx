@@ -1,6 +1,6 @@
 import React from 'react';
-import { Check, ArrowUp, ArrowRight, ArrowDown, Stethoscope, Pill, Footprints, Plus } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, PrimaryButton, AlertListRow } from '../../components/ui';
+import { Check, ArrowUp, ArrowRight, ArrowDown, Stethoscope, Pill, Footprints } from 'lucide-react';
+import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, AlertListRow } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime } from '../alerts/alerts-data.tsx';
 
 // ============================================================
@@ -72,13 +72,6 @@ const formatTime = (iso: string) =>
 
 export const Dashboard = () => {
   const data = mockDashboardSummary;
-  const dateLabel = new Date().toLocaleDateString('pl-PL', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
   const latestAlerts = mockAlerts.slice(0, 4);
   const unreadCount = mockAlerts.filter((a) => !a.isRead).length;
 
@@ -87,7 +80,7 @@ export const Dashboard = () => {
       {/* HEADING */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, Opiekunie</h1>
-        <p className="text-gray-500 mt-1">Przegląd stanu Jana Kowalskiego — {dateLabel}</p>
+        <p className="text-gray-500 mt-1">Przegląd stanu Jana Kowalskiego</p>
       </div>
 
       {/* MAIN GRID */}
@@ -141,33 +134,7 @@ export const Dashboard = () => {
         <div className="lg:col-span-1 flex flex-col gap-6">
           {/* BEHAVIORAL ANALYSIS AI */}
           <Card>
-            <SectionHeader
-              title="ANALIZA BEHAWIORALNA AI"
-              badge={<span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md">AI</span>}
-            />
-
-            <div className="flex flex-col items-center mb-6">
-              <div className="relative w-32 h-32">
-                <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
-                  <circle cx="60" cy="60" r="52" fill="none" stroke="#F1F5F9" strokeWidth="10" />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="none"
-                    stroke="#10B981"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 52}
-                    strokeDashoffset={2 * Math.PI * 52 * (1 - data.behavioralAnalysis.stabilityScore / 100)}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold text-gray-800">{data.behavioralAnalysis.stabilityScore}%</span>
-                </div>
-              </div>
-              <p className="text-sm text-gray-500 mt-2 text-center">Wskaźnik stabilności</p>
-            </div>
+            <SectionHeader title="ANALIZA BEHAWIORALNA AI"/>
 
             <div className="flex flex-col gap-3">
               {data.behavioralAnalysis.metrics.map((metric) => (
@@ -203,10 +170,6 @@ export const Dashboard = () => {
                 </div>
               ))}
             </div>
-
-            <PrimaryButton className="w-full py-3" icon={<Plus size={16} />}>
-              DODAJ PRZYPOMNIENIE
-            </PrimaryButton>
           </Card>
         </div>
       </div>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { MessageSquareText, Brain, Cpu, AlertTriangle, AlertCircle } from 'lucide-react';
 import { Card, FilterSelect, Dot, type Tone } from '../../components/ui';

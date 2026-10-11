@@ -1,10 +1,13 @@
 package pl.zpi.seniorassistant
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -14,14 +17,30 @@ import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.designsystem.SeniorTopBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
+import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleSmsIntent(intent)
         setContent {
             // TODO our theme
             MainLayout()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSmsIntent(intent)
+    }
+
+    private fun handleSmsIntent(intent: Intent?) {
+        val smsNumber = intent?.getStringExtra("EXTRA_SMS_NUMBER")
+        if (!smsNumber.isNullOrBlank()) {
+            SmsNotificationRouter.pendingPhoneNumber.value = smsNumber
+            intent.removeExtra("EXTRA_SMS_NUMBER")
         }
     }
 }
@@ -32,6 +51,18 @@ fun MainLayout() {
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRouteString = navBackStackEntry?.destination?.route
+
+    val pendingSmsNumber by SmsNotificationRouter.pendingPhoneNumber.collectAsState()
+
+    LaunchedEffect(pendingSmsNumber, currentRouteString) {
+        if (pendingSmsNumber != null && currentRouteString != null) {
+            if (currentRouteString != NavRoute.Sms.route) {
+                navController.navigate(NavRoute.Sms.route) {
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
 
     val currentNavRoute = when (currentRouteString) {
         NavRoute.Start.route -> NavRoute.Start
@@ -57,7 +88,6 @@ fun MainLayout() {
             )
         }
     ) { innerPadding ->
-        // Wywołujemy nasz czysty komponent nawigacyjny
         SeniorNavHost(
             navController = navController,
             innerPadding = innerPadding

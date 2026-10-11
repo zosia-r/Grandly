@@ -6,22 +6,45 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.data.model.SeniorContact
+import pl.zpi.seniorassistant.data.model.SmsMessage
 import pl.zpi.seniorassistant.data.repository.ContactsRepository
+import pl.zpi.seniorassistant.data.repository.SmsRepository
 import javax.inject.Inject
 
 @HiltViewModel
 class CallViewModel @Inject constructor(
-    private val contactsRepository: ContactsRepository
+    private val contactsRepository: ContactsRepository,
+    private val smsRepository: SmsRepository
 ) : ViewModel() {
 
     private val _contacts = MutableStateFlow<List<SeniorContact>>(emptyList())
     val contacts: StateFlow<List<SeniorContact>> = _contacts.asStateFlow()
 
+    private val _messages = MutableStateFlow<List<SmsMessage>>(emptyList())
+    val messages: StateFlow<List<SmsMessage>> = _messages.asStateFlow()
+
     fun fetchContacts() {
         viewModelScope.launch {
             _contacts.value = contactsRepository.getContacts()
         }
+    }
+
+    fun loadMessages(phoneNumber: String) {
+        viewModelScope.launch {
+            _messages.value = smsRepository.getMessagesForNumber(phoneNumber)
+        }
+    }
+
+    fun addOptimisticSentMessage(body: String) {
+        val tempMessage = SmsMessage(
+            id = System.currentTimeMillis(),
+            body = body,
+            timestamp = System.currentTimeMillis(),
+            isFromMe = true
+        )
+        _messages.update { currentList -> currentList + tempMessage }
     }
 }

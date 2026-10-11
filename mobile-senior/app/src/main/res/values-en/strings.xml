@@ -26,4 +26,10 @@
     <string name="btn_dictate">VOICE TYPING</string>
     <string name="btn_send">SEND</string>
 
+    <!-- Reminders screen -->
+    <string name="title_todays_tasks">TODAYS TASKS</string>
+    <string name="title_todays_progress">TODAYS PROGRESS</string>
+    <string name="btn_task_done">DONE</string>
+    <string name="btn_task_do">DO</string>
+
 </resources>

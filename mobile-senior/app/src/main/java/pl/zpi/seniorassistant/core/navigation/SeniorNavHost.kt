@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import pl.zpi.seniorassistant.feature.reminders.RemindersScreen
 import pl.zpi.seniorassistant.feature.start.CallScreen
 import pl.zpi.seniorassistant.feature.start.DialpadScreen
 import pl.zpi.seniorassistant.feature.start.SmsScreen
@@ -58,8 +59,13 @@ fun SeniorNavHost(
             )
         }
 
-        composable(NavRoute.Reminders.route) { Text("Przypomnienia", modifier = Modifier.padding(innerPadding)) }
+
+        composable(NavRoute.Reminders.route) {
+            RemindersScreen()
+        }
+
+
         composable(NavRoute.Calendar.route) { Text("Kalendarz", modifier = Modifier.padding(innerPadding)) }
         composable(NavRoute.Alarm.route) { Text("Alarm", modifier = Modifier.padding(innerPadding)) }
+            }
     }
-}

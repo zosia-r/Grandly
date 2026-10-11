@@ -26,4 +26,10 @@
     <string name="btn_dictate">DYKTUJ GŁOSOWO</string>
     <string name="btn_send">WYŚLIJ</string>
 
+    <!-- Reminders screen -->
+    <string name="title_todays_tasks">DZISIEJSZE ZADANIA</string>
+    <string name="title_todays_progress">POSTĘP DNIA</string>
+    <string name="btn_task_done">WYKONANO</string>
+    <string name="btn_task_do">ZROBIONE</string>
+
 </resources>

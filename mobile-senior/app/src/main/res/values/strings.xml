@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SeniorAssistant</string>
+    <string name="app_name">Grandly</string>
 
     <!-- Start Screen -->
     <string name="title_communication">KOMUNIKACJA</string>
@@ -31,5 +31,23 @@
     <string name="title_todays_progress">POSTĘP DNIA</string>
     <string name="btn_task_done">WYKONANO</string>
     <string name="btn_task_do">ZROBIONE</string>
+
+    <!-- OnboardingScreen -->
+    <string name="onboarding_title">Konfiguracja aplikacji</string>
+    <string name="onboarding_caregiver_hint">Wskazówka: Przejdź przez tę instrukcję razem z opiekunem lub bliską osobą.</string>
+    <string name="onboarding_steps_title">Jak przygotować telefon?</string>
+    <string name="onboarding_steps_subtitle">Aby wiadomości SMS wyświetlały się na dużym, czytelnym ekranie:</string>
+    <string name="onboarding_step_1">Kliknij niebieski przycisk poniżej: „Rozpocznij konfigurację”.</string>
+    <string name="onboarding_step_2">W okienku, które się pojawi, zaznacz „Gradly” i kliknij „Ustaw jako domyślną”.</string>
+    <string name="onboarding_step_3">Kliknij „Zezwól”, gdy telefon zapyta o dostęp do kontaktów i powiadomień.</string>
+    <string name="btn_start_setup">ROZPOCZNIJ KONFIGURACJĘ</string>
+    <string name="onboarding_all_ready">Wszystko gotowe!</string>
+    <string name="btn_go_to_app">PRZEJDŹ DO APLIKACJI</string>
+    <string name="btn_skip_for_now">POMIŃ NA RAZIE</string>
+
+    <!-- SmsScreen (dodatkowe komunikaty) -->
+    <string name="error_no_sms_permission">Brak uprawnień do wysłania SMS</string>
+    <string name="sms_select_contact_prompt">Wybierz osobę z listy powyżej,\naby zobaczyć rozmowę.</string>
+    <string name="sms_no_messages_prompt">Brak wiadomości z: %1$s.\nNapisz pierwszą wiadomość poniżej!</string>
 
 </resources>

@@ -1,7 +1,6 @@
-import React from 'react';
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { MessageSquareText, Brain, Cpu, AlertTriangle, AlertCircle } from 'lucide-react';
-import { Card, FilterSelect, Dot, type Tone } from '../../components/ui';
+import { Card, FilterSelect, Dot, type Tone, PageContainer } from '../../components/ui';
 import { MetricCard, InlineAlert, GaugeChart, toneHex } from './reports-ui';
 import { mlReportsSummary, nlpAlertMessage, telemetryAlertMessage, nlpTrendData, nlpAxisTickDates, nlpThreshold, reactionTimeThreshold,
   reactionTimeData, typingSpeedThreshold, typingSpeedData, stabilityDetails, formatShortDate, type SummaryStatus} from './ml-reports-data';
@@ -37,7 +36,7 @@ export const Reports = () => {
   const anomTrend = anomalyTrendMap[weeklyAnomalies.trend];
 
   return (
-    <div className="max-w-7xl mx-auto flex flex-col gap-6">
+    <PageContainer>
       {/* HEADING */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -308,6 +307,6 @@ export const Reports = () => {
           </Card>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 };

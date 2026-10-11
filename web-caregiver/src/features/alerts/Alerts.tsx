@@ -1,23 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Card, FilterSelect, PrimaryButton, AlertListRow, type Severity} from '../../components/ui';
-import { mockAlerts, alertIcon, formatAlertTime, formatGroupLabel, MOCK_TODAY } from './alerts-data';
-
-type SeverityFilter = 'ALL' | Severity;
-type DateFilter = 'ALL' | 'TODAY' | 'YESTERDAY';
-
-const severityOptions: { value: SeverityFilter; label: string }[] = [
-  { value: 'ALL', label: 'Wszystkie priorytety' },
-  { value: 'CRITICAL', label: 'Pilne' },
-  { value: 'WARNING', label: 'Ostrzeżenia' },
-  { value: 'INFO', label: 'Informacyjne' },
-  { value: 'SUCCESS', label: 'Pozytywne' },
-];
-
-const dateOptions: { value: DateFilter; label: string }[] = [
-  { value: 'ALL', label: 'Wszystkie daty' },
-  { value: 'TODAY', label: 'Dziś' },
-  { value: 'YESTERDAY', label: 'Wczoraj' },
-];
+import { useMemo, useState } from 'react';
+import { Card, FilterSelect, PrimaryButton, AlertListRow, PageContainer } from '../../components/ui';
+import { mockAlerts, alertIcon, formatAlertTime, type SeverityFilter, type DateFilter,
+  severityOptions, dateOptions, filterAlerts, groupAlertsByDate, MOCK_TODAY } from './alerts-data';
 
 export const Alerts = () => {
   const [alerts, setAlerts] = useState(mockAlerts);
@@ -25,40 +9,18 @@ export const Alerts = () => {
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;
-
-  const filtered = useMemo(() => {
-    return alerts.filter((a) => {
-      if (severityFilter !== 'ALL' && a.severity !== severityFilter) return false;
-      if (dateFilter !== 'ALL') {
-        const label = formatGroupLabel(a.timestamp.slice(0, 10), MOCK_TODAY);
-        if (dateFilter === 'TODAY' && label !== 'DZIŚ') return false;
-        if (dateFilter === 'YESTERDAY' && label !== 'WCZORAJ') return false;
-      }
-      return true;
-    });
-  }, [alerts, severityFilter, dateFilter]);
-
-  // Grupowanie przefiltrowanej listy wg dnia, z zachowaniem kolejności
-  const groups = useMemo(() => {
-    const map = new Map<string, typeof filtered>();
-    for (const alert of filtered) {
-      const label = formatGroupLabel(alert.timestamp.slice(0, 10), MOCK_TODAY);
-      if (!map.has(label)) map.set(label, []);
-      map.get(label)!.push(alert);
-    }
-    return Array.from(map.entries());
-  }, [filtered]);
-
+  const filtered = useMemo(() => filterAlerts(alerts, severityFilter, dateFilter, MOCK_TODAY), [alerts, severityFilter, dateFilter]);
+  const groups = useMemo(() => groupAlertsByDate(filtered, MOCK_TODAY), [filtered]);
   const markAllAsRead = () => setAlerts((prev) => prev.map((a) => ({ ...a, isRead: true })));
 
   return (
-    <div className="max-w-7xl mx-auto flex flex-col gap-6">
+    <PageContainer>
       {/* HEADING */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Powiadomienia i Alerty</h1>
           <p className="text-gray-500 mt-1">
-            {alerts.length} zdarzeń systemowych — {unreadCount} nieprzeczytanych
+            {alerts.length} zdarzeń — {unreadCount} nieprzeczytanych
           </p>
         </div>
 
@@ -109,6 +71,6 @@ export const Alerts = () => {
           </div>
         ))}
       </Card>
-    </div>
+    </PageContainer>
   );
 };

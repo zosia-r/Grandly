@@ -13,7 +13,7 @@ export const brand = {
   softBorder: '#E3DEF0',
 };
 
-export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray';
+export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray' | 'darkPurple' | 'lightPurple';
 
 const toneMap: Record<
   Tone,
@@ -24,6 +24,8 @@ const toneMap: Record<
   blue: { dot: 'bg-sky-500', solidBg: 'bg-sky-500', solidText: 'text-white', softBg: 'bg-sky-50', softText: 'text-sky-600', softBorder: 'border-sky-100' },
   purple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#6B4D8C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
   gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
+  darkPurple: { dot: 'bg-[#3A1A5C]', solidBg: 'bg-[#3A1A5C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#3A1A5C]', softBorder: 'border-[#E3DEF0]' },
+  lightPurple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#8873AD]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
 };
 
 export const getTone = (tone: Tone) => toneMap[tone];
@@ -35,6 +37,8 @@ export const toneHex: Record<Tone, string> = {
   blue: '#0EA5E9',
   purple: '#6B4D8C',
   gray: '#9CA3AF',
+  darkPurple: '#3A1A5C',
+  lightPurple: '#8873AD',
 };
 
 export type Severity = 'CRITICAL' | 'WARNING' | 'INFO' | 'SUCCESS';
@@ -60,9 +64,11 @@ export const Card = ({ children, className = '' }: {
 }) => <div className={`bg-white rounded-2xl p-6 shadow-sm ${className}`}>{children}</div>;
 
 export const SectionHeader = ({ title, badge }: { title: string; badge?: React.ReactNode }) => (
-  <div className="flex items-center justify-between mb-4">
-    <h2 className="text-xs font-semibold text-gray-400 tracking-wide">{title}</h2>
-    {badge}
+  <div className="mb-4">
+    <div className="flex items-start justify-between gap-3 pb-3 border-b border-gray-200">
+      <h2 className="text-xs font-semibold text-gray-500 tracking-wide leading-5">{title}</h2>
+      {badge}
+    </div>
   </div>
 );
 
@@ -73,7 +79,9 @@ export const SectionHeader = ({ title, badge }: { title: string; badge?: React.R
 export const Pill = ({ tone = 'purple', children }: { tone?: Tone; children: React.ReactNode }) => {
   const t = getTone(tone);
   return (
-    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${t.solidBg} ${t.solidText}`}>{children}</span>
+    <span className={`inline-flex items-center justify-center text-center whitespace-nowrap text-xs font-semibold px-3 py-1 rounded-full ${t.solidBg} ${t.solidText}`}>
+      {children}
+    </span>
   );
 };
 

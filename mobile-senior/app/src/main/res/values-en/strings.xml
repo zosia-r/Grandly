@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SeniorAssistant</string>
+    <string name="app_name">Grandly</string>
 
     <!-- Start Screen -->
     <string name="title_communication">COMMUNICATION</string>
@@ -25,5 +25,29 @@
     <string name="hint_type_message">Type message...</string>
     <string name="btn_dictate">VOICE TYPING</string>
     <string name="btn_send">SEND</string>
+
+    <!-- Reminders screen -->
+    <string name="title_todays_tasks">TODAYS TASKS</string>
+    <string name="title_todays_progress">TODAYS PROGRESS</string>
+    <string name="btn_task_done">DONE</string>
+    <string name="btn_task_do">DO</string>
+
+    <!-- OnboardingScreen -->
+    <string name="onboarding_title">App Setup</string>
+    <string name="onboarding_caregiver_hint">Tip: Complete this setup guide together with your caregiver or a family member.</string>
+    <string name="onboarding_steps_title">How to prepare your phone?</string>
+    <string name="onboarding_steps_subtitle">To display SMS messages on a large, easy-to-read screen:</string>
+    <string name="onboarding_step_1">Tap the blue button below: \"Start Setup\".</string>
+    <string name="onboarding_step_2">In the window that appears, select \"Grandly\" and tap \"Set as default\".</string>
+    <string name="onboarding_step_3">Tap \"Allow\" when the phone asks for access to contacts and notifications.</string>
+    <string name="btn_start_setup">START SETUP</string>
+    <string name="onboarding_all_ready">All set!</string>
+    <string name="btn_go_to_app">GO TO APP</string>
+    <string name="btn_skip_for_now">SKIP FOR NOW</string>
+
+    <!-- SmsScreen (additional messages) -->
+    <string name="error_no_sms_permission">No permission to send SMS</string>
+    <string name="sms_select_contact_prompt">Select a person from the list above\nto view the conversation.</string>
+    <string name="sms_no_messages_prompt">No messages with: %1$s.\nWrite the first message below!</string>
 
 </resources>

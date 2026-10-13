@@ -1,0 +1,13 @@
+export const ROUTES = {
+  dashboard: '/',
+  alerts: '/powiadomienia',
+  calendar: '/kalendarz',
+  reports: '/raporty',
+} as const;
+
+export const ROUTE_LABELS: Record<string, string> = {
+  [ROUTES.dashboard]: 'Dashboard',
+  [ROUTES.alerts]: 'Powiadomienia',
+  [ROUTES.calendar]: 'Kalendarz & Leki',
+  [ROUTES.reports]: 'Raporty Zdrowotne',
+};

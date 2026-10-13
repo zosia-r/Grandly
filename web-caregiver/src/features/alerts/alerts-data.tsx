@@ -1,15 +1,5 @@
 import React from 'react';
-import {
-  AlertTriangle,
-  Clock,
-  Pill,
-  MapPin,
-  BatteryLow,
-  Smartphone,
-  Activity,
-  Footprints,
-  CheckCircle2,
-} from 'lucide-react';
+import { AlertTriangle, Clock, Pill, MapPin, BatteryLow, Smartphone, Activity, Footprints, CheckCircle2 } from 'lucide-react';
 import { type Severity } from '../../components/ui';
 
 // ============================================================
@@ -26,6 +16,9 @@ export type AlertType =
   | 'VITALS'
   | 'ACTIVITY'
   | 'ROUTINE';
+
+export type SeverityFilter = 'ALL' | Severity;
+export type DateFilter = 'ALL' | 'TODAY' | 'YESTERDAY';
 
 export interface AlertItem {
   id: string;
@@ -48,6 +41,20 @@ export const alertIcon: Record<AlertType, React.ReactNode> = {
   ACTIVITY: <Footprints size={16} />,
   ROUTINE: <CheckCircle2 size={16} />,
 };
+
+export const severityOptions: { value: SeverityFilter; label: string }[] = [
+  { value: 'ALL', label: 'Wszystkie priorytety' },
+  { value: 'CRITICAL', label: 'Pilne' },
+  { value: 'WARNING', label: 'Ostrzeżenia' },
+  { value: 'INFO', label: 'Informacyjne' },
+  { value: 'SUCCESS', label: 'Pozytywne' },
+];
+
+export const dateOptions: { value: DateFilter; label: string }[] = [
+  { value: 'ALL', label: 'Wszystkie daty' },
+  { value: 'TODAY', label: 'Dziś' },
+  { value: 'YESTERDAY', label: 'Wczoraj' },
+];
 
 // Data odniesienia dla grupowania "DZIŚ" / "WCZORAJ" w mocku
 export const MOCK_TODAY = '2026-09-18';
@@ -85,4 +92,31 @@ export const formatGroupLabel = (dateIso: string, referenceDateIso: string) => {
   return new Date(dateIso)
     .toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })
     .toUpperCase();
+};
+
+export const filterAlerts = (
+  alerts: AlertItem[],
+  severityFilter: SeverityFilter,
+  dateFilter: DateFilter,
+  referenceDate: string
+) => {
+  return alerts.filter((a) => {
+    if (severityFilter !== 'ALL' && a.severity !== severityFilter) return false;
+    if (dateFilter !== 'ALL') {
+      const label = formatGroupLabel(a.timestamp.slice(0, 10), referenceDate);
+      if (dateFilter === 'TODAY' && label !== 'DZIŚ') return false;
+      if (dateFilter === 'YESTERDAY' && label !== 'WCZORAJ') return false;
+    }
+    return true;
+  });
+};
+
+export const groupAlertsByDate = (filteredAlerts: AlertItem[], referenceDate: string) => {
+  const map = new Map<string, AlertItem[]>();
+  for (const alert of filteredAlerts) {
+    const label = formatGroupLabel(alert.timestamp.slice(0, 10), referenceDate);
+    if (!map.has(label)) map.set(label, []);
+    map.get(label)!.push(alert);
+  }
+  return Array.from(map.entries());
 };

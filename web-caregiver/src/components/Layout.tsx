@@ -7,11 +7,14 @@ import { ROUTES } from '../routes';
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const location = useLocation();
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const currentPageTitle = ROUTE_LABELS[location.pathname] ?? 'Dashboard';
 
   const dateString = currentTime.toLocaleDateString('pl-PL', {
     weekday: 'short',
@@ -34,7 +37,8 @@ export const Layout = () => {
   ] as const;
 
   return (
-    <div className="flex h-screen bg-[#F5F5F9] font-sans text-gray-800 overflow-hidden">
+    // Tło sidebara = ciemniejszy koniec gradientu z logo (#3A1A5C)
+    <div className="flex h-screen bg-[#F5F5F9] font-sans text-gray-800 overflow-hidden" data-page-title={currentPageTitle}>
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-20 lg:hidden"

@@ -1,7 +1,7 @@
 import type { Tone } from '../../components/ui';
 
 // TYPES
-export type EventType = 'DOCTOR' | 'OTHER';
+export type EventType = 'DOCTOR' | 'BIRTHDAY' | 'OTHER';
 export type PlanItemType = 'MEASUREMENT' | 'MEDICATION' | 'MEDICAL_VISIT' | 'ACTIVITY';
 export type PlanItemStatus = 'TAKEN' | 'SCHEDULED' | 'DONE';
 
@@ -32,11 +32,13 @@ export const formatDateKey = (date: Date): string => {
 // CONSTANTS & CONFIG
 export const EVENT_TONE: Record<EventType, Tone> = {
   DOCTOR: 'blue',
+  BIRTHDAY: 'pink',
   OTHER: 'lightPurple',
 };
 
 export const EVENT_LABEL: Record<EventType, string> = {
   DOCTOR: 'Wizyty lekarskie',
+  BIRTHDAY: 'Urodziny',
   OTHER: 'Inne wydarzenia',
 };
 
@@ -51,9 +53,9 @@ const makeOffsetDateKey = (daysOffset: number): string => {
 };
 
 export const MOCK_EVENTS_BY_DATE: Record<string, EventType[]> = {
-  [todayKey]: ['DOCTOR', 'OTHER'],
+  [todayKey]: ['DOCTOR', 'OTHER', 'BIRTHDAY'],
   [makeOffsetDateKey(2)]: ['DOCTOR'],
-  [makeOffsetDateKey(4)]: ['OTHER'],
+  [makeOffsetDateKey(4)]: ['BIRTHDAY'],
   [makeOffsetDateKey(6)]: ['OTHER'],
   [makeOffsetDateKey(-2)]: ['DOCTOR'],
   [makeOffsetDateKey(9)]: ['DOCTOR', 'OTHER'],

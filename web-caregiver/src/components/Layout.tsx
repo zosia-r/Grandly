@@ -1,20 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
-import { ROUTE_LABELS, ROUTES } from '../routes';
+import { ROUTES } from '../routes';
 
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const location = useLocation();
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const currentPageTitle = ROUTE_LABELS[location.pathname] ?? 'Dashboard';
 
   const dateString = currentTime.toLocaleDateString('pl-PL', {
     weekday: 'short',
@@ -37,8 +34,7 @@ export const Layout = () => {
   ] as const;
 
   return (
-    // Tło sidebara = ciemniejszy koniec gradientu z logo (#3A1A5C)
-    <div className="flex h-screen bg-[#F5F5F9] font-sans text-gray-800 overflow-hidden" data-page-title={currentPageTitle}>
+    <div className="flex h-screen bg-[#F5F5F9] font-sans text-gray-800 overflow-hidden">
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-20 lg:hidden"
@@ -71,7 +67,6 @@ export const Layout = () => {
         </div>
 
         <div className="px-6 py-4">
-          {/* Lekko jaśniejszy odcień tła sidebara (ten sam kierunek co logo) */}
           <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
             <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
             <div className="min-w-0">

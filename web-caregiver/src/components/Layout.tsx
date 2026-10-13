@@ -8,13 +8,17 @@ import { logout } from '../firebase';
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
+    setLogoutError(null);
     try {
       await logout();
+    } catch {
+      setLogoutError('Nie udało się wylogować. Spróbuj ponownie.');
     } finally {
       setIsLoggingOut(false);
     }
@@ -133,6 +137,11 @@ export const Layout = () => {
                 <p className="font-semibold text-gray-800">Opiekun</p>
               </div>
             </div>
+            {logoutError && (
+              <span role="alert" className="text-xs text-rose-600 hidden md:block">
+                {logoutError}
+              </span>
+            )}
             <button
               type="button"
               onClick={handleLogout}

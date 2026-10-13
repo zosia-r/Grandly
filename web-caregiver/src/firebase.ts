@@ -1,14 +1,14 @@
-import { initializeApp } from "firebase/app";
-import type { FirebaseApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-import type { Analytics } from "firebase/analytics";
+import { initializeApp } from "@firebase/app";
+import type { FirebaseApp } from "@firebase/app";
+import { getAnalytics, isSupported } from "@firebase/analytics";
+import type { Analytics } from "@firebase/analytics";
 import {
   getAuth,
   GoogleAuthProvider,
   signOut,
   signInWithPopup,
-} from "firebase/auth";
-import type { UserCredential, Auth } from "firebase/auth";
+} from "@firebase/auth";
+import type { UserCredential, Auth } from "@firebase/auth";
 
 interface FirebaseAuthConfig {
   apiKey?: string;
@@ -32,8 +32,19 @@ const firebaseConfig: FirebaseAuthConfig = {
 
 const app: FirebaseApp = initializeApp(firebaseConfig);
 
-export const analytics: Analytics | null =
-  typeof window !== "undefined" ? getAnalytics(app) : null;
+export let analytics: Analytics | null = null;
+
+if (typeof window !== "undefined") {
+  void isSupported()
+    .then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+    })
+    .catch(() => {
+      analytics = null;
+    });
+}
 
 export const auth: Auth = getAuth(app);
 export const googleProvider: GoogleAuthProvider = new GoogleAuthProvider();

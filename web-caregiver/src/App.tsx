@@ -1,4 +1,9 @@
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { auth } from './firebase';
+import { LoginPage } from './components/LoginPage';
 import { Layout } from './components/Layout';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { Calendar } from './features/calendar/Calendar';
@@ -7,6 +12,26 @@ import { Reports } from './features/reports/Reports';
 import { ROUTES } from './routes';
 
 function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  if (authLoading) {
+    return <div>Ładowanie...</div>;
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
   return (
     <BrowserRouter>
       <Routes>

@@ -1,13 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
+import { Home, Bell, Calendar, FileText, Menu, X, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
+import { logout } from '../firebase';
 
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -122,6 +133,16 @@ export const Layout = () => {
                 <p className="font-semibold text-gray-800">Opiekun</p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              title="Wyloguj się"
+              aria-label="Wyloguj się"
+              className="p-2 cursor-pointer text-gray-500 hover:text-[#8873AD] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+            >
+              <LogOut size={20} />
+            </button>
           </div>
         </header>
 

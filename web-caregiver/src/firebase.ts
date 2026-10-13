@@ -5,6 +5,7 @@ import type { Analytics } from "firebase/analytics";
 import {
   getAuth,
   GoogleAuthProvider,
+  signOut,
   signInWithPopup,
 } from "firebase/auth";
 import type { UserCredential, Auth } from "firebase/auth";
@@ -51,4 +52,8 @@ export const loginWithGoogle = async (): Promise<LoginResult> => {
     console.error("Error during Google SSO login:", error);
     throw error;
   }
+};
+
+export const logout = async (): Promise<void> => {
+  await signOut(auth);
 };

@@ -1,13 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Home, Bell, Calendar, FileText, Menu, X, LogOut } from 'lucide-react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
-import { ROUTES } from '../routes';
+import { ROUTE_LABELS, ROUTES } from '../routes';
+import { logout } from '../firebase';
 
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await logout();
+    } catch {
+      setLogoutError('Nie udało się wylogować. Spróbuj ponownie.');
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -121,6 +136,21 @@ export const Layout = () => {
                 <p className="font-semibold text-gray-800">Opiekun</p>
               </div>
             </div>
+            {logoutError && (
+              <span role="alert" className="text-xs text-rose-600 hidden md:block">
+                {logoutError}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              title="Wyloguj się"
+              aria-label="Wyloguj się"
+              className="p-2 cursor-pointer text-gray-500 hover:text-[#8873AD] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+            >
+              <LogOut size={20} />
+            </button>
           </div>
         </header>
 

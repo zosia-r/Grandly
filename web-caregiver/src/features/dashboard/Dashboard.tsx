@@ -1,7 +1,7 @@
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
 import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, AlertListRow, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime } from '../alerts/alerts-data.tsx';
-import { mockDashboardSummary, mockUpcomingRemindersEmpty, mockDashboardSummaryInactive, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
+import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
 

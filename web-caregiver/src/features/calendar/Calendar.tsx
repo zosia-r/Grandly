@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ReactCalendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
+import './Calendar.css'
 import { Activity, Pill as PillIcon, Footprints, Stethoscope, Check } from 'lucide-react';
 import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer } from '../../components/ui';
 
@@ -55,69 +56,6 @@ export const Calendar: React.FC = () => {
           <Card>
             {/* CUSTOM CALENDAR WRAPPER */}
             <div className="custom-calendar-wrapper">
-              <style>{`
-                .custom-calendar-wrapper .react-calendar {
-                  width: 100%;
-                  border: none;
-                  font-family: inherit;
-                }
-                .custom-calendar-wrapper .react-calendar__navigation {
-                  margin-bottom: 1.5rem;
-                }
-                .custom-calendar-wrapper .react-calendar__navigation button {
-                  min-width: 40px;
-                  height: 40px;
-                  border-radius: 0.75rem;
-                  font-weight: 700;
-                  color: #1f2937;
-                  transition: all 0.15s ease-in-out;
-                }
-                .custom-calendar-wrapper .react-calendar__navigation button:enabled:hover,
-                .custom-calendar-wrapper .react-calendar__navigation button:enabled:focus {
-                  background-color: #F2F0F8;
-                  color: #6B4D8C;
-                }
-                .custom-calendar-wrapper .react-calendar__month-view__weekdays {
-                  text-transform: uppercase;
-                  font-size: 0.75rem;
-                  font-weight: 600;
-                  color: #9ca3af;
-                  margin-bottom: 0.5rem;
-                }
-                .custom-calendar-wrapper .react-calendar__month-view__weekdays abbr {
-                  text-decoration: none;
-                }
-                .custom-calendar-wrapper .react-calendar__tile {
-                  height: 3.75rem;
-                  border-radius: 0.75rem;
-                  display: flex;
-                  flex-direction: column;
-                  align-items: center;
-                  justify-content: center;
-                  gap: 0.25rem;
-                  font-weight: 600;
-                  font-size: 0.875rem;
-                  color: #374151;
-                  transition: all 0.15s ease-in-out;
-                }
-                .custom-calendar-wrapper .react-calendar__tile:enabled:hover {
-                  background-color: #F2F0F8;
-                  color: #6B4D8C;
-                }
-                .custom-calendar-wrapper .react-calendar__tile--now {
-                  background: transparent;
-                  border: 2px solid #8873AD !important;
-                  color: #6B4D8C;
-                }
-                .custom-calendar-wrapper .react-calendar__tile--active,
-                .custom-calendar-wrapper .react-calendar__tile--active:enabled:hover,
-                .custom-calendar-wrapper .react-calendar__tile--active:enabled:focus {
-                  background: #6B4D8C !important;
-                  color: #ffffff !important;
-                  box-shadow: 0 4px 6px -1px rgba(58, 26, 92, 0.25);
-                }
-              `}</style>
-
               <ReactCalendar
                 locale="pl-PL"
                 value={selectedDate}
@@ -130,7 +68,7 @@ export const Calendar: React.FC = () => {
 
                   return (
                     <span className="flex gap-1 h-1.5 items-center justify-center">
-                      {events.slice(0, 2).map((e, i) => (
+                      {events.slice(0, 3).map((e, i) => (
                         <Dot key={i} tone={EVENT_TONE[e]} className="w-1.5 h-1.5" />
                       ))}
                     </span>
@@ -156,7 +94,8 @@ export const Calendar: React.FC = () => {
         <div className="lg:col-span-1 flex flex-col gap-6">
           <Card>
             <SectionHeader
-              title={`PLAN DNIA — ${selectedDateLabel}`}
+              title={`PLAN DNIA`}
+              subtitle={`${selectedDateLabel}`}
               badge={
                 <Pill tone="purple">
                   {dayPlanData.progress.completed} / {dayPlanData.progress.total} ukończone

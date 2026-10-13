@@ -13,7 +13,7 @@ export const brand = {
   softBorder: '#E3DEF0',
 };
 
-export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'gray';
+export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'pink' | 'gray' | 'darkPurple' | 'lightPurple';
 
 const toneMap: Record<
   Tone,
@@ -22,8 +22,11 @@ const toneMap: Record<
   amber: { dot: 'bg-amber-500', solidBg: 'bg-amber-500', solidText: 'text-white', softBg: 'bg-amber-50', softText: 'text-amber-600', softBorder: 'border-amber-100' },
   green: { dot: 'bg-emerald-500', solidBg: 'bg-emerald-500', solidText: 'text-white', softBg: 'bg-emerald-50', softText: 'text-emerald-600', softBorder: 'border-emerald-100' },
   blue: { dot: 'bg-sky-500', solidBg: 'bg-sky-500', solidText: 'text-white', softBg: 'bg-sky-50', softText: 'text-sky-600', softBorder: 'border-sky-100' },
+  pink: { dot: 'bg-pink-500', solidBg: 'bg-pink-500', solidText: 'text-white', softBg: 'bg-pink-50', softText: 'text-pink-600', softBorder: 'border-pink-100' },
   purple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#6B4D8C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
   gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
+  darkPurple: { dot: 'bg-[#3A1A5C]', solidBg: 'bg-[#3A1A5C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#3A1A5C]', softBorder: 'border-[#E3DEF0]' },
+  lightPurple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#8873AD]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
 };
 
 export const getTone = (tone: Tone) => toneMap[tone];
@@ -34,7 +37,10 @@ export const toneHex: Record<Tone, string> = {
   green: '#10B981',
   blue: '#0EA5E9',
   purple: '#6B4D8C',
+  pink: '#EC4899',
   gray: '#9CA3AF',
+  darkPurple: '#3A1A5C',
+  lightPurple: '#8873AD',
 };
 
 export type Severity = 'CRITICAL' | 'WARNING' | 'INFO' | 'SUCCESS';
@@ -59,10 +65,13 @@ export const Card = ({ children, className = '' }: {
   className?: string;
 }) => <div className={`bg-white rounded-2xl p-6 shadow-sm ${className}`}>{children}</div>;
 
-export const SectionHeader = ({ title, badge }: { title: string; badge?: React.ReactNode }) => (
-  <div className="flex items-center justify-between mb-4">
-    <h2 className="text-xs font-semibold text-gray-400 tracking-wide">{title}</h2>
-    {badge}
+export const SectionHeader = ({ title, subtitle, badge }: { title: string; subtitle?: string; badge?: React.ReactNode }) => (
+  <div className="flex items-start justify-between gap-3 mb-4">
+    <div className="min-w-0 flex-1">
+      <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">{title}</h2>
+      {subtitle && <p className="text-sm text-gray-600 mt-0.5 truncate">{subtitle}</p>}
+    </div>
+    {badge && <div className="flex-shrink-0">{badge}</div>}
   </div>
 );
 
@@ -73,14 +82,14 @@ export const SectionHeader = ({ title, badge }: { title: string; badge?: React.R
 export const Pill = ({ tone = 'purple', children }: { tone?: Tone; children: React.ReactNode }) => {
   const t = getTone(tone);
   return (
-    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${t.solidBg} ${t.solidText}`}>{children}</span>
+    <span className={`inline-flex items-center justify-center text-center text-xs font-semibold px-3 py-1 rounded-full ${t.solidBg} ${t.solidText}`}>{children}</span>
   );
 };
 
 export const SoftPill = ({ tone = 'green', children }: { tone?: Tone; children: React.ReactNode }) => {
   const t = getTone(tone);
   return (
-    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${t.softBg} ${t.softText}`}>{children}</span>
+    <span className={`inline-flex items-center justify-center text-center text-xs font-semibold px-3 py-1 rounded-full ${t.softBg} ${t.softText}`}>{children}</span>
   );
 };
 

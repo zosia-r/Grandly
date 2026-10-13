@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
-import { ROUTE_LABELS, ROUTES } from '../routes';
+import { ROUTES } from '../routes';
 
 export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -71,7 +71,6 @@ export const Layout = () => {
         </div>
 
         <div className="px-6 py-4">
-          {/* Lekko jaśniejszy odcień tła sidebara (ten sam kierunek co logo) */}
           <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
             <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
             <div className="min-w-0">

@@ -86,7 +86,6 @@ export const Layout = () => {
         </div>
 
         <div className="px-6 py-4">
-          {/* Lekko jaśniejszy odcień tła sidebara (ten sam kierunek co logo) */}
           <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
             <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
             <div className="min-w-0">

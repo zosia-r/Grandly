@@ -69,7 +69,7 @@ export const Dashboard = () => {
 
         {/* ROW 2 */}
         {/* ALERTS SHORTCUT */}
-        <Card className="col-span-2 h-fit">
+        <Card className="min-[1100px]:col-span-2 h-fit">
           <SectionHeader
             title="POWIADOMIENIA I ALERTY"
             badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
@@ -99,7 +99,7 @@ export const Dashboard = () => {
         </Card>
 
         {/* REMINDERS */}
-        <Card className="col-span-1 h-fit">
+        <Card className="min-[1100px]:col-span-1 h-fit">
           <SectionHeader
             title="NAJBLIŻSZE PRZYPOMNIENIA"
             badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}

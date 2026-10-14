@@ -1,9 +1,10 @@
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, AlertListRow, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
+import { Card, SectionHeader, Pill as PillBadge, IconTile, AlertListRow, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime } from '../alerts/alerts-data.tsx';
 import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
+import { AlertList } from '../alerts/AlertList.tsx';
 
 export const Dashboard = () => {
   const data = mockDashboardSummary;
@@ -31,14 +32,14 @@ export const Dashboard = () => {
             title="STATUS AKTYWNOŚCI"
             badge={
               data.status.isActive ? (
-                <SoftPill tone="green">Aktywny</SoftPill>
+                <PillBadge tone="purple">Aktywny</PillBadge>
               ) : (
-                <SoftPill tone="red">Nieaktywny</SoftPill>
+                <PillBadge tone="red">Nieaktywny</PillBadge>
               )
             }
           />
           <div className="flex items-center gap-4">
-            <IconTile tone={data.status.isActive ? 'green' : 'red'}>
+            <IconTile tone={data.status.isActive ? 'purple' : 'red'}>
               {data.status.isActive ? <Check size={20} /> : <AlertTriangle size={20} />}
             </IconTile>
             <div className="min-w-0">
@@ -78,18 +79,8 @@ export const Dashboard = () => {
             <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
           ) : (
             <>
-              <div className="max-h-[400px] overflow-y-auto pr-1 flex flex-col gap-1">
-                {alertsPreview.visible.map((alert) => (
-                  <AlertListRow
-                    key={alert.id}
-                    icon={alertIcon[alert.type]}
-                    severity={alert.severity}
-                    categoryLabel={alert.categoryLabel}
-                    title={alert.title}
-                    time={formatAlertTime(alert.timestamp)}
-                    isRead={alert.isRead}
-                  />
-                ))}
+              <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
+                <AlertList alerts={alertsPreview.visible} />
               </div>
               {alertsPreview.remainingCount > 0 && (
                 <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />

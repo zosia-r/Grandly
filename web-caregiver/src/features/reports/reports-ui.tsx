@@ -1,15 +1,6 @@
 import React from 'react';
-import { Card, Dot, type Tone, getTone } from '../../components/ui';
+import { Card, Dot, type Tone, getTone, toneHex } from '../../components/ui';
 
-
-export const toneHex: Record<Tone, string> = {
-  red: '#F43F5E',
-  amber: '#F59E0B',
-  green: '#10B981',
-  blue: '#0EA5E9',
-  purple: '#9333EA',
-  gray: '#9CA3AF',
-};
 // ============================================================
 // KARTA METRYKI
 // ============================================================

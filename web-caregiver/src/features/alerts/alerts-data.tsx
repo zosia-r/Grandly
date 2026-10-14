@@ -46,8 +46,6 @@ export const severityOptions: { value: SeverityFilter; label: string }[] = [
   { value: 'ALL', label: 'Wszystkie priorytety' },
   { value: 'CRITICAL', label: 'Pilne' },
   { value: 'WARNING', label: 'Ostrzeżenia' },
-  { value: 'INFO', label: 'Informacyjne' },
-  { value: 'SUCCESS', label: 'Pozytywne' },
 ];
 
 export const dateOptions: { value: DateFilter; label: string }[] = [

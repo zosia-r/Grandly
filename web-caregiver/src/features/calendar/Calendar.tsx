@@ -30,8 +30,7 @@ export const Calendar: React.FC = () => {
   const selectedDateKey = formatDateKey(selectedDate);
   const selectedDateLabel = selectedDate.toLocaleDateString('pl-PL', {
     day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+    month: 'long'
   });
 
   const dayPlanData = getMockDailyPlan(selectedDateKey);
@@ -46,8 +45,8 @@ export const Calendar: React.FC = () => {
     <PageContainer>
       {/* HEADER */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">Kalendarz i Leki</h1>
-        <p className="text-gray-500 mt-1">Harmonogram wizyt i dawkowanie leków</p>
+        <h1 className="text-2xl font-bold text-gray-800">Kalendarz</h1>
+        <p className="text-gray-500 mt-1">Kalendarz i szczegółowy plan dnia</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

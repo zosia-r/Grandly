@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // ============================================================
@@ -93,11 +93,11 @@ export const SoftPill = ({ tone = 'green', children }: { tone?: Tone; children: 
   );
 };
 
-export const IconTile = ({ tone = 'purple', children }: { tone?: Tone; children: React.ReactNode }) => {
+export const IconTile = ({ tone = 'purple', solid = false, children }: { tone?: Tone; solid?: boolean; children: React.ReactNode }) => {
   const t = getTone(tone);
   return (
-    <div className={`w-10 h-10 rounded-xl ${t.softBg} flex items-center justify-center flex-shrink-0`}>
-      <span className={t.softText}>{children}</span>
+    <div className={`w-10 h-10 rounded-xl ${solid ? t.solidBg : t.softBg} flex items-center justify-center flex-shrink-0`}>
+      <span className={solid ? t.solidText : t.softText}>{children}</span>
     </div>
   );
 };
@@ -127,26 +127,82 @@ export const PrimaryButton = ({
   </button>
 );
 
-export const FilterSelect = ({value, onChange, options,}: {
+export const Dropdown = ({
+  value,
+  onChange,
+  options,
+  className = '',
+}: {
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
-}) => (
-  <div className="relative">
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="appearance-none bg-white border border-gray-200 rounded-xl pl-4 pr-9 py-2.5 text-sm font-medium text-gray-600 cursor-pointer hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20"
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-    <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-  </div>
-);
+  className?: string;
+}) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`flex items-center justify-between gap-3 min-w-[190px] bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
+          open ? 'border-[#8873AD] text-[#3A1A5C]' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+        }`}
+      >
+        <span className="truncate">{selected?.label}</span>
+        <ChevronDown size={16} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute right-0 z-20 mt-2 w-full min-w-[190px] bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-1.5"
+        >
+          {options.map((o) => {
+            const active = o.value === value;
+            return (
+              <li key={o.value}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(o.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
+                    active ? 'bg-[#F2F0F8] text-[#3A1A5C] font-semibold' : 'text-gray-600 hover:bg-[#F2F0F8]/60'
+                  }`}
+                >
+                  {o.label}
+                  {active && <Check size={14} className="text-[#6B4D8C]" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 // ============================================================
 // EMPTY STATE
@@ -184,22 +240,30 @@ export const AlertListRow = ({
   time: string;
   isRead: boolean;
 }) => {
-  const t = getTone(severityTone[severity]);
+  const isSos = severity === 'CRITICAL';
+  const tone: Tone = isRead ? 'gray' : isSos ? 'red' : 'darkPurple';
+  const t = getTone(tone);
+
   return (
-    <div className={`flex items-center gap-4 px-4 py-4 rounded-xl transition-colors ${!isRead ? t.softBg : 'hover:bg-gray-50'}`}>
-      <div className={`w-9 h-9 rounded-lg ${t.solidBg} ${t.solidText} flex items-center justify-center flex-shrink-0`}>
-        {icon}
-      </div>
+    <div
+      className={`relative flex items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden transition-colors ${
+        isRead ? 'bg-gray-50 border border-gray-100' : 'bg-white shadow-sm border border-transparent'
+      }`}
+    >
+
+      <IconTile tone={tone}>{icon}</IconTile>
+
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className={`text-xs font-semibold tracking-wide ${t.softText}`}>{categoryLabel}</span>
-          {!isRead && <Dot tone={severityTone[severity]} className="w-1.5 h-1.5" />}
+          <span className={`text-xs font-semibold tracking-wide ${isRead ? 'text-gray-400' : t.softText}`}>
+            {categoryLabel}
+          </span>
         </div>
-        <p className="text-sm text-gray-700 mt-0.5">{title}</p>
+        <p className={`text-sm mt-0.5 ${isRead ? 'text-gray-400' : 'text-gray-700 font-medium'}`}>{title}</p>
       </div>
+
       <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
-        <span className="text-xs text-gray-400">{time}</span>
-        {!isRead && <span className={`text-[10px] font-bold ${t.softText}`}>NOWE</span>}
+        <span className="text-xs text-gray-400 italic">{time}</span>
       </div>
     </div>
   );

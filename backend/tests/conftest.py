@@ -1,0 +1,103 @@
+from typing import AsyncGenerator
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+import app.models  # noqa: F401  (registers all models on Base.metadata)
+from app.core.config import settings
+from app.db.session import Base, get_db
+from app.main import app
+
+
+async def _create_test_database_if_missing() -> None:
+    """Connect to the main database and create the test database on first run."""
+    admin_engine = create_async_engine(
+        settings.DATABASE_URL,
+        poolclass=NullPool,
+        isolation_level="AUTOCOMMIT",  # CREATE DATABASE can't run inside a transaction
+    )
+    async with admin_engine.connect() as conn:
+        exists = await conn.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": settings.POSTGRES_TEST_DB},
+        )
+        if not exists:
+            await conn.execute(text(f'CREATE DATABASE "{settings.POSTGRES_TEST_DB}"'))
+    await admin_engine.dispose()
+
+
+@pytest.fixture(scope="session")
+async def engine():
+    await _create_test_database_if_missing()
+
+    engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db(engine) -> AsyncGenerator[AsyncSession, None]:
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+    async with session_factory() as session:
+        yield session
+
+    # Empty all tables so each test starts clean
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def client(db) -> AsyncGenerator[AsyncClient, None]:
+    """HTTP client for the API that uses the test database instead of zpi_db."""
+    app.dependency_overrides[get_db] = lambda: db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_caregiver(client):
+    """Create a caregiver through the API and return the response body."""
+    counter = 0
+
+    async def _make(**overrides) -> dict:
+        nonlocal counter
+        counter += 1
+        payload = {
+            "first_name": "Anna",
+            "last_name": "Nowak",
+            "email": f"caregiver{counter}@example.com",
+            **overrides,
+        }
+        response = await client.post("/api/v1/caregivers/", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make
+
+
+@pytest.fixture
+def make_senior(client, make_caregiver):
+    """Create a senior through the API (with a new caregiver unless one is given)."""
+
+    async def _make(caregiver_id: str | None = None, **overrides) -> dict:
+        if caregiver_id is None:
+            caregiver_id = (await make_caregiver())["id"]
+        payload = {
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver_id,
+            **overrides,
+        }
+        response = await client.post("/api/v1/seniors/", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make

@@ -40,9 +40,15 @@ async def create_senior_endpoint(
 async def list_seniors_endpoint(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
+    caregiver_id: UUID | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorPage:
-    return await list_seniors(db, page=page, limit=limit)
+    return await list_seniors(
+        db,
+        page=page,
+        limit=limit,
+        caregiver_id=caregiver_id,
+    )
 
 
 @router.get("/{senior_id}", response_model=SeniorResponse)

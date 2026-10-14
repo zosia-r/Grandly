@@ -38,9 +38,15 @@ async def list_seniors(
     db: AsyncSession,
     page: int = 1,
     limit: int = 20,
+    caregiver_id: UUID | None = None,
 ) -> dict:
+    query = select(Senior)
+
+    if caregiver_id is not None:
+        query = query.where(Senior.caregiver_id == caregiver_id)
+
     count_result = await db.execute(
-        select(func.count()).select_from(Senior)
+        select(func.count()).select_from(query.subquery())
     )
     total = count_result.scalar_one()
 
@@ -48,7 +54,7 @@ async def list_seniors(
     offset = (page - 1) * limit
 
     result = await db.execute(
-        select(Senior)
+        query
         .order_by(
             Senior.last_name,
             Senior.first_name,

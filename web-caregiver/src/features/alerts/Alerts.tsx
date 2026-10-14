@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Card, FilterSelect, PrimaryButton, AlertListRow, PageContainer } from '../../components/ui';
+import { Dropdown, PrimaryButton, AlertListRow, PageContainer, Pill } from '../../components/ui';
 import { mockAlerts, alertIcon, formatAlertTime, type SeverityFilter, type DateFilter,
   severityOptions, dateOptions, filterAlerts, groupAlertsByDate, MOCK_TODAY } from './alerts-data';
+import { AlertList } from './AlertList';
 
 export const Alerts = () => {
   const [alerts, setAlerts] = useState(mockAlerts);
@@ -25,52 +26,31 @@ export const Alerts = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <FilterSelect value={dateFilter} onChange={(v) => setDateFilter(v as DateFilter)} options={dateOptions} />
-          <FilterSelect
-            value={severityFilter}
-            onChange={(v) => setSeverityFilter(v as SeverityFilter)}
-            options={severityOptions}
-          />
+          <Dropdown value={dateFilter} onChange={(v) => setDateFilter(v as DateFilter)} options={dateOptions} />
+          <Dropdown value={severityFilter} onChange={(v) => setSeverityFilter(v as SeverityFilter)} options={severityOptions} />
           <PrimaryButton onClick={markAllAsRead}>Oznacz jako przeczytane</PrimaryButton>
         </div>
       </div>
 
       {/* LISTA */}
-      <Card className="p-0 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <span className="text-xs font-semibold text-gray-400 tracking-wide">ZDARZENIE / KATEGORIA</span>
-          <span className="text-xs font-semibold text-gray-400 tracking-wide">CZAS</span>
-        </div>
-
+      <div className="flex flex-col gap-6">
         {groups.length === 0 && (
-          <p className="text-sm text-gray-400 px-6 py-10 text-center">Brak zdarzeń spełniających wybrane filtry.</p>
+          <p className="text-sm text-gray-400 py-10 text-center">Brak zdarzeń spełniających wybrane filtry.</p>
         )}
 
         {groups.map(([label, items]) => (
-          <div key={label}>
-            <div className="flex items-center gap-4 px-6 pt-5 pb-2">
+          <section key={label}>
+            <div className="flex items-center gap-4 pb-3">
               <span className="text-xs font-semibold text-gray-400 tracking-wide">{label}</span>
-              <div className="flex-1 h-px bg-gray-100" />
-              <span className="text-xs font-semibold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full">
+              <div className="flex-1 h-px bg-gray-200" />
+              <Pill tone="purple">
                 {items.length} {items.length === 1 ? 'zdarzenie' : 'zdarzeń'}
-              </span>
+              </Pill>
             </div>
-            <div className="flex flex-col gap-1 px-3 pb-3">
-              {items.map((alert) => (
-                <AlertListRow
-                  key={alert.id}
-                  icon={alertIcon[alert.type]}
-                  severity={alert.severity}
-                  categoryLabel={alert.categoryLabel}
-                  title={alert.title}
-                  time={formatAlertTime(alert.timestamp)}
-                  isRead={alert.isRead}
-                />
-              ))}
-            </div>
-          </div>
+            <AlertList alerts={items} />
+          </section>
         ))}
-      </Card>
+      </div>
     </PageContainer>
   );
 };

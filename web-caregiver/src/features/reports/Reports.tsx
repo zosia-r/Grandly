@@ -1,7 +1,7 @@
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { MessageSquareText, Brain, Cpu, AlertTriangle, AlertCircle } from 'lucide-react';
-import { Card, FilterSelect, Dot, type Tone, PageContainer } from '../../components/ui';
-import { MetricCard, InlineAlert, GaugeChart, toneHex } from './reports-ui';
+import { Card, Dropdown, Dot, type Tone, PageContainer, toneHex} from '../../components/ui';
+import { MetricCard, InlineAlert, GaugeChart, } from './reports-ui';
 import { mlReportsSummary, nlpAlertMessage, telemetryAlertMessage, nlpTrendData, nlpAxisTickDates, nlpThreshold, reactionTimeThreshold,
   reactionTimeData, typingSpeedThreshold, typingSpeedData, stabilityDetails, formatShortDate, type SummaryStatus} from './ml-reports-data';
 
@@ -49,7 +49,7 @@ export const Reports = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <FilterSelect
+          <Dropdown
             value="6m"
             onChange={() => {}}
             options={[{ value: '6m', label: 'Ostatnie 6 miesięcy' }]}

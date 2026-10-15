@@ -2,14 +2,16 @@ from typing import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all models on Base.metadata)
 from app.core.config import settings
+from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
+from app.models import Category
 
 
 async def _create_test_database_if_missing() -> None:
@@ -35,8 +37,11 @@ async def engine():
 
     engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        # Wipe the whole schema, so tables and enum types removed from the models don't linger
+        await conn.execute(text("DROP SCHEMA public CASCADE"))
+        await conn.execute(text("CREATE SCHEMA public"))
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(insert(Category), DEFAULT_CATEGORIES)
     yield engine
     await engine.dispose()
 
@@ -47,8 +52,10 @@ async def db(engine) -> AsyncGenerator[AsyncSession, None]:
     async with session_factory() as session:
         yield session
 
-    # Empty all tables so each test starts clean
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # Empty all tables so each test starts clean (categories are fixed seed data, keep them)
+    tables = ", ".join(
+        t.name for t in Base.metadata.sorted_tables if t.name != Category.__tablename__
+    )
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 

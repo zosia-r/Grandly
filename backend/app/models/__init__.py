@@ -1,13 +1,17 @@
 from .caregiver import Caregiver
 from .senior import Senior
-from .reminder import Reminder, ReminderType, RecurrenceType
-from .task_execution import TaskExecution
+from .category import Category
+from .reminder import Reminder
+from .occurrence import Occurrence, OccurrenceStatus
+from .alert import Alert, AlertType
 
 __all__ = [
     "Caregiver",
     "Senior",
+    "Category",
     "Reminder",
-    "ReminderType",
-    "RecurrenceType",
-    "TaskExecution"
+    "Occurrence",
+    "OccurrenceStatus",
+    "Alert",
+    "AlertType",
 ]

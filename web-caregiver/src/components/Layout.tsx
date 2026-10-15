@@ -47,7 +47,7 @@ export const Layout = () => {
   const navItems = [
     { to: ROUTES.dashboard, icon: <Home size={20} />, label: 'Dashboard' },
     { to: ROUTES.alerts, icon: <Bell size={20} />, label: 'Powiadomienia' },
-    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz & Leki' },
+    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz' },
     { to: ROUTES.reports, icon: <FileText size={20} />, label: 'Raporty Zdrowotne' },
   ] as const;
 
@@ -125,9 +125,6 @@ export const Layout = () => {
           </div>
 
           <div className="flex items-center gap-3 lg:gap-4">
-            <button className="relative p-2 text-gray-500 hover:text-[#8873AD] transition-colors">
-              <Bell size={20} />
-            </button>
             <div className="flex items-center gap-2 lg:gap-3 pl-3 lg:pl-4 border-l border-gray-200">
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
                 OP

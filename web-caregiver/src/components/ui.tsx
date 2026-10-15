@@ -241,15 +241,15 @@ export const AlertListRow = ({
   isRead: boolean;
 }) => {
   const isSos = severity === 'CRITICAL';
-  const tone: Tone = isRead ? 'gray' : isSos ? 'red' : 'darkPurple';
+  const tone: Tone = isRead ? 'gray' : isSos ? 'red' : 'purple';
   const t = getTone(tone);
+  const bar = getTone(isSos ? 'red' : 'purple');
 
   return (
     <div
-      className={`relative flex items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden transition-colors ${
-        isRead ? 'bg-gray-50 border border-gray-100' : 'bg-white shadow-sm border border-transparent'
-      }`}
+      className={`relative flex items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden transition-colors bg-white shadow-sm border border-transparent`}
     >
+      {!isRead && <span className={`absolute left-0 inset-y-0 w-1 ${bar.solidBg}`} />}
 
       <IconTile tone={tone}>{icon}</IconTile>
 
@@ -259,7 +259,7 @@ export const AlertListRow = ({
             {categoryLabel}
           </span>
         </div>
-        <p className={`text-sm mt-0.5 ${isRead ? 'text-gray-400' : 'text-gray-700 font-medium'}`}>{title}</p>
+        <p className={`text-sm mt-0.5 text-gray-700 font-medium`}>{title}</p>
       </div>
 
       <div className="flex flex-col items-end flex-shrink-0 gap-0.5">

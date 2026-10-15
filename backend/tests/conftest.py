@@ -1,8 +1,10 @@
+from datetime import datetime, timezone
 from typing import AsyncGenerator
+from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import insert, text
+from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -11,7 +13,7 @@ from app.core.config import settings
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
-from app.models import Category
+from app.models import Alert, AlertType, Category, Occurrence, OccurrenceStatus, Reminder
 
 
 async def _create_test_database_if_missing() -> None:
@@ -106,5 +108,51 @@ def make_senior(client, make_caregiver):
         response = await client.post("/api/v1/seniors/", json=payload)
         assert response.status_code == 201, response.text
         return response.json()
+
+    return _make
+
+
+@pytest.fixture
+def make_reminder_with_history(db):
+    """Insert a reminder with one missed occurrence and its alert directly in the database.
+
+    Returns a function that counts how many of those rows still exist.
+    """
+
+    async def _make(senior_id: str):
+        category_id = await db.scalar(select(Category.id).where(Category.name == "Medication"))
+        scheduled_at = datetime(2026, 10, 15, 6, 0, tzinfo=timezone.utc)
+
+        reminder = Reminder(
+            senior_id=UUID(senior_id),
+            category_id=category_id,
+            title="Blood pressure pills",
+            starts_at_local=datetime(2026, 10, 15, 8, 0),
+            rrule="FREQ=DAILY",
+        )
+        occurrence = Occurrence(
+            reminder=reminder,
+            original_scheduled_at=scheduled_at,
+            scheduled_at=scheduled_at,
+            status=OccurrenceStatus.MISSED,
+        )
+        alert = Alert(senior_id=UUID(senior_id), occurrence=occurrence, type=AlertType.MISSED_TASK)
+        db.add_all([reminder, occurrence, alert])
+        await db.commit()
+
+        async def count_remaining() -> dict[str, int]:
+            return {
+                "reminders": await db.scalar(
+                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder.id)
+                ),
+                "occurrences": await db.scalar(
+                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence.id)
+                ),
+                "alerts": await db.scalar(
+                    select(func.count()).select_from(Alert).where(Alert.id == alert.id)
+                ),
+            }
+
+        return count_remaining
 
     return _make

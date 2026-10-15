@@ -280,3 +280,19 @@ async def test_delete_caregiver_also_deletes_their_seniors(client, make_caregive
     assert response.status_code == 204
     assert (await client.get(f"/api/v1/seniors/{senior['id']}")).status_code == 404
     assert (await client.get(f"/api/v1/seniors/{other_senior['id']}")).status_code == 200
+
+
+async def test_delete_caregiver_also_deletes_seniors_reminder_history(
+    client, make_caregiver, make_senior, make_reminder_with_history
+):
+    caregiver = await make_caregiver()
+    senior = await make_senior(caregiver_id=caregiver["id"])
+    other_senior = await make_senior()
+    count_remaining = await make_reminder_with_history(senior["id"])
+    count_other = await make_reminder_with_history(other_senior["id"])
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    assert await count_remaining() == {"reminders": 0, "occurrences": 0, "alerts": 0}
+    assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}

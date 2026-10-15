@@ -22,7 +22,46 @@ async def test_create_senior(client, make_caregiver):
     assert body["first_name"] == "Jan"
     assert body["last_name"] == "Kowalski"
     assert body["caregiver_id"] == caregiver["id"]
+    assert body["timezone"] == "Europe/Warsaw"
     assert "id" in body
+
+
+async def test_create_senior_with_timezone(client, make_caregiver):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "timezone": "America/New_York",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["timezone"] == "America/New_York"
+
+
+@pytest.mark.parametrize(
+    "timezone",
+    ["Warsaw", "Mars/Olympus", "", "../etc/passwd"],
+    ids=["city-only", "unknown", "empty", "path"],
+)
+async def test_create_senior_invalid_timezone_returns_422(client, make_caregiver, timezone):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "timezone": timezone,
+        },
+    )
+
+    assert response.status_code == 422
 
 
 async def test_create_senior_strips_names(client, make_caregiver):
@@ -269,6 +308,16 @@ async def test_update_senior_strips_names(client, make_senior):
     assert response.json()["last_name"] == "Nowak"
 
 
+async def test_update_senior_timezone(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"timezone": "Europe/London"})
+
+    assert response.status_code == 200
+    assert response.json()["timezone"] == "Europe/London"
+    assert response.json()["first_name"] == senior["first_name"]
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -278,6 +327,8 @@ async def test_update_senior_strips_names(client, make_senior):
         {"first_name": ""},
         {"first_name": "   "},
         {"last_name": "K" * 101},
+        {"timezone": None},
+        {"timezone": "Warsaw"},
     ],
     ids=[
         "empty-body",
@@ -286,6 +337,8 @@ async def test_update_senior_strips_names(client, make_senior):
         "empty-first-name",
         "whitespace-first-name",
         "last-name-too-long",
+        "null-timezone",
+        "invalid-timezone",
     ],
 )
 async def test_update_senior_invalid_payload_returns_422(client, make_senior, payload):
@@ -325,6 +378,21 @@ async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior
     await client.delete(f"{URL}{senior['id']}")
 
     assert (await client.get(f"/api/v1/caregivers/{caregiver['id']}")).status_code == 200
+
+
+async def test_delete_senior_also_deletes_reminders_occurrences_and_alerts(
+    client, make_senior, make_reminder_with_history
+):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    count_remaining = await make_reminder_with_history(senior["id"])
+    count_other = await make_reminder_with_history(other_senior["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    assert await count_remaining() == {"reminders": 0, "occurrences": 0, "alerts": 0}
+    assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}
 
 
 async def test_delete_senior_not_found_returns_404(client):

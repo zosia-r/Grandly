@@ -1,4 +1,5 @@
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
     BaseModel,
@@ -7,13 +8,30 @@ from pydantic import (
     field_validator,
 )
 
+from app.models.senior import DEFAULT_TIMEZONE
+
+
+def validate_timezone_name(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Unknown timezone, use an IANA name like 'Europe/Warsaw'") from None
+
+    return value
+
 
 class SeniorCreate(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     caregiver_id: UUID
+    timezone: str = DEFAULT_TIMEZONE
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        return validate_timezone_name(value)
 
     @field_validator("first_name", "last_name")
     @classmethod
@@ -29,8 +47,17 @@ class SeniorCreate(BaseModel):
 class SeniorUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
+    timezone: str | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+
+        return validate_timezone_name(value)
 
     @field_validator("first_name", "last_name")
     @classmethod
@@ -51,6 +78,7 @@ class SeniorResponse(BaseModel):
     first_name: str
     last_name: str
     caregiver_id: UUID
+    timezone: str
 
     model_config = ConfigDict(from_attributes=True)
 

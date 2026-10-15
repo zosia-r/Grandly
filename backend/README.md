@@ -1,0 +1,109 @@
+# Backend
+
+FastAPI + PostgreSQL backend. The database and the API run in Docker; tests run locally against the same Postgres container.
+
+## Requirements
+
+- Docker Desktop
+- Python 3.13 (only needed for running tests and creating migrations)
+
+## Running the backend
+
+From the project root:
+
+```
+cp .env.example .env
+docker compose up -d
+```
+
+This starts:
+
+- **postgres** - PostgreSQL 16, available on `localhost:5434`
+- **backend** - the API on http://localhost:8000. Migrations are applied automatically on startup.
+
+Interactive API docs (Swagger): http://localhost:8000/docs
+
+The backend image contains a copy of the code, so after changing backend code rebuild it:
+
+```
+docker compose up -d --build backend
+```
+
+## Running tests
+
+### First-time setup
+
+From the `backend` folder:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+On macOS/Linux activate with `source .venv/bin/activate`.
+
+If PowerShell blocks the activation script, run once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+### Running
+
+The Postgres container must be running (`docker compose up -d`). Then, from the `backend` folder with the virtualenv activated:
+
+```
+pytest
+```
+
+Useful options:
+
+```
+pytest -v                                        # list every test with PASSED/FAILED
+pytest tests/test_seniors.py                     # one file
+pytest -k filter                                 # only tests with "filter" in the name
+pytest tests/test_seniors.py::test_get_senior    # a single test
+pytest -x                                        # stop at the first failure
+```
+
+After `requirements.txt` changes, run `pip install -r requirements.txt` again.
+
+### How the test database works
+
+- Tests use a separate database, `zpi_test` (configurable with `POSTGRES_TEST_DB` in `.env`), inside the same Postgres container. Your development data in `zpi_db` is never touched.
+- The test database is created automatically on the first test run.
+- Tables are recreated from the models at the start of every run and emptied after each test, so every test starts with a clean database.
+- The built-in reminder categories (`app/db/seed_data.py`) are inserted once per run and kept between tests.
+- Shared fixtures live in `tests/conftest.py`:
+  - `client` - HTTP client for calling the API
+  - `make_caregiver`, `make_senior` - create test data in one line, e.g. `await make_senior(first_name="Jan")`
+
+## Database migrations
+
+Migrations are managed with Alembic. After changing models, generate a migration from the `backend` folder (virtualenv activated, Postgres running):
+
+```
+alembic revision --autogenerate -m "describe the change"
+```
+
+Review the generated file in `alembic/versions/`, then apply it:
+
+```
+alembic upgrade head
+```
+
+Note: locally Alembic connects using the URL in `alembic.ini` (the default credentials from `.env.example`). If you changed the database user or password in `.env`, update `alembic.ini` too.
+
+## Project structure
+
+```
+backend/
+├── app/
+│   ├── api/v1/       # endpoints (routers)
+│   ├── core/         # settings (read from the root .env)
+│   ├── db/           # database engine and session
+│   ├── models/       # SQLAlchemy models
+│   ├── schemas/      # Pydantic request/response schemas
+│   ├── services/     # business logic
+│   └── main.py       # FastAPI app
+├── alembic/          # migrations
+└── tests/            # pytest tests
+```

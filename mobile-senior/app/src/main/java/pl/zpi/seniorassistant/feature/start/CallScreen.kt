@@ -9,8 +9,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,28 +25,23 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.utils.makeDirectCall
-import kotlin.math.abs
+import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
 
 @Composable
 fun CallScreen(
     onBackClick: () -> Unit,
     onDialpadClick: () -> Unit,
+    onContactClick: (String, String, Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CallViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val contacts by viewModel.contacts.collectAsState()
-    var numberToCall by remember { mutableStateOf<String?>(null) }
 
-    val callPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            numberToCall?.let { makeDirectCall(context, it) }
-        }
-        numberToCall = null
-    }
+    val favorites = remember(contacts) { contacts.filter { it.isFavorite } }
+    val otherContacts = remember(contacts) { contacts.filter { !it.isFavorite } }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -61,7 +57,6 @@ fun CallScreen(
             permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
-    val avatarColors = listOf(Color(0xFF2196F3), Color(0xFF4CAF50), Color(0xFFE53935), Color(0xFFFF9800), Color(0xFF9C27B0))
 
     Column(
         modifier = modifier
@@ -81,10 +76,10 @@ fun CallScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.btn_call),
+                    text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF003366),
                     fontSize = 16.sp
@@ -106,24 +101,93 @@ fun CallScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(contacts) { contact ->
-                val color = avatarColors[abs(contact.id.hashCode()) % avatarColors.size]
+            if (favorites.isNotEmpty()) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.section_favorites),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF003366)
+                        )
+                    }
+                }
 
-                SeniorContactCard(
-                    initials = contact.initials,
-                    name = contact.name,
-                    circleColor = color,
-                    isFavorite = contact.isFavorite,
-                    onCallClick = {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                            makeDirectCall(context, contact.number)
-                        } else {
-                            numberToCall = contact.number
-                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                if (favorites.size == 1) {
+                    val contact = favorites.first()
+                    item(key = "fav_${contact.id}") {
+                        SeniorFavoriteContactCard(
+                            initials = contact.initials,
+                            name = contact.name,
+                            circleColor = avatarColorFor(contact.id),
+                            onCallClick = { onContactClick(contact.name, contact.number, contact.id) },
+                            isFullWidth = true,
+                            photoUri = contact.photoUri
+                        )
+                    }
+                } else {
+                    val pairs = favorites.chunked(2)
+                    items(pairs, key = { pair -> "fav_row_${pair.first().id}" }) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            for (contact in pair) {
+                                            SeniorFavoriteContactCard(
+                                    initials = contact.initials,
+                                    name = contact.name,
+                                    circleColor = avatarColorFor(contact.id),
+                                    onCallClick = { onContactClick(contact.name, contact.number, contact.id) },
+                                    modifier = Modifier.weight(1f),
+                                    isFullWidth = false,
+                                    photoUri = contact.photoUri
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
-                )
+                }
             }
+
+            if (otherContacts.isNotEmpty()) {
+                if (favorites.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.section_other_contacts),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF003366),
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+                    }
+                }
+
+                items(otherContacts, key = { "other_${it.id}" }) { contact ->
+                    SeniorContactCard(
+                        initials = contact.initials,
+                        name = contact.name,
+                        circleColor = avatarColorFor(contact.id),
+                        isFavorite = false,
+                        onCallClick = {
+                            onContactClick(contact.name, contact.number, contact.id)
+                        },
+                        photoUri = contact.photoUri
+                    )
+                }
+            }
+
             if (contacts.isEmpty()) {
                 item {
                     Text(

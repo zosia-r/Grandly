@@ -1,20 +1,56 @@
 package pl.zpi.seniorassistant.data.repository
 
 import android.content.Context
-import android.provider.ContactsContract
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.data.model.SmsMessage
 import javax.inject.Inject
 
 class SmsRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    suspend fun getRecentSmsSenders(): List<String> = withContext(Dispatchers.IO) {
+        val senders = mutableSetOf<String>()
+        try {
+            val cursor = context.contentResolver.query(
+                android.provider.Telephony.Sms.CONTENT_URI,
+                arrayOf(android.provider.Telephony.Sms.ADDRESS),
+                null,
+                null,
+                "${android.provider.Telephony.Sms.DATE} DESC LIMIT 50"
+            )
+            cursor?.use {
+                val addressIdx = it.getColumnIndex(android.provider.Telephony.Sms.ADDRESS)
+                if (addressIdx >= 0) {
+                    while (it.moveToNext()) {
+                        val address = it.getString(addressIdx)
+                        if (!address.isNullOrBlank()) {
+                            senders.add(address)
+                            if (senders.size >= 10) break
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("SmsRepository", "Error getting recent SMS senders", e)
+        }
+        return@withContext senders.toList()
+    }
+
     suspend fun getMessagesForNumber(phoneNumber: String): List<SmsMessage> = withContext(Dispatchers.IO) {
         val messages = mutableListOf<SmsMessage>()
+        val cleanDigits = phoneNumber.replace(Regex("\\D"), "")
+        val lastDigits = if (cleanDigits.length > 9) cleanDigits.takeLast(9) else cleanDigits
+
+        val selection = if (lastDigits.isNotEmpty()) {
+            "${android.provider.Telephony.Sms.ADDRESS} LIKE ?"
+        } else null
+
+        val selectionArgs = if (lastDigits.isNotEmpty()) {
+            arrayOf("%$lastDigits%")
+        } else null
 
         val cursor = context.contentResolver.query(
             android.provider.Telephony.Sms.CONTENT_URI,
@@ -25,8 +61,8 @@ class SmsRepository @Inject constructor(
                 android.provider.Telephony.Sms.DATE,
                 android.provider.Telephony.Sms.TYPE
             ),
-            null,
-            null,
+            selection,
+            selectionArgs,
             "${android.provider.Telephony.Sms.DATE} ASC"
         )
 
@@ -39,7 +75,7 @@ class SmsRepository @Inject constructor(
 
             while (it.moveToNext()) {
                 val senderAddress = it.getString(addressIdx) ?: ""
-                if (android.telephony.PhoneNumberUtils.compare(senderAddress, phoneNumber)) {
+                if (pl.zpi.seniorassistant.core.utils.PhoneUtils.isSamePhoneNumber(senderAddress, phoneNumber)) {
                     val type = it.getInt(typeIdx)
                     messages.add(
                         SmsMessage(

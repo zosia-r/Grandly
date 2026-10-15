@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.ContentValues
 import android.content.Context
@@ -25,19 +26,17 @@ object SmsNotificationRouter {
     val pendingPhoneNumber = MutableStateFlow<String?>(null)
 
     fun saveSentSmsToSystemDb(context: Context, phoneNumber: String, body: String) {
-        if (Telephony.Sms.getDefaultSmsPackage(context) == context.packageName) {
-            try {
-                val values = ContentValues().apply {
+        try {
+            val values = ContentValues().apply {
                     put(Telephony.Sms.ADDRESS, phoneNumber)
                     put(Telephony.Sms.BODY, body)
                     put(Telephony.Sms.DATE, System.currentTimeMillis())
                     put(Telephony.Sms.READ, 1)
                     put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
                 }
-                context.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, values)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 }
@@ -46,10 +45,19 @@ class IncomingSmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        val isDefaultSmsApp = Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        if (action != Telephony.Sms.Intents.SMS_DELIVER_ACTION && action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
-        if (isDefaultSmsApp && action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
-        if (!isDefaultSmsApp && action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+        val isDefaultSms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = context.getSystemService(RoleManager::class.java)
+            roleManager?.isRoleHeld(RoleManager.ROLE_SMS) == true
+        } else {
+            Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        }
+
+        // Jeśli jesteśmy domyślną aplikacją SMS i otrzymujemy SMS_RECEIVED_ACTION, ignorujemy go,
+        // ponieważ obsłużymy SMS_DELIVER_ACTION (zapobiega to podwójnym powiadomieniom).
+        if (isDefaultSms && action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+        if (!isDefaultSms && action == Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
 
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
@@ -65,9 +73,7 @@ class IncomingSmsReceiver : BroadcastReceiver() {
         val phone = senderNumber ?: return
         val body = fullBody.toString()
 
-        if (isDefaultSmsApp) {
-            saveIncomingSmsToSystemDb(context, phone, body)
-        }
+        saveIncomingSmsToSystemDb(context, phone, body)
 
         val senderName = getContactName(context, phone) ?: phone
         showSmsNotification(context, phone, senderName, body)
@@ -82,7 +88,7 @@ class IncomingSmsReceiver : BroadcastReceiver() {
                 put(Telephony.Sms.READ, 0)
                 put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
             }
-            context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+            context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
         } catch (e: Exception) {
             e.printStackTrace()
         }

@@ -2,6 +2,11 @@
 .env.*
 !.env.example
 
+# Firebase service account keys (full admin access, never commit)
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+service-account*.json
+
 # Node.js
 node_modules/
 

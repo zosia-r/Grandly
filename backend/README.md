@@ -74,7 +74,9 @@ After `requirements.txt` changes, run `pip install -r requirements.txt` again.
 - The built-in reminder categories (`app/db/seed_data.py`) are inserted once per run and kept between tests.
 - Shared fixtures live in `tests/conftest.py`:
   - `client` - HTTP client for calling the API
+  - `db` - database session, for inserting data that has no API yet
   - `make_caregiver`, `make_senior` - create test data in one line, e.g. `await make_senior(first_name="Jan")`
+  - `make_reminder_with_history` - insert a reminder with a missed occurrence and its alert for a senior
 
 ## Database migrations
 
@@ -84,11 +86,19 @@ Migrations are managed with Alembic. After changing models, generate a migration
 alembic revision --autogenerate -m "describe the change"
 ```
 
-Review the generated file in `alembic/versions/`, then apply it:
+Review the generated file in `alembic/versions/`. Autogenerate does not handle everything, add these by hand:
+
+- **Data**, e.g. seeding the built-in categories
+- **New values in an existing enum** (`ALTER TYPE ... ADD VALUE`), and dropping enum types that are no longer used
+- **Names of constraints** in `downgrade` (Alembic warns about unnamed ones)
+
+Then apply it:
 
 ```
 alembic upgrade head
 ```
+
+To check that the migrations match the models, run `alembic check` (it should report "No new upgrade operations detected").
 
 Note: locally Alembic connects using the URL in `alembic.ini` (the default credentials from `.env.example`). If you changed the database user or password in `.env`, update `alembic.ini` too.
 

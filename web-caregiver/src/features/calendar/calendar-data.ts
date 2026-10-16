@@ -31,8 +31,8 @@ export const formatDateKey = (date: Date): string => {
 
 // CONSTANTS & CONFIG
 export const EVENT_TONE: Record<EventType, Tone> = {
-  DOCTOR: 'blue',
-  BIRTHDAY: 'pink',
+  DOCTOR: 'pink',
+  BIRTHDAY: 'blue',
   OTHER: 'lightPurple',
 };
 

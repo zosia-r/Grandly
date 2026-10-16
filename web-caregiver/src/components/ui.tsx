@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // ============================================================
@@ -41,15 +42,6 @@ export const toneHex: Record<Tone, string> = {
   gray: '#9CA3AF',
   darkPurple: '#3A1A5C',
   lightPurple: '#8873AD',
-};
-
-export type Severity = 'CRITICAL' | 'WARNING' | 'INFO' | 'SUCCESS';
-
-export const severityTone: Record<Severity, Tone> = {
-  CRITICAL: 'red',
-  WARNING: 'amber',
-  INFO: 'blue',
-  SUCCESS: 'green',
 };
 
 // ============================================================
@@ -127,15 +119,15 @@ export const PrimaryButton = ({
   </button>
 );
 
-export const Dropdown = ({
+export const Dropdown = <T extends string>({
   value,
   onChange,
   options,
   className = '',
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
   className?: string;
 }) => {
   const [open, setOpen] = useState(false);
@@ -205,6 +197,40 @@ export const Dropdown = ({
 };
 
 // ============================================================
+// MODAL
+// ============================================================
+
+export const Modal = ({ onClose, children }: { onClose: () => void; children: React.ReactNode }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div role="dialog" aria-modal="true" className="w-full max-w-md">
+        <Card className="relative pr-14">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Zamknij"
+            className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-[#F2F0F8] transition-colors"
+          >
+            <X size={18} />
+          </button>
+          {children}
+        </Card>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+// ============================================================
 // EMPTY STATE
 // ============================================================
 
@@ -220,51 +246,3 @@ export const ShowAllLink = ({ to, count }: { to: string; count: number }) => (
     Zobacz wszystkie ({count})
   </Link>
 );
-
-// ============================================================
-// ALERT ROW
-// ============================================================
-
-export const AlertListRow = ({
-  icon,
-  severity,
-  categoryLabel,
-  title,
-  time,
-  isRead,
-}: {
-  icon: React.ReactNode;
-  severity: Severity;
-  categoryLabel: string;
-  title: string;
-  time: string;
-  isRead: boolean;
-}) => {
-  const isSos = severity === 'CRITICAL';
-  const tone: Tone = isRead ? 'gray' : isSos ? 'red' : 'purple';
-  const t = getTone(tone);
-  const bar = getTone(isSos ? 'red' : 'purple');
-
-  return (
-    <div
-      className={`relative flex items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden transition-colors bg-white shadow-sm border border-transparent`}
-    >
-      {!isRead && <span className={`absolute left-0 inset-y-0 w-1 ${bar.solidBg}`} />}
-
-      <IconTile tone={tone}>{icon}</IconTile>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className={`text-xs font-semibold tracking-wide ${isRead ? 'text-gray-400' : t.softText}`}>
-            {categoryLabel}
-          </span>
-        </div>
-        <p className={`text-sm mt-0.5 text-gray-700 font-medium`}>{title}</p>
-      </div>
-
-      <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
-        <span className="text-xs text-gray-400 italic">{time}</span>
-      </div>
-    </div>
-  );
-};

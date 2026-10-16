@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom';
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, IconTile, AlertListRow, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
-import { mockAlerts, alertIcon, formatAlertTime } from '../alerts/alerts-data.tsx';
+import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
+import { useAlerts } from '../alerts/alerts-context';
 import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
@@ -9,7 +10,8 @@ import { AlertList } from '../alerts/AlertList.tsx';
 export const Dashboard = () => {
   const data = mockDashboardSummary;
 
-  const unreadAlerts = mockAlerts.filter((a) => !a.isRead);
+  const { alerts } = useAlerts();
+  const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
 
   const todayReminders = data.upcomingReminders.filter((r) => r.isToday);
@@ -71,21 +73,20 @@ export const Dashboard = () => {
         {/* ROW 2 */}
         {/* ALERTS SHORTCUT */}
         <Card className="min-[1100px]:col-span-2 h-fit">
-          <SectionHeader
-            title="POWIADOMIENIA I ALERTY"
-            badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
-          />
-          {alertsPreview.visible.length === 0 ? (
+          <Link to={ROUTES.alerts} className="block hover:opacity-80 transition-opacity">
+            <SectionHeader
+              title="POWIADOMIENIA I ALERTY"
+              badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
+            />
+          </Link>
+          {alertsPreview.visible.length === 0 && (
             <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
-          ) : (
-            <>
-              <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
-                <AlertList alerts={alertsPreview.visible} />
-              </div>
-              {alertsPreview.remainingCount > 0 && (
-                <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />
-              )}
-            </>
+          )}
+          <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
+            <AlertList alerts={alertsPreview.visible} />
+          </div>
+          {alertsPreview.remainingCount > 0 && (
+            <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />
           )}
         </Card>
 

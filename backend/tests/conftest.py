@@ -1,15 +1,19 @@
+from datetime import datetime, timezone
 from typing import AsyncGenerator
+from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all models on Base.metadata)
 from app.core.config import settings
+from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
+from app.models import Alert, AlertType, Category, Occurrence, OccurrenceStatus, Reminder
 
 
 async def _create_test_database_if_missing() -> None:
@@ -35,8 +39,11 @@ async def engine():
 
     engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        # Wipe the whole schema, so tables and enum types removed from the models don't linger
+        await conn.execute(text("DROP SCHEMA public CASCADE"))
+        await conn.execute(text("CREATE SCHEMA public"))
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(insert(Category), DEFAULT_CATEGORIES)
     yield engine
     await engine.dispose()
 
@@ -47,8 +54,10 @@ async def db(engine) -> AsyncGenerator[AsyncSession, None]:
     async with session_factory() as session:
         yield session
 
-    # Empty all tables so each test starts clean
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # Empty all tables so each test starts clean (categories are fixed seed data, keep them)
+    tables = ", ".join(
+        t.name for t in Base.metadata.sorted_tables if t.name != Category.__tablename__
+    )
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 
@@ -99,5 +108,51 @@ def make_senior(client, make_caregiver):
         response = await client.post("/api/v1/seniors/", json=payload)
         assert response.status_code == 201, response.text
         return response.json()
+
+    return _make
+
+
+@pytest.fixture
+def make_reminder_with_history(db):
+    """Insert a reminder with one missed occurrence and its alert directly in the database.
+
+    Returns a function that counts how many of those rows still exist.
+    """
+
+    async def _make(senior_id: str):
+        category_id = await db.scalar(select(Category.id).where(Category.name == "Medication"))
+        scheduled_at = datetime(2026, 10, 15, 6, 0, tzinfo=timezone.utc)
+
+        reminder = Reminder(
+            senior_id=UUID(senior_id),
+            category_id=category_id,
+            title="Blood pressure pills",
+            starts_at_local=datetime(2026, 10, 15, 8, 0),
+            rrule="FREQ=DAILY",
+        )
+        occurrence = Occurrence(
+            reminder=reminder,
+            original_scheduled_at=scheduled_at,
+            scheduled_at=scheduled_at,
+            status=OccurrenceStatus.MISSED,
+        )
+        alert = Alert(senior_id=UUID(senior_id), occurrence=occurrence, type=AlertType.MISSED_TASK)
+        db.add_all([reminder, occurrence, alert])
+        await db.commit()
+
+        async def count_remaining() -> dict[str, int]:
+            return {
+                "reminders": await db.scalar(
+                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder.id)
+                ),
+                "occurrences": await db.scalar(
+                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence.id)
+                ),
+                "alerts": await db.scalar(
+                    select(func.count()).select_from(Alert).where(Alert.id == alert.id)
+                ),
+            }
+
+        return count_remaining
 
     return _make

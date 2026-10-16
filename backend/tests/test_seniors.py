@@ -1,6 +1,10 @@
-from uuid import uuid4
+from datetime import date, datetime, timezone
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
+
+from app.models import WakeUp
 
 URL = "/api/v1/seniors/"
 
@@ -22,7 +26,83 @@ async def test_create_senior(client, make_caregiver):
     assert body["first_name"] == "Jan"
     assert body["last_name"] == "Kowalski"
     assert body["caregiver_id"] == caregiver["id"]
+    assert body["timezone"] == "Europe/Warsaw"
+    assert body["wake_up_alert_time"] is None
     assert "id" in body
+
+
+async def test_create_senior_with_wake_up_alert_time(client, make_caregiver):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "wake_up_alert_time": "10:00",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["wake_up_alert_time"] == "10:00:00"
+
+
+@pytest.mark.parametrize("wake_up_alert_time", ["25:00", "10am", "tomorrow"])
+async def test_create_senior_invalid_wake_up_alert_time_returns_422(
+    client, make_caregiver, wake_up_alert_time
+):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "wake_up_alert_time": wake_up_alert_time,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+async def test_create_senior_with_timezone(client, make_caregiver):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "timezone": "America/New_York",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["timezone"] == "America/New_York"
+
+
+@pytest.mark.parametrize(
+    "timezone",
+    ["Warsaw", "Mars/Olympus", "", "../etc/passwd"],
+    ids=["city-only", "unknown", "empty", "path"],
+)
+async def test_create_senior_invalid_timezone_returns_422(client, make_caregiver, timezone):
+    caregiver = await make_caregiver()
+
+    response = await client.post(
+        URL,
+        json={
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver["id"],
+            "timezone": timezone,
+        },
+    )
+
+    assert response.status_code == 422
 
 
 async def test_create_senior_strips_names(client, make_caregiver):
@@ -269,6 +349,56 @@ async def test_update_senior_strips_names(client, make_senior):
     assert response.json()["last_name"] == "Nowak"
 
 
+async def test_update_senior_timezone(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"timezone": "Europe/London"})
+
+    assert response.status_code == 200
+    assert response.json()["timezone"] == "Europe/London"
+    assert response.json()["first_name"] == senior["first_name"]
+
+
+async def test_update_senior_wake_up_alert_time(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": "09:30"})
+
+    assert response.status_code == 200
+    assert response.json()["wake_up_alert_time"] == "09:30:00"
+
+
+async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, make_senior):
+    senior = await make_senior(wake_up_alert_time="09:30")
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": None})
+
+    assert response.status_code == 200
+    assert response.json()["wake_up_alert_time"] is None
+    stored = (await client.get(f"{URL}{senior['id']}")).json()
+    assert stored["wake_up_alert_time"] is None
+
+
+async def test_update_senior_wake_up_alert_time(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": "09:30"})
+
+    assert response.status_code == 200
+    assert response.json()["wake_up_alert_time"] == "09:30:00"
+
+
+async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, make_senior):
+    senior = await make_senior(wake_up_alert_time="09:30")
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": None})
+
+    assert response.status_code == 200
+    assert response.json()["wake_up_alert_time"] is None
+    stored = (await client.get(f"{URL}{senior['id']}")).json()
+    assert stored["wake_up_alert_time"] is None
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -278,6 +408,9 @@ async def test_update_senior_strips_names(client, make_senior):
         {"first_name": ""},
         {"first_name": "   "},
         {"last_name": "K" * 101},
+        {"timezone": None},
+        {"timezone": "Warsaw"},
+        {"wake_up_alert_time": "25:00"},
     ],
     ids=[
         "empty-body",
@@ -286,6 +419,9 @@ async def test_update_senior_strips_names(client, make_senior):
         "empty-first-name",
         "whitespace-first-name",
         "last-name-too-long",
+        "null-timezone",
+        "invalid-timezone",
+        "invalid-wake-up-alert-time",
     ],
 )
 async def test_update_senior_invalid_payload_returns_422(client, make_senior, payload):
@@ -325,6 +461,41 @@ async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior
     await client.delete(f"{URL}{senior['id']}")
 
     assert (await client.get(f"/api/v1/caregivers/{caregiver['id']}")).status_code == 200
+
+
+async def test_delete_senior_also_deletes_reminders_occurrences_and_alerts(
+    client, make_senior, make_reminder_with_history
+):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    count_remaining = await make_reminder_with_history(senior["id"])
+    count_other = await make_reminder_with_history(other_senior["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    assert await count_remaining() == {"reminders": 0, "occurrences": 0, "alerts": 0}
+    assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}
+
+
+async def test_delete_senior_also_deletes_wake_ups(client, db, make_senior):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    for s in (senior, other_senior):
+        db.add(
+            WakeUp(
+                senior_id=UUID(s["id"]),
+                local_date=date(2026, 10, 17),
+                woke_up_at=datetime(2026, 10, 17, 5, 30, tzinfo=timezone.utc),
+            )
+        )
+    await db.commit()
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    remaining = (await db.scalars(select(WakeUp.senior_id))).all()
+    assert remaining == [UUID(other_senior["id"])]
 
 
 async def test_delete_senior_not_found_returns_404(client):

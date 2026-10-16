@@ -1,3 +1,4 @@
+from datetime import time
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -25,6 +26,8 @@ class SeniorCreate(BaseModel):
     last_name: str = Field(min_length=1, max_length=100)
     caregiver_id: UUID
     timezone: str = DEFAULT_TIMEZONE
+    # Caregiver gets a NO_WAKE_UP alert if there is no check-in by this local time
+    wake_up_alert_time: time | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -48,6 +51,7 @@ class SeniorUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
     timezone: str | None = None
+    wake_up_alert_time: time | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -79,6 +83,7 @@ class SeniorResponse(BaseModel):
     last_name: str
     caregiver_id: UUID
     timezone: str
+    wake_up_alert_time: time | None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -17,6 +17,10 @@ if TYPE_CHECKING:
 class AlertType(str, enum.Enum):
     MISSED_TASK = "MISSED_TASK"
     LATE_COMPLETION = "LATE_COMPLETION"
+    # Senior did not check in on the greeting screen by seniors.wake_up_alert_time
+    NO_WAKE_UP = "NO_WAKE_UP"
+    # Senior pressed the SOS button
+    SOS = "SOS"
 
 
 class Alert(Base):

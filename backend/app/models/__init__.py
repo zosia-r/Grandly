@@ -4,6 +4,7 @@ from .category import Category
 from .reminder import Reminder
 from .occurrence import Occurrence, OccurrenceStatus
 from .alert import Alert, AlertType
+from .wake_up import WakeUp
 
 __all__ = [
     "Caregiver",
@@ -14,4 +15,5 @@ __all__ = [
     "OccurrenceStatus",
     "Alert",
     "AlertType",
+    "WakeUp",
 ]

@@ -109,6 +109,10 @@ async def create_senior(
     return senior
 
 
+# Fields that can be cleared with null in PATCH (null = feature turned off)
+NULLABLE_FIELDS = {"wake_up_alert_time"}
+
+
 async def update_senior(
     db: AsyncSession,
     senior_id: UUID,
@@ -124,19 +128,20 @@ async def update_senior(
         )
 
     for field, value in changes.items():
-        if value is None:
+        if value is None and field not in NULLABLE_FIELDS:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"{field} cannot be null",
             )
 
-        value = value.strip()
+        if isinstance(value, str):
+            value = value.strip()
 
-        if not value:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"{field} cannot be empty",
-            )
+            if not value:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"{field} cannot be empty",
+                )
 
         setattr(senior, field, value)
 

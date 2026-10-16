@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import logoImage from '../assets/logo.jpg';
+import logoImage from '../assets/logo_white.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 
@@ -66,16 +66,16 @@ export const Layout = () => {
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="p-6 flex items-center justify-between">
-          <div className="flex items-center gap-3 font-bold text-xl">
-            <div className="w-8 h-8 rounded-lg overflow-hidden bg-white flex items-bottom justify-center ring-1 ring-white/10">
+        <div className="pt-2 pb-0 pl-2 pr-4 flex items-center justify-between">
+          <div className="flex items-center gap-0 font-bold text-xl">
+            <div className="w-20 h-20 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
-                alt="Logo OpiekaCare"
+                alt="Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            OpiekaCare
+            <span className="-ml-1">Grandly</span>
           </div>
           <button
             onClick={() => setIsSidebarOpen(false)}
@@ -85,7 +85,7 @@ export const Layout = () => {
           </button>
         </div>
 
-        <div className="px-6 py-4">
+        <div className="px-6 pt-1 pb-3">
           <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
             <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
             <div className="min-w-0">

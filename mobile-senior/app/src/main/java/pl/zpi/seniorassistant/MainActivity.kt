@@ -105,10 +105,19 @@ fun MainLayout() {
             SeniorBottomBar(
                 currentRoute = currentNavRoute,
                 onNavigate = { route ->
-                    navController.navigate(route.route) {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                    if (route == NavRoute.Start) {
+                        navController.navigate(route.route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController.navigate(route.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
             )

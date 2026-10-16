@@ -13,6 +13,7 @@ import pl.zpi.seniorassistant.data.model.SmsMessage
 import pl.zpi.seniorassistant.data.repository.ContactsRepository
 import pl.zpi.seniorassistant.data.repository.SmsRepository
 import javax.inject.Inject
+import kotlin.math.abs
 
 @HiltViewModel
 class CallViewModel @Inject constructor(
@@ -26,6 +27,9 @@ class CallViewModel @Inject constructor(
     private val _messages = MutableStateFlow<List<SmsMessage>>(emptyList())
     val messages: StateFlow<List<SmsMessage>> = _messages.asStateFlow()
 
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     fun fetchContacts() {
         viewModelScope.launch {
             _contacts.value = contactsRepository.getContacts()
@@ -34,7 +38,10 @@ class CallViewModel @Inject constructor(
 
     fun loadMessages(phoneNumber: String) {
         viewModelScope.launch {
+            _isLoading.value = true
+            _messages.value = emptyList()
             _messages.value = smsRepository.getMessagesForNumber(phoneNumber)
+            _isLoading.value = false
         }
     }
 

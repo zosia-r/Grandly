@@ -30,8 +30,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleEventObserver
 import kotlin.contracts.contract
 import pl.zpi.seniorassistant.R
+
+private fun isDefaultSmsAppSafe(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        roleManager?.isRoleHeld(RoleManager.ROLE_SMS) ?: false
+    } else {
+        Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    }
+}
 
 @Composable
 fun OnboardingScreen(
@@ -39,13 +49,28 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     var isDefaultSms by remember {
-        mutableStateOf(Telephony.Sms.getDefaultSmsPackage(context) == context.packageName)
+        mutableStateOf(isDefaultSmsAppSafe(context))
     }
     var arePermissionsGranted by remember {
         mutableStateOf(checkAdditionalPermissions(context))
     }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                isDefaultSms = isDefaultSmsAppSafe(context)
+                arePermissionsGranted = checkAdditionalPermissions(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -56,7 +81,7 @@ fun OnboardingScreen(
     val defaultSmsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        isDefaultSms = Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        isDefaultSms = isDefaultSmsAppSafe(context)
 
         val neededPermissions = mutableListOf(Manifest.permission.READ_CONTACTS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

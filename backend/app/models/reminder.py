@@ -26,9 +26,6 @@ class Reminder(Base):
     category_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False
     )
-    created_by_caregiver_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("caregivers.id", ondelete="SET NULL"), nullable=True
-    )
 
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

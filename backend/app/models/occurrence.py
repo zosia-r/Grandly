@@ -54,10 +54,7 @@ class Occurrence(Base):
         default=OccurrenceStatus.PENDING,
         server_default=OccurrenceStatus.PENDING.value,
     )
-    # When the task was actually done (reported by the phone, may arrive late if offline)
+    # When the senior confirmed the task (reported by the phone, may arrive late if offline)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_by_caregiver_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("caregivers.id", ondelete="SET NULL"), nullable=True
-    )
 
     reminder: Mapped[Reminder] = relationship("Reminder", back_populates="occurrences")

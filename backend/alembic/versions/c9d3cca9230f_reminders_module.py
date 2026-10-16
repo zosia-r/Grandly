@@ -64,8 +64,6 @@ def upgrade() -> None:
     sa.Column('scheduled_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('status', sa.Enum('PENDING', 'DONE', 'MISSED', 'SKIPPED', 'CANCELLED', name='occurrence_status'), server_default='PENDING', nullable=False),
     sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
-    sa.Column('completed_by_caregiver_id', sa.UUID(), nullable=True),
-    sa.ForeignKeyConstraint(['completed_by_caregiver_id'], ['caregivers.id'], ondelete='SET NULL'),
     sa.ForeignKeyConstraint(['reminder_id'], ['reminders.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('reminder_id', 'original_scheduled_at', name='uq_occurrences_reminder_id_original_scheduled_at')
@@ -88,7 +86,6 @@ def upgrade() -> None:
     op.drop_table('task_executions')
     op.add_column('caregivers', sa.Column('fcm_token', sa.Text(), nullable=True))
     op.add_column('reminders', sa.Column('category_id', sa.UUID(), nullable=False))
-    op.add_column('reminders', sa.Column('created_by_caregiver_id', sa.UUID(), nullable=True))
     op.add_column('reminders', sa.Column('starts_at_local', sa.DateTime(), nullable=False))
     op.add_column('reminders', sa.Column('rrule', sa.Text(), nullable=True))
     op.add_column('reminders', sa.Column('is_active', sa.Boolean(), server_default=sa.text('true'), nullable=False))
@@ -96,7 +93,6 @@ def upgrade() -> None:
     op.add_column('reminders', sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False))
     op.create_index(op.f('ix_reminders_senior_id'), 'reminders', ['senior_id'], unique=False)
     op.create_foreign_key('reminders_category_id_fkey', 'reminders', 'categories', ['category_id'], ['id'], ondelete='RESTRICT')
-    op.create_foreign_key('reminders_created_by_caregiver_id_fkey', 'reminders', 'caregivers', ['created_by_caregiver_id'], ['id'], ondelete='SET NULL')
     op.drop_column('reminders', 'recurrence_type')
     op.drop_column('reminders', 'day')
     op.drop_column('reminders', 'type')
@@ -126,7 +122,6 @@ def downgrade() -> None:
     op.add_column('reminders', sa.Column('type', postgresql.ENUM('DOCTOR', 'MEDICATION', 'EVENT', 'REMINDER', name='remindertype'), autoincrement=False, nullable=False))
     op.add_column('reminders', sa.Column('day', sa.DATE(), autoincrement=False, nullable=False))
     op.add_column('reminders', sa.Column('recurrence_type', postgresql.ENUM('HOURS', 'DAYS', 'WEEKS', name='recurrencetype'), autoincrement=False, nullable=True))
-    op.drop_constraint('reminders_created_by_caregiver_id_fkey', 'reminders', type_='foreignkey')
     op.drop_constraint('reminders_category_id_fkey', 'reminders', type_='foreignkey')
     op.drop_index(op.f('ix_reminders_senior_id'), table_name='reminders')
     op.drop_column('reminders', 'updated_at')
@@ -134,7 +129,6 @@ def downgrade() -> None:
     op.drop_column('reminders', 'is_active')
     op.drop_column('reminders', 'rrule')
     op.drop_column('reminders', 'starts_at_local')
-    op.drop_column('reminders', 'created_by_caregiver_id')
     op.drop_column('reminders', 'category_id')
     op.drop_column('caregivers', 'fcm_token')
     op.create_table('task_executions',

@@ -16,6 +16,22 @@ cp .env.example .env
 docker compose up -d
 ```
 
+### Firebase credentials
+
+The backend verifies Firebase ID tokens of logged-in users with a service account key of the `grandly-zpi` Firebase project. Without it neither `docker compose up` nor the tests start.
+
+1. Get the key file (`grandly-zpi-firebase-adminsdk-....json`) from a team member through a private channel. If you have access to the Firebase console, you can generate your own instead: Project settings > Service accounts > Generate new private key.
+2. Put it in the `secrets/` folder in the project root. The folder is git-ignored.
+3. Set the path in `.env`, relative to the project root:
+
+   ```
+   FIREBASE_CREDENTIALS_PATH=./secrets/grandly-zpi-firebase-adminsdk-....json
+   ```
+
+Docker Compose mounts the file into the backend container read-only, so it never ends up in the image.
+
+The key gives full admin access to the Firebase project: never commit it or share it in public channels. If it leaks, delete it in the Google Cloud console (IAM & Admin > Service accounts > the `firebase-adminsdk` account > Keys) and generate a new one.
+
 This starts:
 
 - **postgres** - PostgreSQL 16, available on `localhost:5434`

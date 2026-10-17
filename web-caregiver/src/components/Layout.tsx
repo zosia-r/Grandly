@@ -4,8 +4,27 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
+import { useAuth } from '../auth/AuthContext';
+import type { Caregiver } from '../api/caregivers';
+
+// Names may be empty when the Google account has no display name, so the email is the fallback
+const getDisplayName = (caregiver: Caregiver | null): string => {
+  if (!caregiver) return 'Opiekun';
+  const fullName = [caregiver.first_name, caregiver.last_name].filter(Boolean).join(' ');
+  return fullName || caregiver.email;
+};
+
+const getInitials = (caregiver: Caregiver | null): string => {
+  if (!caregiver) return 'OP';
+  const initials = [caregiver.first_name, caregiver.last_name]
+    .filter(Boolean)
+    .map((name) => name[0])
+    .join('');
+  return (initials || caregiver.email[0]).toUpperCase();
+};
 
 export const Layout = () => {
+  const { caregiver } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -130,10 +149,13 @@ export const Layout = () => {
             </button>
             <div className="flex items-center gap-2 lg:gap-3 pl-3 lg:pl-4 border-l border-gray-200">
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
-                OP
+                {getInitials(caregiver)}
               </div>
-              <div className="hidden sm:block text-sm">
-                <p className="font-semibold text-gray-800">Opiekun</p>
+              <div className="hidden sm:block text-sm min-w-0 max-w-48">
+                <p className="font-semibold text-gray-800 truncate" title={getDisplayName(caregiver)}>
+                  {getDisplayName(caregiver)}
+                </p>
+                <p className="text-xs text-gray-400">Opiekun</p>
               </div>
             </div>
             {logoutError && (

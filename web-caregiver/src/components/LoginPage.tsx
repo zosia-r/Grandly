@@ -16,7 +16,7 @@ interface LoginPageProps {
   onLoginSuccess?: (data: LoginResult) => void;
 }
 
-// Zamknięcie popupu przez użytkownika nie jest błędem, który trzeba pokazywać
+// The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
 
 const modules = [
@@ -26,7 +26,7 @@ const modules = [
   { icon: FileChartColumn, title: "Raporty zdrowotne", text: "Wiele parametrów" },
 ] as const;
 
-// Delikatne tło fioletowego panelu: dryfujące plamy światła i unoszące się drobinki
+// Subtle background of the purple panel: drifting light blobs and floating particles
 const particles = [
   { left: "8%", size: 4, duration: "22s", delay: "0s" },
   { left: "21%", size: 3, duration: "28s", delay: "-9s" },
@@ -73,8 +73,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
   return (
     <div className="min-h-screen flex bg-[#F5F5F9] font-sans">
-      {/* Panel z listą modułów – widoczny od lg */}
-      {/* Proporcja złotego podziału: panel marki 38,2%, formularz 61,8% */}
+      {/* Brand panel with the module list – visible from lg */}
+      {/* Golden ratio split: brand panel 38.2%, form 61.8% */}
       <aside className="relative hidden lg:flex lg:w-[38.2%] flex-shrink-0 flex-col overflow-hidden bg-gradient-to-br from-[#2A1045] via-[#3A1A5C] to-[#6B4D8C] px-10 xl:px-14 text-white">
         <style>{backgroundKeyframes}</style>
         <div className="pointer-events-none absolute -top-32 -right-32 h-96 w-96 rounded-full bg-[#8873AD]/30 blur-3xl animate-[login-drift-a_26s_ease-in-out_infinite_alternate] motion-reduce:animate-none" />
@@ -94,7 +94,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           />
         ))}
 
-        {/* Kreska dzieli wysokość panelu w złotej proporcji: 61,8% góra, 38,2% dół */}
+        {/* The divider splits the panel height by the golden ratio: 61.8% top, 38.2% bottom */}
         <div className="relative flex min-h-0 flex-[1.618_1_0%] flex-col items-center justify-center pt-10 text-center">
           <div className="absolute h-72 w-72 rounded-full bg-[#B9A6E0]/25 blur-3xl" />
           <img
@@ -125,7 +125,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         </div>
       </aside>
 
-      {/* Formularz logowania */}
+      {/* Login form */}
       <main className="relative flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#EEEAF5_0%,transparent_60%)] lg:hidden" />
 

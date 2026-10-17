@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Bell, Calendar, FileText, Menu, X, LogOut } from 'lucide-react';
+import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoImage from '../assets/logo.jpg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
@@ -147,9 +147,14 @@ export const Layout = () => {
               disabled={isLoggingOut}
               title="Wyloguj się"
               aria-label="Wyloguj się"
-              className="p-2 cursor-pointer text-gray-500 hover:text-[#8873AD] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+              className="group flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 py-2 md:px-3.5 text-sm font-medium text-gray-600 shadow-sm cursor-pointer transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 hover:shadow-[0_6px_16px_rgba(225,29,72,0.12)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-200/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <LogOut size={20} />
+              {isLoggingOut ? (
+                <LoaderCircle size={18} className="animate-spin" />
+              ) : (
+                <LogOut size={18} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+              )}
+              <span className="hidden md:inline">Wyloguj</span>
             </button>
           </div>
         </header>

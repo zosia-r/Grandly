@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
 } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 import { completeRedirectLogin, loginWithGoogle } from "../firebase";
 import type { LoginResult } from "../firebase";
 import logoDark from "../assets/logo_dark.svg";
@@ -72,22 +73,26 @@ const backgroundKeyframes = `
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [firebaseError, setFirebaseError] = useState<string | null>(null);
+  // Set when Google sign-in succeeded but the backend rejected the user
+  const { error: backendError, clearError } = useAuth();
+  const error = firebaseError ?? backendError;
 
   // Shows the error of a redirect login, used when the popup is not available
   useEffect(() => {
-    completeRedirectLogin().catch((err: unknown) => setError(getAuthErrorMessage(err)));
+    completeRedirectLogin().catch((err: unknown) => setFirebaseError(getAuthErrorMessage(err)));
   }, []);
 
   const handleGoogleLogin = async (): Promise<void> => {
     setLoading(true);
-    setError(null);
+    setFirebaseError(null);
+    clearError();
 
     try {
       const authData = await loginWithGoogle();
       onLoginSuccess?.(authData);
     } catch (err) {
-      setError(getAuthErrorMessage(err));
+      setFirebaseError(getAuthErrorMessage(err));
     } finally {
       setLoading(false);
     }

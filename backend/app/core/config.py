@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int
     POSTGRES_DB: str
 
+    # Origins allowed to call the API from a browser (the caregiver panel; Vite's default port)
+    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
     # Service account key of the Firebase project (the same one as VITE_FIREBASE_PROJECT_ID of the frontend).
     # A relative path is resolved against the repository root, so it works from any working directory.
     FIREBASE_CREDENTIALS_PATH: Path

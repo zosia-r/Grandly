@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 import firebase_admin
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from firebase_admin import credentials
 
 from app.api.v1.router import api_router
@@ -22,6 +23,14 @@ app = FastAPI(
     title="ZPI Backend",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_methods=["*"],
+    # The token travels in the Authorization header, not in cookies
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(api_router)

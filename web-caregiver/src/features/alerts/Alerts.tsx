@@ -25,7 +25,7 @@ export const Alerts = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
           <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
           <PrimaryButton onClick={markAllAsRead}>Oznacz jako przeczytane</PrimaryButton>

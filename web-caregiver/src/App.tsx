@@ -10,6 +10,7 @@ import { Calendar } from './features/calendar/Calendar';
 import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
 import { AlertsProvider } from './features/alerts/AlertsProvider';
+import { CalendarProvider } from './features/calendar/CalendarProvider';
 import { ROUTES } from './routes';
 
 function App() {
@@ -35,6 +36,7 @@ function App() {
 
   return (
     <AlertsProvider>
+    <CalendarProvider>
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
@@ -47,6 +49,7 @@ function App() {
         <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
       </Routes>
     </BrowserRouter>
+    </CalendarProvider>
     </AlertsProvider>
   );
 }

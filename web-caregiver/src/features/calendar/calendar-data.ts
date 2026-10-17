@@ -2,7 +2,7 @@ import type { Tone } from '../../components/ui';
 
 // TYPES
 export type EventType = 'DOCTOR' | 'BIRTHDAY' | 'OTHER';
-export type PlanItemType = 'MEASUREMENT' | 'MEDICATION' | 'MEDICAL_VISIT' | 'ACTIVITY';
+export type PlanItemType = 'MEASUREMENT' | 'MEDICATION' | 'MEDICAL_VISIT' | 'ACTIVITY' | 'EVENT';
 export type PlanItemStatus = 'TAKEN' | 'SCHEDULED' | 'DONE';
 
 export interface DailyPlanItem {
@@ -19,6 +19,22 @@ export interface CalendarDayResponse {
   date: string;
   progress: { completed: number; total: number };
   dailyPlan: DailyPlanItem[];
+}
+
+export type EntryKind = 'EVENT' | 'REMINDER';
+
+export interface NewEntryInput {
+  kind: EntryKind;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  eventType: EventType;
+  reminderType: Exclude<PlanItemType, 'EVENT'>;
+}
+
+export interface CalendarEntry extends NewEntryInput {
+  id: string;
 }
 
 // HELPERS
@@ -40,6 +56,19 @@ export const EVENT_LABEL: Record<EventType, string> = {
   DOCTOR: 'Wizyty lekarskie',
   BIRTHDAY: 'Urodziny',
   OTHER: 'Inne wydarzenia',
+};
+
+export const EVENT_TYPE_LABEL: Record<EventType, string> = {
+  DOCTOR: 'Wizyta u lekarza',
+  BIRTHDAY: 'Urodziny',
+  OTHER: 'Inne',
+};
+
+export const REMINDER_TYPE_LABEL: Record<Exclude<PlanItemType, 'EVENT'>, string> = {
+  MEASUREMENT: 'Pomiar',
+  MEDICATION: 'Lek',
+  MEDICAL_VISIT: 'Wizyta medyczna',
+  ACTIVITY: 'Aktywność',
 };
 
 // MOCK DATA

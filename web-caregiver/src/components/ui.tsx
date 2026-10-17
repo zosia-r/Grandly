@@ -104,22 +104,156 @@ export const PrimaryButton = ({
   onClick,
   icon,
   className = '',
+  type = 'button',
+  disabled = false,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   icon?: React.ReactNode;
   className?: string;
+  type?: 'button' | 'submit';
+  disabled?: boolean;
 }) => (
   <button
+    type={type}
     onClick={onClick}
-    className={`flex items-center justify-center gap-2 bg-[#6B4D8C] hover:bg-[#5A3F75] transition-colors text-white text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
+    disabled={disabled}
+    className={`flex items-center justify-center gap-2 bg-[#6B4D8C] hover:bg-[#5A3F75] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
   >
     {icon}
     {children}
   </button>
 );
 
-export const Dropdown = <T extends string>({
+export const SecondaryButton = ({
+  children,
+  onClick,
+  className = '',
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`flex items-center justify-center gap-2 bg-white border border-[#6B4D8C] text-[#6B4D8C] hover:bg-[#F2F0F8] transition-colors text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
+  >
+    {children}
+  </button>
+);
+
+// ============================================================
+// FORM CONTROLS
+// ============================================================
+
+export const inputClass =
+  'w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 transition-colors hover:border-gray-300 focus:outline-none focus:border-[#8873AD] focus:ring-2 focus:ring-[#8873AD]/20';
+
+export const invalidClass = '!border-[#6B4D8C] ring-2 ring-[#8873AD]/30 bg-[#F2F0F8]/60';
+
+export const TextInput = ({ invalid, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) => (
+  <input {...props} aria-invalid={invalid} className={`${inputClass} ${invalid ? invalidClass : ''} ${className}`} />
+);
+
+export const TextArea = ({ invalid, className = '', ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) => (
+  <textarea {...props} aria-invalid={invalid} className={`${inputClass} resize-none ${invalid ? invalidClass : ''} ${className}`} />
+);
+
+export const FormField = ({
+  label,
+  icon,
+  error,
+  className = '',
+  children,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  error?: string;
+  className?: string;
+  children: React.ReactNode;
+}) => (
+  <div className={`flex items-start gap-3 ${className}`}>
+    <div className="w-10 flex-shrink-0 mt-[26px]">{icon && <IconTile tone="purple">{icon}</IconTile>}</div>
+    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-gray-700">{label}</span>
+      {children}
+      {error && <span className="text-xs font-medium text-[#6B4D8C]">{error}</span>}
+    </div>
+  </div>
+);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const hourOptions = Array.from({ length: 24 }, (_, i) => ({ value: pad(i), label: pad(i) }));
+const minuteOptions = Array.from({ length: 12 }, (_, i) => ({ value: pad(i * 5), label: pad(i * 5) }));
+
+// value in 'HH:MM' format, '' when empty
+export const TimePicker = ({
+  value,
+  onChange,
+  invalid,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+}) => {
+  const [hour = '', minute = ''] = value.split(':');
+  return (
+    <div className="flex items-center gap-2">
+      <Dropdown
+        value={hour}
+        onChange={(h) => onChange(`${h}:${minute || '00'}`)}
+        options={hourOptions}
+        placeholder="GG"
+        minWidth="min-w-[84px]"
+        invalid={invalid}
+        className="flex-1"
+      />
+      <span className="font-semibold text-gray-400">:</span>
+      <Dropdown
+        value={minute}
+        onChange={(m) => onChange(`${hour || '00'}:${m}`)}
+        options={minuteOptions}
+        placeholder="MM"
+        minWidth="min-w-[84px]"
+        invalid={invalid}
+        className="flex-1"
+      />
+    </div>
+  );
+};
+
+export const SegmentedControl = <T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+}) => (
+  <div role="tablist" className="flex bg-[#F2F0F8] rounded-xl p-1">
+    {options.map((o) => {
+      const active = o.value === value;
+      return (
+        <button
+          key={o.value}
+          type="button"
+          role="tab"
+          aria-selected={active}
+          onClick={() => onChange(o.value)}
+          className={`flex-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            active ? 'bg-[#6B4D8C] text-white' : 'text-gray-600 hover:text-[#3A1A5C]'
+          }`}
+        >
+          {o.label}
+        </button>
+      );
+    })}
+  </div>
+);
+
+export const OptionCardGroup = <T extends string>({
   value,
   onChange,
   options,
@@ -127,8 +261,56 @@ export const Dropdown = <T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
+  options: { value: T; label: string; icon: React.ReactNode }[];
+  className?: string;
+}) => (
+  <div role="radiogroup" className={`grid gap-3 ${className}`}>
+    {options.map((o) => {
+      const active = o.value === value;
+      return (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={active}
+          onClick={() => onChange(o.value)}
+          className={`relative flex flex-col items-center justify-center gap-2 h-28 rounded-xl border px-3 py-4 text-sm font-semibold transition-colors ${
+            active
+              ? 'border-[#6B4D8C] bg-[#F2F0F8] text-[#3A1A5C]'
+              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+          }`}
+        >
+          <span
+            className={`absolute top-2.5 right-2.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+              active ? 'border-[#6B4D8C]' : 'border-gray-300'
+            }`}
+          >
+            {active && <span className="w-2 h-2 rounded-full bg-[#6B4D8C]" />}
+          </span>
+          <span className={active ? 'text-[#6B4D8C]' : 'text-gray-400'}>{o.icon}</span>
+          {o.label}
+        </button>
+      );
+    })}
+  </div>
+);
+
+export const Dropdown = <T extends string>({
+  value,
+  onChange,
+  options,
+  className = '',
+  minWidth = 'min-w-[190px]',
+  placeholder,
+  invalid = false,
+}: {
+  value: T;
+  onChange: (value: T) => void;
   options: { value: T; label: string }[];
   className?: string;
+  minWidth?: string;
+  placeholder?: string;
+  invalid?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -155,18 +337,18 @@ export const Dropdown = <T extends string>({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex items-center justify-between gap-3 min-w-[190px] bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
+        className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
           open ? 'border-[#8873AD] text-[#3A1A5C]' : 'border-gray-200 text-gray-600 hover:border-gray-300'
-        }`}
+        } ${invalid && !open ? invalidClass : ''}`}
       >
-        <span className="truncate">{selected?.label}</span>
+        <span className={`truncate ${selected ? '' : 'text-gray-400 font-normal'}`}>{selected?.label ?? placeholder}</span>
         <ChevronDown size={16} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <ul
           role="listbox"
-          className="absolute right-0 z-20 mt-2 w-full min-w-[190px] bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-1.5"
+          className={`absolute right-0 z-20 mt-2 w-full ${minWidth} max-h-60 overflow-y-auto bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-1.5`}
         >
           {options.map((o) => {
             const active = o.value === value;
@@ -200,7 +382,17 @@ export const Dropdown = <T extends string>({
 // MODAL
 // ============================================================
 
-export const Modal = ({ onClose, children }: { onClose: () => void; children: React.ReactNode }) => {
+export const Modal = ({
+  onClose,
+  children,
+  maxWidth = 'max-w-md',
+  cardClassName = 'pr-14',
+}: {
+  onClose: () => void;
+  children: React.ReactNode;
+  maxWidth?: string;
+  cardClassName?: string;
+}) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -212,8 +404,8 @@ export const Modal = ({ onClose, children }: { onClose: () => void; children: Re
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" className="w-full max-w-md">
-        <Card className="relative pr-14">
+      <div role="dialog" aria-modal="true" className={`w-full ${maxWidth}`}>
+        <Card className={`relative max-h-[calc(100vh-2rem)] overflow-y-auto ${cardClassName}`}>
           <button
             type="button"
             onClick={onClose}

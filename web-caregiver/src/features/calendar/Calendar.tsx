@@ -2,30 +2,33 @@ import React, { useState } from 'react';
 import ReactCalendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import './Calendar.css'
-import { Activity, Pill as PillIcon, Footprints, Stethoscope, Check } from 'lucide-react';
-import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer } from '../../components/ui';
+import { Activity, Pill as PillIcon, Footprints, Stethoscope, Check, CalendarDays, Plus } from 'lucide-react';
+import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PrimaryButton } from '../../components/ui';
 
 import {
   type EventType,
   type PlanItemType,
   EVENT_TONE,
   EVENT_LABEL,
-  MOCK_EVENTS_BY_DATE,
-  getMockDailyPlan,
   formatDateKey,
 } from './calendar-data';
+import { useCalendar } from './calendar-context';
+import { CalendarAddModal } from './CalendarAddModal';
 
 const PLAN_ICONS: Record<PlanItemType, React.ReactNode> = {
   MEASUREMENT: <Activity size={18} />,
   MEDICATION: <PillIcon size={18} />,
   MEDICAL_VISIT: <Stethoscope size={18} />,
   ACTIVITY: <Footprints size={18} />,
+  EVENT: <CalendarDays size={18} />,
 };
 
 type CalendarValue = Date | null | [Date | null, Date | null];
 
 export const Calendar: React.FC = () => {
+  const { eventsByDate, getDailyPlan } = useCalendar();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [isAddOpen, setIsAddOpen] = useState(false);
 
   const selectedDateKey = formatDateKey(selectedDate);
   const selectedDateLabel = selectedDate.toLocaleDateString('pl-PL', {
@@ -33,7 +36,7 @@ export const Calendar: React.FC = () => {
     month: 'long'
   });
 
-  const dayPlanData = getMockDailyPlan(selectedDateKey);
+  const dayPlanData = getDailyPlan(selectedDateKey);
 
   const handleDateChange = (val: CalendarValue) => {
     if (val instanceof Date) {
@@ -44,9 +47,14 @@ export const Calendar: React.FC = () => {
   return (
     <PageContainer>
       {/* HEADER */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Kalendarz</h1>
-        <p className="text-gray-500 mt-1">Kalendarz i szczegółowy plan dnia</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Kalendarz</h1>
+          <p className="text-gray-500 mt-1">Kalendarz i szczegółowy plan dnia</p>
+        </div>
+        <PrimaryButton icon={<Plus size={16} />} onClick={() => setIsAddOpen(true)}>
+          Dodaj do kalendarza
+        </PrimaryButton>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -62,7 +70,7 @@ export const Calendar: React.FC = () => {
                 tileContent={({ date, view }) => {
                   if (view !== 'month') return null;
                   const key = formatDateKey(date);
-                  const events = MOCK_EVENTS_BY_DATE[key] ?? [];
+                  const events = eventsByDate[key] ?? [];
                   if (!events.length) return null;
 
                   return (
@@ -130,6 +138,8 @@ export const Calendar: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      {isAddOpen && <CalendarAddModal initialDate={selectedDateKey} onClose={() => setIsAddOpen(false)} />}
     </PageContainer>
   );
 };

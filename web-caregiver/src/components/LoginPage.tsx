@@ -9,13 +9,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { completeRedirectLogin, loginWithGoogle } from "../firebase";
-import type { LoginResult } from "../firebase";
 import logoDark from "../assets/logo_dark.svg";
 import logoLight from "../assets/logo_light.svg";
-
-interface LoginPageProps {
-  onLoginSuccess?: (data: LoginResult) => void;
-}
 
 // The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
@@ -71,7 +66,7 @@ const backgroundKeyframes = `
 }
 `;
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
   // Set when Google sign-in succeeded but the backend rejected the user
@@ -89,8 +84,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     clearError();
 
     try {
-      const authData = await loginWithGoogle();
-      onLoginSuccess?.(authData);
+      await loginWithGoogle();
     } catch (err) {
       setFirebaseError(getAuthErrorMessage(err));
     } finally {

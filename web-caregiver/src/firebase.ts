@@ -8,7 +8,7 @@ import {
   signInWithPopup,
   signInWithRedirect,
 } from "firebase/auth";
-import type { UserCredential, Auth } from "firebase/auth";
+import type { Auth } from "firebase/auth";
 import { clearActivity, clearCaregiverId, markActivity } from "./auth/session";
 
 const REQUIRED_ENV_VARS = [
@@ -43,18 +43,12 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 // Errors after which the popup flow cannot work in this browser, so a full-page redirect is used instead
 const POPUP_UNAVAILABLE_ERRORS = ["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"];
 
-export interface LoginResult {
-  user: UserCredential["user"];
-  idToken: string;
-}
-
-export const loginWithGoogle = async (): Promise<LoginResult> => {
+// The signed-in user is picked up by onAuthStateChanged in AuthProvider
+export const loginWithGoogle = async (): Promise<void> => {
   // Starts the inactivity clock fresh, so an old timestamp does not end the new session
   markActivity();
   try {
-    const result: UserCredential = await signInWithPopup(auth, googleProvider);
-    const idToken: string = await result.user.getIdToken();
-    return { user: result.user, idToken };
+    await signInWithPopup(auth, googleProvider);
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (code && POPUP_UNAVAILABLE_ERRORS.includes(code)) {

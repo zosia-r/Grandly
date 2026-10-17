@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Integer, String, text
+from sqlalchemy import Boolean, Integer, String, text, true
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,9 +17,8 @@ class Category(Base):
     __tablename__ = "categories"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
-    icon: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # Stable key the apps identify the category by, e.g. "MEDICATION"
+    code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
     # Senior has to confirm the task, otherwise it becomes MISSED after grace_minutes
     requires_confirmation: Mapped[bool] = mapped_column(Boolean, nullable=False)
@@ -27,6 +26,11 @@ class Category(Base):
     notify_caregiver_on_miss: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     all_day: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Whether reminders of this category appear in the senior's calendar view.
+    # Alarms are sent either way
+    show_in_calendar: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
     # Early notifications, e.g. [1440, 60] = the day before and 1 hour before
     notify_minutes_before: Mapped[list[int]] = mapped_column(

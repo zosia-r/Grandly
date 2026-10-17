@@ -66,9 +66,9 @@ export const Layout = () => {
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="pt-2 pb-0 pl-2 pr-4 flex items-center justify-between">
+        <div className=" pb-0 pl-2 pr-4 flex items-center justify-between">
           <div className="flex items-center gap-0 font-bold text-xl">
-            <div className="w-20 h-20 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+            <div className="w-18 h-18 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
                 alt="Logo"
@@ -85,7 +85,7 @@ export const Layout = () => {
           </button>
         </div>
 
-        <div className="px-6 pt-1 pb-3">
+        <div className="px-4 pt-4 pb-3">
           <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
             <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
             <div className="min-w-0">
@@ -94,7 +94,7 @@ export const Layout = () => {
           </div>
         </div>
 
-        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-4 pt-4 py-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <NavItem
               key={item.to}

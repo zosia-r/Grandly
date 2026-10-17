@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from fastapi import Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from firebase_admin import auth
+from firebase_admin import auth, exceptions
 
 logger = logging.getLogger(__name__)
 
 # Tolerates a slightly off server clock ("Token used too early"); Firebase allows at most 60
 CLOCK_SKEW_SECONDS = 60
+
+# Caregivers sign in with Google only; other providers enabled in the Firebase project are rejected
+ALLOWED_SIGN_IN_PROVIDERS = {"google.com"}
 
 # auto_error=False lets us always answer 401 with WWW-Authenticate, whatever FastAPI's default is
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -56,16 +59,29 @@ async def get_firebase_user(
         auth.UserDisabledError,
         # check_revoked looks the user up, so a token of a deleted account ends up here
         auth.UserNotFoundError,
-        ValueError,
     ) as exc:
-        # Details stay in the log; the client only learns that the token is not accepted
-        logger.warning("Rejected Firebase ID token: %s", exc)
+        # Only the error type is logged: the messages may quote the token sent by the client
+        logger.warning("Rejected Firebase ID token: %s", type(exc).__name__)
         raise _unauthorized("Invalid token") from None
+    except exceptions.FirebaseError as exc:
+        # Google's public keys or the user lookup (check_revoked) could not be fetched:
+        # the token may be fine, Firebase is just unreachable
+        logger.error("Could not verify Firebase ID token: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service unavailable",
+        ) from None
 
     if not claims.get("email_verified", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email address is not verified",
+        )
+
+    if claims.get("firebase", {}).get("sign_in_provider") not in ALLOWED_SIGN_IN_PROVIDERS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign-in method not allowed",
         )
 
     return FirebaseUser(

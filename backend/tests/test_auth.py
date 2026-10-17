@@ -1,5 +1,7 @@
+import logging
+
 import pytest
-from firebase_admin import auth
+from firebase_admin import auth, exceptions
 
 from app.core import security
 from app.core.config import settings
@@ -13,6 +15,7 @@ VALID_CLAIMS = {
     "email": "anna.nowak@example.com",
     "name": "Anna Nowak",
     "email_verified": True,
+    "firebase": {"sign_in_provider": "google.com"},
 }
 
 
@@ -84,7 +87,7 @@ async def test_expired_token_returns_401(client, verify_id_token):
         auth.RevokedIdTokenError("Token revoked"),
         auth.UserDisabledError("User disabled"),
         auth.UserNotFoundError("User deleted"),
-        ValueError("Wrong number of segments in token"),
+        auth.InvalidIdTokenError("Wrong number of segments in token: b'garbage'"),
     ],
     ids=["invalid", "revoked", "user-disabled", "user-deleted", "malformed"],
 )
@@ -99,12 +102,54 @@ async def test_rejected_token_returns_401(client, verify_id_token, error):
     assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
+async def test_rejected_token_is_not_written_to_log(client, verify_id_token, caplog):
+    verify_id_token.result = auth.InvalidIdTokenError("Wrong number of segments in token: b'secret-token'")
+
+    with caplog.at_level(logging.WARNING):
+        response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 401
+    assert "InvalidIdTokenError" in caplog.text
+    assert "secret-token" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        auth.CertificateFetchError("Could not fetch Google's public keys", cause=None),
+        exceptions.UnavailableError("Firebase is unavailable"),
+    ],
+    ids=["public-keys", "user-lookup"],
+)
+async def test_firebase_unreachable_returns_503(client, verify_id_token, error):
+    verify_id_token.result = error
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Authentication service unavailable"
+
+
 async def test_unverified_email_returns_403(client, verify_id_token):
     verify_id_token.result = {**VALID_CLAIMS, "email_verified": False}
 
     response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
 
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "firebase_claim",
+    [{"sign_in_provider": "password"}, {"sign_in_provider": "anonymous"}, {}],
+    ids=["email-and-password", "anonymous", "missing"],
+)
+async def test_sign_in_provider_other_than_google_returns_403(client, verify_id_token, firebase_claim):
+    verify_id_token.result = {**VALID_CLAIMS, "firebase": firebase_claim}
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Sign-in method not allowed"
 
 
 # ============================================================

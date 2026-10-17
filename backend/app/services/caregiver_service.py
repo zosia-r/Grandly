@@ -9,7 +9,7 @@ from math import ceil
 
 from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
-from app.schemas.caregiver import CaregiverCreate, CaregiverUpdate
+from app.schemas.caregiver import CaregiverUpdate
 
 
 async def get_caregiver_or_404(
@@ -87,44 +87,6 @@ async def list_caregivers(
         "limit": limit,
         "total_pages": ceil(total / limit) if total else 0,
     }
-
-
-async def create_caregiver(
-    db: AsyncSession,
-    data: CaregiverCreate,
-) -> Caregiver:
-    email = str(data.email).strip().lower()
-
-    result = await db.execute(
-        select(Caregiver).where(Caregiver.email == email)
-    )
-    if result.scalar_one_or_none() is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A caregiver with this email already exists",
-        )
-
-    caregiver = Caregiver(
-        first_name=data.first_name.strip(),
-        last_name=data.last_name.strip(),
-        email=email,
-    )
-    db.add(caregiver)
-
-    try:
-        await db.commit()
-        await db.refresh(caregiver)
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Could not create caregiver due to a data conflict",
-        ) from None
-    except SQLAlchemyError:
-        await db.rollback()
-        raise
-
-    return caregiver
 
 
 def split_full_name(full_name: str | None) -> tuple[str, str]:

@@ -9,7 +9,7 @@ import {
   signInWithRedirect,
 } from "firebase/auth";
 import type { UserCredential, Auth } from "firebase/auth";
-import { clearActivity, markActivity } from "./auth/session";
+import { clearActivity, clearCaregiverId, markActivity } from "./auth/session";
 
 const REQUIRED_ENV_VARS = [
   "VITE_FIREBASE_API_KEY",
@@ -74,4 +74,5 @@ export const completeRedirectLogin = async (): Promise<void> => {
 export const logout = async (): Promise<void> => {
   await signOut(auth);
   clearActivity();
+  clearCaregiverId();
 };

@@ -7,6 +7,10 @@ export interface Caregiver {
   email: string;
 }
 
-// Creates the caregiver of the signed-in user on the first login and returns the existing one afterwards
+// Registers the signed-in user as a caregiver on the first login (idempotent afterwards)
 export const registerCaregiver = (): Promise<Caregiver> =>
   apiFetch<Caregiver>("/api/v1/caregivers/", { method: "POST" });
+
+// Only the signed-in caregiver's own record can be read
+export const getCaregiver = (id: string): Promise<Caregiver> =>
+  apiFetch<Caregiver>(`/api/v1/caregivers/${encodeURIComponent(id)}`);

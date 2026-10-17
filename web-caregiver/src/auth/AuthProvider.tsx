@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { ApiError } from "../api/client";
-import { registerCaregiver } from "../api/caregivers";
+import { getCaregiver, registerCaregiver } from "../api/caregivers";
+import type { Caregiver } from "../api/caregivers";
 import { auth, logout } from "../firebase";
 import { AuthContext } from "./AuthContext";
 import type { AuthContextValue, AuthState } from "./AuthContext";
-import { isSessionIdle } from "./session";
+import { isSessionIdle, readCaregiverId, storeCaregiverId } from "./session";
 import { useIdleLogout } from "./useIdleLogout";
 
 // If Firebase fails to restore the session (e.g. broken IndexedDB), its listener never fires;
@@ -17,6 +18,7 @@ const DEFAULT_SYNC_ERROR = "Nie udało się zalogować. Spróbuj ponownie.";
 const SYNC_ERROR_MESSAGES: Record<number, string> = {
   403: "To konto Google nie ma zweryfikowanego adresu e-mail.",
   409: "Ten adres e-mail jest już przypisany do innego konta. Skontaktuj się z administratorem.",
+  503: "Usługa logowania jest chwilowo niedostępna. Spróbuj ponownie później.",
 };
 
 const getSyncErrorMessage = (err: unknown): string => {
@@ -28,6 +30,24 @@ const getSyncErrorMessage = (err: unknown): string => {
     return "Nie udało się połączyć z serwerem. Spróbuj ponownie później.";
   }
   return DEFAULT_SYNC_ERROR;
+};
+
+// After a login the user is registered first (POST) and the data is read by id (GET);
+// after a page refresh the remembered id is enough
+const loadCaregiver = async (uid: string): Promise<Caregiver> => {
+  const storedId = readCaregiverId(uid);
+  if (storedId) {
+    try {
+      return await getCaregiver(storedId);
+    } catch (err) {
+      // The remembered record is gone or not this user's (both are 404): register again below
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+    }
+  }
+
+  const { id } = await registerCaregiver();
+  storeCaregiverId(uid, id);
+  return getCaregiver(id);
 };
 
 // Keeps the Firebase session in React state; Firebase itself persists it in IndexedDB.
@@ -59,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setState((prev) => ({ ...prev, loading: true, error: null }));
 
       try {
-        const caregiver = await registerCaregiver();
+        const caregiver = await loadCaregiver(user.uid);
         // Another user signed in (or this one signed out) while the request was running
         if (auth.currentUser?.uid !== user.uid) return;
         setState({ user, caregiver, loading: false, error: null });

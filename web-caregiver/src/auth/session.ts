@@ -39,3 +39,35 @@ export const isSessionIdle = (): boolean => {
   const lastActivity = readLastActivity();
   return lastActivity > 0 && Date.now() - lastActivity > IDLE_TIMEOUT_MS;
 };
+
+const CAREGIVER_ID_KEY = "grandly:caregiverId";
+
+// Remembers which caregiver record belongs to the Firebase user, so a page refresh
+// can read it by id without registering again
+export const storeCaregiverId = (uid: string, caregiverId: string): void => {
+  try {
+    localStorage.setItem(CAREGIVER_ID_KEY, JSON.stringify({ uid, caregiverId }));
+  } catch {
+    // ignore, the caregiver is registered again after a refresh
+  }
+};
+
+export const readCaregiverId = (uid: string): string | null => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(CAREGIVER_ID_KEY) ?? "null") as {
+      uid?: string;
+      caregiverId?: string;
+    } | null;
+    return stored?.uid === uid && stored.caregiverId ? stored.caregiverId : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearCaregiverId = (): void => {
+  try {
+    localStorage.removeItem(CAREGIVER_ID_KEY);
+  } catch {
+    // ignore
+  }
+};

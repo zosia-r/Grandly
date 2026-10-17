@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import FirebaseUser, get_firebase_user
@@ -12,8 +12,8 @@ from app.schemas.caregiver import (
 )
 from app.services.caregiver_service import (
     delete_caregiver,
-    get_caregiver_or_404,
     get_or_create_caregiver,
+    get_own_caregiver,
     list_caregivers,
     update_caregiver,
 )
@@ -30,17 +30,23 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_caregiver_endpoint(
+    request: Request,
     response: Response,
     firebase_user: FirebaseUser = Depends(get_firebase_user),
     db: AsyncSession = Depends(get_db),
 ) -> CaregiverResponse:
-    """Create the caregiver of the logged-in Firebase user on the first login.
+    """Register the logged-in Firebase user as a caregiver on the first login.
 
     Idempotent: for an already existing caregiver it returns 200 instead of 201.
+    Use GET /{caregiver_id} (the Location header) to read the caregiver's data.
     """
     caregiver, created = await get_or_create_caregiver(db, firebase_user)
 
-    if not created:
+    if created:
+        response.headers["Location"] = request.app.url_path_for(
+            "get_caregiver_endpoint", caregiver_id=str(caregiver.id)
+        )
+    else:
         response.status_code = status.HTTP_200_OK
 
     return caregiver
@@ -58,9 +64,10 @@ async def list_caregivers_endpoint(
 @router.get("/{caregiver_id}", response_model=CaregiverResponse)
 async def get_caregiver_endpoint(
     caregiver_id: UUID,
+    firebase_user: FirebaseUser = Depends(get_firebase_user),
     db: AsyncSession = Depends(get_db),
 ) -> CaregiverResponse:
-    return await get_caregiver_or_404(db, caregiver_id)
+    return await get_own_caregiver(db, caregiver_id, firebase_user.uid)
 
 
 @router.patch(

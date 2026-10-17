@@ -1,12 +1,22 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import func, select
 
 from app.models import Caregiver
+from app.schemas.caregiver import CaregiverResponse
 from app.services.caregiver_service import split_full_name
 
 URL = "/api/v1/caregivers/"
+
+
+async def load_caregiver(db, caregiver_id: str) -> dict | None:
+    """Read a caregiver straight from the database, as the API would return it."""
+    db.expire_all()
+    caregiver = await db.get(Caregiver, UUID(caregiver_id))
+    if caregiver is None:
+        return None
+    return CaregiverResponse.model_validate(caregiver).model_dump(mode="json")
 
 
 # ============================================================
@@ -27,6 +37,7 @@ async def test_create_caregiver_from_token_claims(client, db, sign_in):
 
     assert response.status_code == 201
     body = response.json()
+    assert response.headers["Location"] == f"{URL}{body['id']}"
     assert body["first_name"] == "Anna Maria"
     assert body["last_name"] == "Nowak"
     assert body["email"] == "anna.nowak@example.com"
@@ -46,6 +57,7 @@ async def test_create_caregiver_again_returns_existing_with_200(client, db, sign
 
     assert first.status_code == 201
     assert second.status_code == 200
+    assert "Location" not in second.headers
     assert second.json() == first.json()
     assert await db.scalar(select(func.count()).select_from(Caregiver)) == 1
 
@@ -125,8 +137,9 @@ def test_split_full_name(full_name, expected):
 # GET
 # ============================================================
 
-async def test_get_caregiver(client, make_caregiver):
-    caregiver = await make_caregiver()
+async def test_get_own_caregiver(client, make_caregiver, sign_in):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
 
     response = await client.get(f"{URL}{caregiver['id']}")
 
@@ -134,13 +147,49 @@ async def test_get_caregiver(client, make_caregiver):
     assert response.json() == caregiver
 
 
-async def test_get_caregiver_not_found_returns_404(client):
+async def test_get_caregiver_registered_on_login(client, sign_in):
+    # The flow of the caregiver panel: register on login, then read the data by id
+    sign_in(name="Anna Nowak")
+    caregiver_id = (await client.post(URL)).json()["id"]
+
+    response = await client.get(f"{URL}{caregiver_id}")
+
+    assert response.status_code == 200
+    assert response.json()["first_name"] == "Anna"
+    assert response.json()["last_name"] == "Nowak"
+
+
+async def test_get_caregiver_without_token_returns_401(client, make_caregiver):
+    caregiver = await make_caregiver()
+
+    response = await client.get(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+async def test_get_other_caregiver_returns_404(client, make_caregiver, sign_in):
+    # The same answer as for a missing id, so it is not revealed that the id exists
+    other = await make_caregiver(firebase_uid="other-uid")
+    sign_in(uid="my-uid")
+
+    response = await client.get(f"{URL}{other['id']}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Caregiver not found"}
+
+
+async def test_get_caregiver_not_found_returns_404(client, sign_in):
+    sign_in()
+
     response = await client.get(f"{URL}{uuid4()}")
 
     assert response.status_code == 404
 
 
-async def test_get_caregiver_invalid_id_returns_422(client):
+async def test_get_caregiver_invalid_id_returns_422(client, sign_in):
+    sign_in()
+
     response = await client.get(f"{URL}not-a-uuid")
 
     assert response.status_code == 422
@@ -207,7 +256,7 @@ async def test_list_caregivers_invalid_pagination_returns_422(client, params):
 # UPDATE
 # ============================================================
 
-async def test_update_caregiver_changes_only_sent_fields(client, make_caregiver):
+async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregiver):
     caregiver = await make_caregiver(first_name="Anna", last_name="Nowak")
 
     response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
@@ -219,7 +268,7 @@ async def test_update_caregiver_changes_only_sent_fields(client, make_caregiver)
     assert body["email"] == caregiver["email"]
 
     # Change is persisted
-    stored = (await client.get(f"{URL}{caregiver['id']}")).json()
+    stored = await load_caregiver(db, caregiver["id"])
     assert stored["first_name"] == "Maria"
 
 
@@ -242,14 +291,14 @@ async def test_update_caregiver_to_own_email_is_allowed(client, make_caregiver):
     assert response.status_code == 200
 
 
-async def test_update_caregiver_to_taken_email_returns_409(client, make_caregiver):
+async def test_update_caregiver_to_taken_email_returns_409(client, db, make_caregiver):
     await make_caregiver(email="taken@example.com")
     caregiver = await make_caregiver(email="anna@example.com")
 
     response = await client.patch(f"{URL}{caregiver['id']}", json={"email": "TAKEN@example.com"})
 
     assert response.status_code == 409
-    stored = (await client.get(f"{URL}{caregiver['id']}")).json()
+    stored = await load_caregiver(db, caregiver["id"])
     assert stored["email"] == "anna@example.com"
 
 
@@ -276,14 +325,13 @@ async def test_update_caregiver_to_taken_email_returns_409(client, make_caregive
         "invalid-email",
     ],
 )
-async def test_update_caregiver_invalid_payload_returns_422(client, make_caregiver, payload):
+async def test_update_caregiver_invalid_payload_returns_422(client, db, make_caregiver, payload):
     caregiver = await make_caregiver()
 
     response = await client.patch(f"{URL}{caregiver['id']}", json=payload)
 
     assert response.status_code == 422
-    stored = (await client.get(f"{URL}{caregiver['id']}")).json()
-    assert stored == caregiver
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
 
 
 async def test_update_caregiver_not_found_returns_404(client):
@@ -296,14 +344,14 @@ async def test_update_caregiver_not_found_returns_404(client):
 # DELETE
 # ============================================================
 
-async def test_delete_caregiver(client, make_caregiver):
+async def test_delete_caregiver(client, db, make_caregiver):
     caregiver = await make_caregiver()
 
     response = await client.delete(f"{URL}{caregiver['id']}")
 
     assert response.status_code == 204
     assert response.content == b""
-    assert (await client.get(f"{URL}{caregiver['id']}")).status_code == 404
+    assert await load_caregiver(db, caregiver["id"]) is None
 
 
 async def test_delete_caregiver_not_found_returns_404(client):

@@ -30,6 +30,33 @@ async def get_caregiver_or_404(
     return caregiver
 
 
+async def get_own_caregiver(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    firebase_uid: str,
+) -> Caregiver:
+    """Return the caregiver only if it belongs to the logged-in Firebase user.
+
+    Someone else's caregiver gets the same 404 as a missing one, so the API does not reveal
+    which ids exist.
+    """
+    result = await db.execute(
+        select(Caregiver).where(
+            Caregiver.id == caregiver_id,
+            Caregiver.firebase_uid == firebase_uid,
+        )
+    )
+    caregiver = result.scalar_one_or_none()
+
+    if caregiver is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Caregiver not found",
+        )
+
+    return caregiver
+
+
 async def list_caregivers(
     db: AsyncSession,
     page: int = 1,

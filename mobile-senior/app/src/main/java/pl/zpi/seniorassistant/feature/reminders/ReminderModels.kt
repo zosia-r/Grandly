@@ -18,7 +18,7 @@ enum class ReminderCategory(
 ) {
     MEDICATION(R.string.category_medication, Icons.Default.MedicalServices, Color(0xFF4CAF50)),
     MEASUREMENT(R.string.category_measurement, Icons.Default.Favorite, Color(0xFFE91E63)),
-    DOCTOR(R.string.category_doctor, Icons.Default.Event, Color(0xFF2196F3)),
+    DOCTOR(R.string.category_doctor, Icons.Default.Event, Color(0xFF8E24AA)),
     BIRTHDAY(R.string.category_birthday, Icons.Default.Cake, Color(0xFFFF9800)),
     OTHER(R.string.category_other, Icons.Default.Notifications, Color(0xFF9E9E9E));
 

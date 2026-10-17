@@ -35,13 +35,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 private val FAVOURITE_TILE_HEIGHT = 200.dp
 
-private val NavyText = Color(0xFF003366)
+private val NavyText = Color(0xFF1C1B1F)
 private val CallGreen = Color(0xFF4CAF50)
-private val MessageBlue = Color(0xFF1976D2)
+private val MessageBlue = Color(0xFF7B1FA2)
 private val StarYellow = Color(0xFFFFC107)
 
 private val avatarColors = listOf(
-    Color(0xFF2196F3),
+    Color(0xFF7E57C2),
     Color(0xFF4CAF50),
     Color(0xFFE53935),
     Color(0xFFFF9800),
@@ -163,7 +163,7 @@ fun SeniorFavoriteContactCard(
         onClick = onCallClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFF0F7FF)),
+        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFF3E5F5)), // Jasny fioletowy odcień
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
     ) {
         when {

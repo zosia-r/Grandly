@@ -36,7 +36,7 @@ fun StartScreen(
             text = stringResource(id = R.string.title_communication),
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF003366)
+            color = Color(0xFF1C1B1F)
         )
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -56,7 +56,7 @@ fun StartScreen(
             SeniorActionCard(
                 title = stringResource(id = R.string.btn_sms),
                 icon = Icons.Default.Email,
-                iconTint = Color(0xFF2196F3),
+                iconTint = Color(0xFF7B1FA2),
                 onClick = onSmsClick,
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )

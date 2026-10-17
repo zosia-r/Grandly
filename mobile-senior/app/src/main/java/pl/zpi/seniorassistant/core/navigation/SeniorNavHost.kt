@@ -12,6 +12,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import pl.zpi.seniorassistant.feature.calendar.AddEventScreen
 import pl.zpi.seniorassistant.feature.reminders.AddReminderScreen
 import pl.zpi.seniorassistant.feature.reminders.ReminderConfirmationScreen
 import pl.zpi.seniorassistant.feature.reminders.RemindersScreen
@@ -20,6 +21,7 @@ import pl.zpi.seniorassistant.feature.start.CallScreen
 import pl.zpi.seniorassistant.feature.start.DialpadScreen
 import pl.zpi.seniorassistant.feature.start.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
+import pl.zpi.seniorassistant.feature.calendar.CalendarScreen
 
 @Composable
 fun SeniorNavHost(
@@ -130,7 +132,19 @@ fun SeniorNavHost(
             )
         }
 
-        composable(NavRoute.Calendar.route) { Text("Kalendarz", modifier = Modifier.padding(innerPadding)) }
+        composable(NavRoute.Calendar.route) {
+            CalendarScreen(
+                onAddEventClick = { navController.navigate(NavRoute.AddEvent.route) }
+            )
+        }
+
+        composable(NavRoute.AddEvent.route) {
+            AddEventScreen(
+                onBackClick = { navController.popBackStack() },
+                onEventSaved = { navController.popBackStack() }
+            )
+        }
+
         composable(NavRoute.Alarm.route) { Text("Alarm", modifier = Modifier.padding(innerPadding)) }
     }
 }

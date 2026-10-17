@@ -10,6 +10,7 @@ sealed class NavRoute(val route: String) {
     object Reminders : NavRoute("reminders")
     object AddReminder : NavRoute("add_reminder")
     object Calendar : NavRoute("calendar")
+    object AddEvent : NavRoute("add_event")
     object Alarm : NavRoute("alarm")
 
     object ReminderConfirmation : NavRoute("reminder_confirmation/{reminderId}") {

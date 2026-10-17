@@ -231,12 +231,12 @@ fun SmsScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
@@ -245,7 +245,7 @@ fun SmsScreen(
                 text = selectedContact?.name ?: stringResource(R.string.title_send_sms),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -279,7 +279,7 @@ fun SmsScreen(
                                 text = stringResource(R.string.section_favorites),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF003366)
+                                color = Color(0xFF1C1B1F)
                             )
                         }
                     }
@@ -331,7 +331,7 @@ fun SmsScreen(
                                 text = stringResource(R.string.section_other_contacts),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF003366),
+                                color = Color(0xFF1C1B1F),
                                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                             )
                         }
@@ -371,13 +371,13 @@ fun SmsScreen(
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
             ) {
-                Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF003366), modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(32.dp))
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = stringResource(R.string.btn_enter_number),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF003366)
+                    color = Color(0xFF1C1B1F)
                 )
             }
         } else {
@@ -388,7 +388,7 @@ fun SmsScreen(
             ) {
                 if (isLoading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF003366))
+                        CircularProgressIndicator(color = Color(0xFF7B1FA2))
                     }
                 } else if (messages.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -396,7 +396,7 @@ fun SmsScreen(
                             text = stringResource(R.string.sms_no_messages_prompt, selectedContact!!.name),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF003366),
+                            color = Color(0xFF1C1B1F),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -435,7 +435,7 @@ fun SmsScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 2,
-                    textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, color = Color(0xFF003366)),
+                    textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, color = Color(0xFF1C1B1F)),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
@@ -471,7 +471,7 @@ fun SmsScreen(
                         .height(72.dp),
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = Color(0xFF1976D2),
+                        containerColor = Color(0xFF7B1FA2),
                         contentColor = Color.White
                     ),
                     contentPadding = PaddingValues(8.dp)
@@ -538,8 +538,8 @@ fun SmsScreen(
 @Composable
 fun SmsBubble(message: SmsMessage) {
     val isFromMe = message.isFromMe
-    val bubbleColor = if (isFromMe) Color(0xFF0052CC) else Color.White
-    val textColor = if (isFromMe) Color.White else Color(0xFF003366)
+    val bubbleColor = if (isFromMe) Color(0xFF6A1B9A) else Color.White
+    val textColor = if (isFromMe) Color.White else Color(0xFF1C1B1F)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -550,7 +550,7 @@ fun SmsBubble(message: SmsMessage) {
                 .widthIn(max = 300.dp)
                 .border(
                     width = if (isFromMe) 0.dp else 2.dp,
-                    color = if (isFromMe) Color.Transparent else Color(0xFF1976D2),
+                    color = if (isFromMe) Color.Transparent else Color(0xFF7B1FA2),
                     shape = RoundedCornerShape(20.dp)
                 ),
             shape = RoundedCornerShape(20.dp),

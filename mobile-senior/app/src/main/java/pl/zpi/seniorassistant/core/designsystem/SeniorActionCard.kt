@@ -44,7 +44,7 @@ fun SeniorActionCard(
                 text = title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
     }

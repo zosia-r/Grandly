@@ -1,15 +1,13 @@
 """Built-in reminder categories.
 
-Used by tests to seed the test database. The migration that creates the
-categories table contains its own copy of this list on purpose: a migration
-must keep producing the same result even if this file changes later.
+Used by tests to seed the test database. The migrations contain their own copy
+of this data on purpose: a migration must keep producing the same result even
+if this file changes later.
 """
 
 DEFAULT_CATEGORIES = [
     {
-        "name": "Medication",
-        "icon": "pill",
-        "color": "#E25C5C",
+        "code": "MEDICATION",
         "requires_confirmation": True,
         "grace_minutes": 30,
         "notify_caregiver_on_miss": True,
@@ -17,9 +15,7 @@ DEFAULT_CATEGORIES = [
         "notify_minutes_before": [],
     },
     {
-        "name": "Measurement",
-        "icon": "heart-pulse",
-        "color": "#E28A3C",
+        "code": "MEASUREMENT",
         "requires_confirmation": True,
         "grace_minutes": 60,
         "notify_caregiver_on_miss": True,
@@ -27,9 +23,7 @@ DEFAULT_CATEGORIES = [
         "notify_minutes_before": [],
     },
     {
-        "name": "Doctor",
-        "icon": "stethoscope",
-        "color": "#3C7BE2",
+        "code": "DOCTOR",
         "requires_confirmation": False,
         "grace_minutes": None,
         "notify_caregiver_on_miss": False,
@@ -37,9 +31,7 @@ DEFAULT_CATEGORIES = [
         "notify_minutes_before": [1440, 60],
     },
     {
-        "name": "Birthday",
-        "icon": "cake",
-        "color": "#C45CE2",
+        "code": "BIRTHDAY",
         "requires_confirmation": False,
         "grace_minutes": None,
         "notify_caregiver_on_miss": False,
@@ -47,9 +39,7 @@ DEFAULT_CATEGORIES = [
         "notify_minutes_before": [1440],
     },
     {
-        "name": "Event",
-        "icon": "calendar",
-        "color": "#3CB371",
+        "code": "EVENT",
         "requires_confirmation": False,
         "grace_minutes": None,
         "notify_caregiver_on_miss": False,
@@ -57,9 +47,7 @@ DEFAULT_CATEGORIES = [
         "notify_minutes_before": [60],
     },
     {
-        "name": "Other",
-        "icon": "bell",
-        "color": "#8A8A8A",
+        "code": "OTHER",
         "requires_confirmation": False,
         "grace_minutes": None,
         "notify_caregiver_on_miss": False,

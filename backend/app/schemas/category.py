@@ -5,9 +5,7 @@ from pydantic import BaseModel, ConfigDict
 
 class CategoryResponse(BaseModel):
     id: UUID
-    name: str
-    icon: str | None
-    color: str | None
+    code: str
     requires_confirmation: bool
     grace_minutes: int | None
     notify_caregiver_on_miss: bool

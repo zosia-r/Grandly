@@ -17,9 +17,8 @@ class Category(Base):
     __tablename__ = "categories"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
-    icon: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # Stable key the apps identify the category by, e.g. "MEDICATION"
+    code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
 
     # Senior has to confirm the task, otherwise it becomes MISSED after grace_minutes
     requires_confirmation: Mapped[bool] = mapped_column(Boolean, nullable=False)

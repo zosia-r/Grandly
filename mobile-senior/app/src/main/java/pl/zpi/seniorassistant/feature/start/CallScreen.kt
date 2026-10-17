@@ -76,12 +76,12 @@ fun CallScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
@@ -91,7 +91,7 @@ fun CallScreen(
                 text = stringResource(R.string.title_who_to_call),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 lineHeight = 24.sp
             )
         }
@@ -118,7 +118,7 @@ fun CallScreen(
                             text = stringResource(R.string.section_favorites),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF003366)
+                            color = Color(0xFF1C1B1F)
                         )
                     }
                 }
@@ -168,7 +168,7 @@ fun CallScreen(
                             text = stringResource(R.string.section_other_contacts),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF003366),
+                            color = Color(0xFF1C1B1F),
                             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                         )
                     }
@@ -209,13 +209,13 @@ fun CallScreen(
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
         ) {
-            Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF003366), modifier = Modifier.size(32.dp))
+            Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(16.dp))
             Text(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
     }

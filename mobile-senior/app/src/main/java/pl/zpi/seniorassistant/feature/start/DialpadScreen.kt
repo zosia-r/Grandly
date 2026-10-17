@@ -59,7 +59,7 @@ fun DialpadScreen(
     val isEnabled = typedNumber.isNotEmpty()
 
     val buttonColor = if (isEnabled) {
-        if (isSmsMode) Color(0xFF1976D2) else Color(0xFF4CAF50)
+        if (isSmsMode) Color(0xFF7B1FA2) else Color(0xFF4CAF50)
     } else Color.White
 
     val contentColor = if (isEnabled) Color.White else Color(0xFFB0BEC5)
@@ -96,12 +96,12 @@ fun DialpadScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
@@ -110,7 +110,7 @@ fun DialpadScreen(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
 
@@ -133,7 +133,7 @@ fun DialpadScreen(
                     text = typedNumber,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center
                 )
@@ -189,7 +189,7 @@ fun DialpadScreen(
                                     text = char,
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF003366)
+                                    color = Color(0xFF1C1B1F)
                                 )
                             }
                         }

@@ -37,14 +37,16 @@ fun AddReminderScreen(
     val defaultCategoryName = stringResource(selectedCategory.displayNameRes)
     var title by remember { mutableStateOf(defaultCategoryName) }
 
-    // Czas
     var selectedHour by remember { mutableIntStateOf(12) }
     var selectedMinute by remember { mutableIntStateOf(0) }
     val timeString = String.format("%02d:%02d", selectedHour, selectedMinute)
 
     var selectedRecurrence by remember { mutableStateOf(RecurrenceType.ONCE) }
 
-    val categoriesInRows = remember { ReminderCategory.entries.chunked(3) }
+    val reminderCategories = ReminderCategory.entries.filter { 
+        it != ReminderCategory.DOCTOR && it != ReminderCategory.BIRTHDAY 
+    }
+    val categoriesInRows = remember { reminderCategories.chunked(3) }
 
     Column(
         modifier = modifier
@@ -54,7 +56,6 @@ fun AddReminderScreen(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Pasek górny
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -65,12 +66,12 @@ fun AddReminderScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
@@ -79,7 +80,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.title_new_reminder),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
 
@@ -94,7 +95,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_select_type),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -137,7 +138,7 @@ fun AddReminderScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = categoryDisplayName,
-                                        color = if (isSelected) Color.White else Color(0xFF003366),
+                                        color = if (isSelected) Color.White else Color(0xFF1C1B1F),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         maxLines = 1
@@ -160,7 +161,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_name),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             OutlinedTextField(
@@ -169,7 +170,7 @@ fun AddReminderScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF003366),
+                    focusedBorderColor = Color(0xFF7B1FA2),
                     unfocusedBorderColor = Color.LightGray
                 ),
                 textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -181,7 +182,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_select_time),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             ElevatedButton(
@@ -203,13 +204,13 @@ fun AddReminderScreen(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF003366), modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = timeString,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF003366)
+                    color = Color(0xFF1C1B1F)
                 )
             }
 
@@ -219,7 +220,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_recurrence),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

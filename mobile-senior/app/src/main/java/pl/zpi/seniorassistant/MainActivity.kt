@@ -99,7 +99,7 @@ fun MainLayout() {
     }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
+        containerColor = Color(0xFFF7F2FA),
         topBar = { SeniorTopBar() },
         bottomBar = {
             SeniorBottomBar(

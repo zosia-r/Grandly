@@ -49,7 +49,7 @@ fun RemindersScreen(
                 text = stringResource(R.string.reminders_title_today),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
 
@@ -95,7 +95,7 @@ fun RemindersScreen(
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF1976D2),
+                containerColor = Color(0xFF7B1FA2),
                 contentColor = Color.White
             )
         ) {
@@ -119,7 +119,7 @@ fun ReminderCard(
 
     val cardColor = when {
         reminder.isDone -> Color.White
-        reminder.isNext -> Color(0xFFE8F0FE)
+        reminder.isNext -> Color(0xFFF3E5F5)
         else -> Color.White
     }
 
@@ -131,7 +131,7 @@ fun ReminderCard(
             .clickable { onClick() }
             .then(
                 if (reminder.isNext && !reminder.isDone) {
-                    Modifier.border(4.dp, Color(0xFF1976D2), cardShape)
+                    Modifier.border(4.dp, Color(0xFF7B1FA2), cardShape)
                 } else Modifier
             ),
         shape = cardShape,
@@ -166,7 +166,7 @@ fun ReminderCard(
                     text = reminder.timeStr,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF003366).copy(alpha = alpha)
+                    color = Color(0xFF1C1B1F).copy(alpha = alpha)
                 )
                 Text(
                     text = reminder.title,

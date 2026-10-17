@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int
     POSTGRES_DB: str
 
+    # Must match VITE_FIREBASE_PROJECT_ID of the frontend, otherwise ID tokens fail verification
+    FIREBASE_PROJECT_ID: str
+
     # Separate database for tests
     POSTGRES_TEST_DB: str = "zpi_test"
 

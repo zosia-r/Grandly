@@ -10,10 +10,12 @@ from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all models on Base.metadata)
 from app.core.config import settings
+from app.core.security import FirebaseUser, get_firebase_user
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
-from app.models import Alert, AlertType, Category, Occurrence, OccurrenceStatus, Reminder
+from app.models import Alert, AlertType, Caregiver, Category, Occurrence, OccurrenceStatus, Reminder
+from app.schemas.caregiver import CaregiverResponse
 
 
 async def _create_test_database_if_missing() -> None:
@@ -72,22 +74,52 @@ async def client(db) -> AsyncGenerator[AsyncClient, None]:
 
 
 @pytest.fixture
-def make_caregiver(client):
-    """Create a caregiver through the API and return the response body."""
+def sign_in():
+    """Make the API treat requests as sent by a Firebase user, without a real ID token.
+
+    Call it with the claims to change, e.g. `sign_in(uid="other", name="Maria Lis")`.
+    The override is removed by the `client` fixture after the test.
+    """
+
+    def _sign_in(**claims) -> FirebaseUser:
+        user = FirebaseUser(
+            **{
+                "uid": "firebase-uid",
+                "email": "anna.nowak@example.com",
+                "name": "Anna Nowak",
+                "email_verified": True,
+                **claims,
+            }
+        )
+        app.dependency_overrides[get_firebase_user] = lambda: user
+        return user
+
+    return _sign_in
+
+
+@pytest.fixture
+def make_caregiver(db):
+    """Insert a caregiver directly in the database and return it as the API would.
+
+    Caregivers are created on the first login, so there is no plain create endpoint to use.
+    """
     counter = 0
 
     async def _make(**overrides) -> dict:
         nonlocal counter
         counter += 1
-        payload = {
-            "first_name": "Anna",
-            "last_name": "Nowak",
-            "email": f"caregiver{counter}@example.com",
-            **overrides,
-        }
-        response = await client.post("/api/v1/caregivers/", json=payload)
-        assert response.status_code == 201, response.text
-        return response.json()
+        caregiver = Caregiver(
+            **{
+                "first_name": "Anna",
+                "last_name": "Nowak",
+                "email": f"caregiver{counter}@example.com",
+                "firebase_uid": f"test-uid-{counter}",
+                **overrides,
+            }
+        )
+        db.add(caregiver)
+        await db.commit()
+        return CaregiverResponse.model_validate(caregiver).model_dump(mode="json")
 
     return _make
 

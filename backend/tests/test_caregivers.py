@@ -1,81 +1,124 @@
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import func, select
+
+from app.models import Caregiver
+from app.services.caregiver_service import split_full_name
 
 URL = "/api/v1/caregivers/"
 
 
 # ============================================================
-# CREATE
+# CREATE (first login)
 # ============================================================
 
-async def test_create_caregiver(client):
-    response = await client.post(
-        URL,
-        json={"first_name": "Anna", "last_name": "Nowak", "email": "anna@example.com"},
-    )
+async def test_create_caregiver_without_token_returns_401(client):
+    response = await client.post(URL)
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+async def test_create_caregiver_from_token_claims(client, db, sign_in):
+    sign_in(uid="uid-anna", name="Anna Maria Nowak", email="Anna.Nowak@Example.COM")
+
+    response = await client.post(URL)
 
     assert response.status_code == 201
     body = response.json()
-    assert body["first_name"] == "Anna"
-    assert body["last_name"] == "Nowak"
-    assert body["email"] == "anna@example.com"
-    assert "id" in body
-
-
-async def test_create_caregiver_strips_names_and_lowercases_email(client):
-    response = await client.post(
-        URL,
-        json={"first_name": "  Anna ", "last_name": " Nowak  ", "email": "Anna.Nowak@Example.COM"},
-    )
-
-    assert response.status_code == 201
-    body = response.json()
-    assert body["first_name"] == "Anna"
+    assert body["first_name"] == "Anna Maria"
     assert body["last_name"] == "Nowak"
     assert body["email"] == "anna.nowak@example.com"
+    assert "firebase_uid" not in body
+
+    stored = await db.scalar(select(Caregiver).where(Caregiver.id == body["id"]))
+    assert stored.firebase_uid == "uid-anna"
 
 
-async def test_create_caregiver_duplicate_email_returns_409(client, make_caregiver):
-    await make_caregiver(email="anna@example.com")
+async def test_create_caregiver_again_returns_existing_with_200(client, db, sign_in):
+    sign_in()
+    first = await client.post(URL)
+
+    # A changed name in Google does not overwrite the stored caregiver
+    sign_in(name="Maria Lis")
+    second = await client.post(URL)
+
+    assert first.status_code == 201
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert await db.scalar(select(func.count()).select_from(Caregiver)) == 1
+
+
+async def test_create_caregiver_ignores_request_body(client, db, sign_in):
+    # Identity comes only from the verified token, never from the client
+    sign_in(uid="uid-anna", email="anna@example.com")
 
     response = await client.post(
         URL,
-        json={"first_name": "Maria", "last_name": "Lis", "email": "ANNA@example.com"},
+        json={"first_name": "Eve", "last_name": "Hacker", "email": "eve@example.com"},
     )
+
+    assert response.status_code == 201
+    assert response.json()["email"] == "anna@example.com"
+    assert response.json()["first_name"] == "Anna"
+
+
+async def test_create_caregiver_without_name_leaves_names_empty(client, sign_in):
+    sign_in(name=None)
+
+    response = await client.post(URL)
+
+    assert response.status_code == 201
+    assert response.json()["first_name"] == ""
+    assert response.json()["last_name"] == ""
+
+
+async def test_create_caregiver_without_email_returns_403(client, db, sign_in):
+    sign_in(email=None)
+
+    response = await client.post(URL)
+
+    assert response.status_code == 403
+    assert await db.scalar(select(func.count()).select_from(Caregiver)) == 0
+
+
+async def test_create_caregiver_email_taken_by_other_account_returns_409(
+    client, make_caregiver, sign_in
+):
+    await make_caregiver(email="anna@example.com", firebase_uid="other-uid")
+    sign_in(uid="new-uid", email="ANNA@example.com")
+
+    response = await client.post(URL)
 
     assert response.status_code == 409
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("full_name", "expected"),
     [
-        {"first_name": "", "last_name": "Nowak", "email": "a@example.com"},
-        {"first_name": "   ", "last_name": "Nowak", "email": "a@example.com"},
-        {"first_name": "Anna", "last_name": "", "email": "a@example.com"},
-        {"first_name": "A" * 101, "last_name": "Nowak", "email": "a@example.com"},
-        {"first_name": "Anna", "last_name": "N" * 101, "email": "a@example.com"},
-        {"first_name": "Anna", "last_name": "Nowak", "email": "not-an-email"},
-        {"last_name": "Nowak", "email": "a@example.com"},
-        {"first_name": "Anna", "email": "a@example.com"},
-        {"first_name": "Anna", "last_name": "Nowak"},
+        (None, ("", "")),
+        ("", ("", "")),
+        ("   ", ("", "")),
+        ("Anna", ("Anna", "")),
+        ("Anna Nowak", ("Anna", "Nowak")),
+        ("  Anna   Maria  Nowak ", ("Anna Maria", "Nowak")),
+        ("A" * 150 + " Nowak", ("A" * 100, "Nowak")),
+        ("Anna " + "N" * 150, ("Anna", "N" * 100)),
     ],
     ids=[
-        "empty-first-name",
-        "whitespace-first-name",
-        "empty-last-name",
-        "first-name-too-long",
-        "last-name-too-long",
-        "invalid-email",
-        "missing-first-name",
-        "missing-last-name",
-        "missing-email",
+        "missing",
+        "empty",
+        "whitespace",
+        "single-word",
+        "first-and-last",
+        "two-first-names-extra-spaces",
+        "first-name-truncated",
+        "last-name-truncated",
     ],
 )
-async def test_create_caregiver_invalid_payload_returns_422(client, payload):
-    response = await client.post(URL, json=payload)
-
-    assert response.status_code == 422
+def test_split_full_name(full_name, expected):
+    assert split_full_name(full_name) == expected
 
 
 # ============================================================

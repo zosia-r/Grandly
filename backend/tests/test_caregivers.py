@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 
 from app.models import Caregiver
 from app.schemas.caregiver import CaregiverResponse
+from app.services import caregiver_service
 from app.services.caregiver_service import split_full_name
 
 URL = "/api/v1/caregivers/"
@@ -59,6 +60,33 @@ async def test_create_caregiver_again_returns_existing_with_200(client, db, sign
     assert second.status_code == 200
     assert "Location" not in second.headers
     assert second.json() == first.json()
+    assert await db.scalar(select(func.count()).select_from(Caregiver)) == 1
+
+
+async def test_create_caregiver_on_simultaneous_first_logins_returns_existing(
+    client, db, make_caregiver, sign_in, monkeypatch
+):
+    # Simulates two first logins at once: the lookup misses the caregiver that the other
+    # request has just created, so the insert hits the unique firebase_uid
+    user = sign_in()
+    existing = await make_caregiver(firebase_uid=user.uid)
+
+    real_lookup = caregiver_service.get_caregiver_by_firebase_uid
+    lookups = 0
+
+    async def lookup_missing_first_time(db, firebase_uid):
+        nonlocal lookups
+        lookups += 1
+        return None if lookups == 1 else await real_lookup(db, firebase_uid)
+
+    monkeypatch.setattr(caregiver_service, "get_caregiver_by_firebase_uid", lookup_missing_first_time)
+
+    response = await client.post(URL)
+
+    assert response.status_code == 200
+    assert "Location" not in response.headers
+    assert response.json() == existing
+    assert lookups == 2
     assert await db.scalar(select(func.count()).select_from(Caregiver)) == 1
 
 

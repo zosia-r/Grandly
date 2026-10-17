@@ -1,10 +1,11 @@
 import logging
+from pathlib import Path
 
 import pytest
 from firebase_admin import auth, exceptions
 
 from app.core import security
-from app.core.config import settings
+from app.core.config import ROOT_DIR, Settings, settings
 
 # Any endpoint protected by get_firebase_user works here; this one needs no other data
 PROTECTED_URL = "/api/v1/caregivers/"
@@ -52,6 +53,7 @@ async def test_valid_token_is_accepted(client, verify_id_token):
     args, kwargs = verify_id_token.calls[0]
     assert args == ("some-id-token",)
     assert kwargs["check_revoked"] is True
+    assert kwargs["clock_skew_seconds"] == security.CLOCK_SKEW_SECONDS
 
 
 async def test_missing_token_returns_401(client, verify_id_token):
@@ -130,12 +132,21 @@ async def test_firebase_unreachable_returns_503(client, verify_id_token, error):
     assert response.json()["detail"] == "Authentication service unavailable"
 
 
-async def test_unverified_email_returns_403(client, verify_id_token):
-    verify_id_token.result = {**VALID_CLAIMS, "email_verified": False}
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {**VALID_CLAIMS, "email_verified": False},
+        {key: value for key, value in VALID_CLAIMS.items() if key != "email_verified"},
+    ],
+    ids=["false", "missing"],
+)
+async def test_unverified_email_returns_403(client, verify_id_token, claims):
+    verify_id_token.result = claims
 
     response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
 
     assert response.status_code == 403
+    assert response.json()["detail"] == "Email address is not verified"
 
 
 @pytest.mark.parametrize(
@@ -150,6 +161,25 @@ async def test_sign_in_provider_other_than_google_returns_403(client, verify_id_
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Sign-in method not allowed"
+
+
+# ============================================================
+# FIREBASE CREDENTIALS PATH
+# ============================================================
+
+def test_relative_credentials_path_is_resolved_against_repository_root():
+    config = Settings(FIREBASE_CREDENTIALS_PATH="./secrets/firebase-key.json")
+
+    assert config.FIREBASE_CREDENTIALS_PATH == (ROOT_DIR / "secrets" / "firebase-key.json").resolve()
+
+
+def test_absolute_credentials_path_is_kept():
+    # The path the key is mounted at in the Docker container (on the drive of the repository on Windows)
+    absolute = Path(ROOT_DIR.anchor, "run", "secrets", "firebase-credentials.json")
+
+    config = Settings(FIREBASE_CREDENTIALS_PATH=str(absolute))
+
+    assert config.FIREBASE_CREDENTIALS_PATH == absolute
 
 
 # ============================================================

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BellRing,
   CalendarCheck,
@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
 } from "lucide-react";
-import { loginWithGoogle } from "../firebase";
+import { completeRedirectLogin, loginWithGoogle } from "../firebase";
 import type { LoginResult } from "../firebase";
 import logoDark from "../assets/logo_dark.svg";
 import logoLight from "../assets/logo_light.svg";
@@ -18,6 +18,26 @@ interface LoginPageProps {
 
 // The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
+
+const DEFAULT_AUTH_ERROR = "Nie udało się zalogować przez Google. Spróbuj ponownie.";
+
+// Errors where "try again" is not enough – the user needs to know what to do
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  "auth/popup-blocked": "Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna dla tej strony i spróbuj ponownie.",
+  "auth/network-request-failed": "Brak połączenia z internetem. Sprawdź połączenie i spróbuj ponownie.",
+  "auth/too-many-requests": "Zbyt wiele prób logowania. Odczekaj chwilę i spróbuj ponownie.",
+  "auth/user-disabled": "To konto zostało zablokowane. Skontaktuj się z administratorem.",
+  "auth/unauthorized-domain": "Logowanie z tego adresu nie jest skonfigurowane. Skontaktuj się z administratorem.",
+  "auth/account-exists-with-different-credential":
+    "Konto z tym adresem e-mail istnieje już z inną metodą logowania.",
+};
+
+// Returns null for errors that should not be shown
+const getAuthErrorMessage = (err: unknown): string | null => {
+  const code = (err as { code?: string }).code;
+  if (code && IGNORED_AUTH_ERRORS.includes(code)) return null;
+  return (code && AUTH_ERROR_MESSAGES[code]) || DEFAULT_AUTH_ERROR;
+};
 
 const modules = [
   { icon: LayoutDashboard, title: "Dashboard", text: "Podsumowanie stanu podopiecznego" },
@@ -54,6 +74,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Shows the error of a redirect login, used when the popup is not available
+  useEffect(() => {
+    completeRedirectLogin().catch((err: unknown) => setError(getAuthErrorMessage(err)));
+  }, []);
+
   const handleGoogleLogin = async (): Promise<void> => {
     setLoading(true);
     setError(null);
@@ -62,10 +87,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       const authData = await loginWithGoogle();
       onLoginSuccess?.(authData);
     } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (!code || !IGNORED_AUTH_ERRORS.includes(code)) {
-        setError("Nie udało się zalogować przez Google. Spróbuj ponownie.");
-      }
+      setError(getAuthErrorMessage(err));
     } finally {
       setLoading(false);
     }

@@ -48,6 +48,13 @@ services:
 
       ALEMBIC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
 
+      # Path inside the container; the key itself is mounted below
+      FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
+
+    volumes:
+      # FIREBASE_CREDENTIALS_PATH in .env is the path on the host
+      - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
+
     ports:
       - "8000:8000"
 

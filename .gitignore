@@ -22,3 +22,6 @@ __pycache__/
 # Virtual environments
 .venv/
 venv/
+
+# Local secrets, e.g. the Firebase service account key
+secrets/

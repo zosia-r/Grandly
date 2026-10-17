@@ -10,6 +10,7 @@ class CategoryResponse(BaseModel):
     grace_minutes: int | None
     notify_caregiver_on_miss: bool
     all_day: bool
+    show_in_calendar: bool
     notify_minutes_before: list[int]
 
     model_config = ConfigDict(from_attributes=True)

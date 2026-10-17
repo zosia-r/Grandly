@@ -1,3 +1,5 @@
+import pytest
+
 from app.db.seed_data import DEFAULT_CATEGORIES
 
 URL = "/api/v1/categories/"
@@ -29,6 +31,24 @@ async def test_list_categories_medication_requires_confirmation(client):
     assert medication["grace_minutes"] == 30
     assert medication["notify_caregiver_on_miss"] is True
     assert medication["notify_minutes_before"] == []
+
+
+@pytest.mark.parametrize(
+    ("code", "show_in_calendar"),
+    [
+        ("MEDICATION", False),
+        ("MEASUREMENT", False),
+        ("DOCTOR", True),
+        ("BIRTHDAY", True),
+        ("EVENT", True),
+        ("OTHER", True),
+    ],
+)
+async def test_list_categories_show_in_calendar(client, code, show_in_calendar):
+    response = await client.get(URL)
+
+    category = next(c for c in response.json() if c["code"] == code)
+    assert category["show_in_calendar"] is show_in_calendar
 
 
 async def test_list_categories_birthday_is_all_day_with_early_notification(client):

@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Integer, String, text
+from sqlalchemy import Boolean, Integer, String, text, true
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,6 +26,11 @@ class Category(Base):
     notify_caregiver_on_miss: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     all_day: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Whether reminders of this category appear in the senior's calendar view.
+    # Alarms are sent either way
+    show_in_calendar: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
     # Early notifications, e.g. [1440, 60] = the day before and 1 hour before
     notify_minutes_before: Mapped[list[int]] = mapped_column(

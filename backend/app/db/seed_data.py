@@ -13,6 +13,7 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": True,
         "all_day": False,
         "notify_minutes_before": [],
+        "show_in_calendar": False,
     },
     {
         "code": "MEASUREMENT",
@@ -21,6 +22,7 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": True,
         "all_day": False,
         "notify_minutes_before": [],
+        "show_in_calendar": False,
     },
     {
         "code": "DOCTOR",
@@ -29,6 +31,7 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": False,
         "all_day": False,
         "notify_minutes_before": [1440, 60],
+        "show_in_calendar": True,
     },
     {
         "code": "BIRTHDAY",
@@ -37,6 +40,7 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": False,
         "all_day": True,
         "notify_minutes_before": [1440],
+        "show_in_calendar": True,
     },
     {
         "code": "EVENT",
@@ -45,6 +49,7 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": False,
         "all_day": False,
         "notify_minutes_before": [60],
+        "show_in_calendar": True,
     },
     {
         "code": "OTHER",
@@ -53,5 +58,6 @@ DEFAULT_CATEGORIES = [
         "notify_caregiver_on_miss": False,
         "all_day": False,
         "notify_minutes_before": [],
+        "show_in_calendar": True,
     },
 ]

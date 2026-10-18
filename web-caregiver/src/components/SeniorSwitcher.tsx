@@ -8,12 +8,14 @@ import {
   type SeniorFormData,
 } from '../features/seniors/seniors-data';
 import { AddSeniorModal } from './AddSeniorModal';
+import { PairingQrModal } from './PairingQrModal';
 export const SeniorSwitcher = () => {
   // MOCK
   const [seniors, setSeniors] = useState<Senior[]>(MOCK_SENIORS);
   const [selectedId, setSelectedId] = useState<string | null>(MOCK_SENIORS[0]?.id ?? null);
   const [isOpen, setIsOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [pairingSenior, setPairingSenior] = useState<Senior | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selected = seniors.find((senior) => senior.id === selectedId) ?? null;
@@ -45,6 +47,7 @@ export const SeniorSwitcher = () => {
   };
 
   const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
+  const closePairingModal = useCallback(() => setPairingSenior(null), []);
 
   // MOCK: the new senior lives only in local state until POST /seniors is wired up
   const handleAddSeniorSubmit = (data: SeniorFormData) => {
@@ -52,6 +55,7 @@ export const SeniorSwitcher = () => {
     setSeniors((current) => [...current, newSenior]);
     setSelectedId(newSenior.id);
     setIsAddModalOpen(false);
+    setPairingSenior(newSenior);
   };
 
   return (
@@ -118,6 +122,7 @@ export const SeniorSwitcher = () => {
       )}
 
       {isAddModalOpen && <AddSeniorModal onClose={closeAddModal} onSubmit={handleAddSeniorSubmit} />}
+      {pairingSenior && <PairingQrModal senior={pairingSenior} onClose={closePairingModal} />}
     </div>
   );
 };

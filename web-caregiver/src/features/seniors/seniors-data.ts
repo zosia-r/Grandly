@@ -18,6 +18,11 @@ export interface SeniorFormData {
 
 export const SENIOR_NAME_MAX_LENGTH = 100;
 
+export const PAIRING_CODE_TTL_MS = 2 * 60 * 1000;
+
+// MOCK: the backend will issue the code
+export const MOCK_PAIRING_CODE = '2137';
+
 export const MOCK_SENIORS: Senior[] = [
   { id: 'senior-1', first_name: 'Jan', last_name: 'Kowalski', wake_up_alert_time: '09:00' },
   { id: 'senior-2', first_name: 'Anna', last_name: 'Nowak', wake_up_alert_time: null },

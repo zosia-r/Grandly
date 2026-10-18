@@ -73,12 +73,10 @@ export const AddSeniorModal = ({
   const clearError = (field: keyof FieldErrors) =>
     setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
-  // Portal: the sidebar uses `transform`, which would trap a fixed overlay inside it
+  // Portal: the sidebar uses `transform`, which would trap a fixed overlay inside it.
+  // No close on backdrop click – a stray click would throw away the filled-in form
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0B2E]/45 p-4 backdrop-blur-[3px] animate-[senior-modal-backdrop_180ms_ease-out] motion-reduce:animate-none"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0B2E]/45 p-4 backdrop-blur-[3px] animate-[senior-modal-backdrop_180ms_ease-out] motion-reduce:animate-none">
       <style>{modalKeyframes}</style>
       <div
         role="dialog"

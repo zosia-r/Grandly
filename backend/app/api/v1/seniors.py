@@ -1,9 +1,11 @@
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.schemas.occurrence import OccurrenceResponse
 from app.schemas.reminder import ReminderPage
 from app.schemas.senior import (
     SeniorCreate,
@@ -11,6 +13,7 @@ from app.schemas.senior import (
     SeniorResponse,
     SeniorUpdate,
 )
+from app.services.occurrence_service import list_occurrences_for_senior
 from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
@@ -68,6 +71,17 @@ async def list_senior_reminders_endpoint(
         limit=limit,
         include_inactive=include_inactive,
     )
+
+
+@router.get("/{senior_id}/occurrences", response_model=list[OccurrenceResponse])
+async def list_senior_occurrences_endpoint(
+    senior_id: UUID,
+    range_start: datetime = Query(alias="from", description="Inclusive, with timezone"),
+    range_end: datetime = Query(alias="to", description="Exclusive, with timezone"),
+    db: AsyncSession = Depends(get_db),
+) -> list[OccurrenceResponse]:
+    """Reminder instances of the senior in a time range, for calendars and the phone."""
+    return await list_occurrences_for_senior(db, senior_id, range_start, range_end)
 
 
 @router.get("/{senior_id}", response_model=SeniorResponse)

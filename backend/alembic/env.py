@@ -32,14 +32,16 @@ import app.models  # noqa: F401  (registers all models on Base.metadata)
 
 import os
 
-from alembic import context
+from app.core.config import settings
 
 config = context.config
 
-database_url = os.getenv("ALEMBIC_DATABASE_URL")
+# Same database as the app (from .env); ALEMBIC_DATABASE_URL overrides it,
+# e.g. to run the migrations on a temporary database
+database_url = os.getenv("ALEMBIC_DATABASE_URL") or settings.SYNC_DATABASE_URL
 
-if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+# "%" has a special meaning in the ini config, a password containing it must be escaped
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 
 # Metadata wszystkich modeli

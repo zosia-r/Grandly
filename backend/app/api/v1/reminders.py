@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.schemas.occurrence import OccurrenceComplete, OccurrenceResponse
 from app.schemas.reminder import (
     ReminderCreate,
     ReminderResponse,
     ReminderUpdate,
 )
+from app.services.occurrence_service import complete_occurrence
 from app.services.reminder_service import (
     create_reminder,
     delete_reminder,
@@ -64,3 +66,16 @@ async def delete_reminder_endpoint(
 ) -> Response:
     await delete_reminder(db, reminder_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{reminder_id}/occurrences/complete",
+    response_model=OccurrenceResponse,
+)
+async def complete_occurrence_endpoint(
+    reminder_id: UUID,
+    data: OccurrenceComplete,
+    db: AsyncSession = Depends(get_db),
+) -> OccurrenceResponse:
+    """The senior confirms one occurrence ("Done" on the phone)."""
+    return await complete_occurrence(db, reminder_id, data)

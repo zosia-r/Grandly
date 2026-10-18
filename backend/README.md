@@ -118,7 +118,7 @@ alembic upgrade head
 
 To check that the migrations match the models, run `alembic check` (it should report "No new upgrade operations detected").
 
-Note: locally Alembic connects using the URL in `alembic.ini` (the default credentials from `.env.example`). If you changed the database user or password in `.env`, update `alembic.ini` too.
+Alembic connects to the same database as the app, using the settings from `.env`. To run the migrations on a different database, set `ALEMBIC_DATABASE_URL`, e.g. `postgresql+psycopg2://user:password@localhost:5434/other_db`.
 
 ## Project structure
 

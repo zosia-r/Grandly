@@ -46,8 +46,6 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
 
-      ALEMBIC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-
       # Path inside the container; the key itself is mounted below
       FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
 

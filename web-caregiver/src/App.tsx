@@ -10,11 +10,13 @@ import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
 import { AlertsProvider } from './features/alerts/AlertsProvider';
 import { CalendarProvider } from './features/calendar/CalendarProvider';
+import { SeniorProvider } from './features/senior/SeniorProvider';
 import { ROUTES } from './routes';
 
 function App() {
   return (
     <AuthProvider>
+    <SeniorProvider>
     <AlertsProvider>
     <CalendarProvider>
       <BrowserRouter>
@@ -37,6 +39,7 @@ function App() {
       </BrowserRouter>
     </CalendarProvider>
     </AlertsProvider>
+    </SeniorProvider>
     </AuthProvider>
   );
 }

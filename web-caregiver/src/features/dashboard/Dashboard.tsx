@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
+import { CategoryIcon } from '../../components/CategoryIcon';
+import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink, PrimaryButton } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
-import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
+import { useAuth } from '../../auth/AuthContext';
+import { useSenior } from '../senior/senior-context';
+import { useSeniorOccurrences } from '../senior/useSeniorOccurrences';
+import { todayKeyInZone } from '../senior/senior-time';
+import { mockDashboardSummary } from './dashboard-mock';
+import { trendLabel, TrendIcon, formatTime } from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList.tsx';
@@ -10,19 +16,40 @@ import { AlertList } from '../alerts/AlertList.tsx';
 export const Dashboard = () => {
   const data = mockDashboardSummary;
 
+  const { caregiver } = useAuth();
+  const { senior, loading: seniorLoading, error: seniorError, retry: retrySenior } = useSenior();
+
+  // "Today" is the senior's day, so the reminders match what the senior sees on the phone
+  const timeZone = senior?.timezone ?? null;
+  const todayKey = timeZone ? todayKeyInZone(timeZone) : '';
+  const { occurrences, loading: remindersLoading, error: remindersError, reload } = useSeniorOccurrences(
+    todayKey,
+    todayKey
+  );
+  const todayReminders = occurrences
+    .filter((o) => o.status === 'PENDING')
+    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+
   const { alerts } = useAlerts();
   const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
-
-  const todayReminders = data.upcomingReminders.filter((r) => r.isToday);
 
   return (
     <PageContainer>
       {/* HEADING */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, Opiekunie</h1>
+        <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, {caregiver?.first_name ?? 'Opiekunie'}</h1>
         <p className="text-gray-600 mt-1">Przegląd stanu</p>
       </div>
+
+      {seniorError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span>{seniorError}</span>
+          <button type="button" onClick={retrySenior} className="font-semibold underline underline-offset-2">
+            Spróbuj ponownie
+          </button>
+        </div>
+      )}
 
       {/* MAIN GRID */}
       <div className="grid grid-cols-1 min-[1100px]:grid-cols-3 gap-6">
@@ -96,16 +123,25 @@ export const Dashboard = () => {
             title="NAJBLIŻSZE PRZYPOMNIENIA"
             badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}
           />
-          {todayReminders.length === 0 ? (
+          {remindersError ? (
+            <div className="flex flex-col items-start gap-3 text-sm text-rose-700">
+              <span>{remindersError}</span>
+              <PrimaryButton onClick={reload}>Spróbuj ponownie</PrimaryButton>
+            </div>
+          ) : !senior && !seniorLoading ? (
+            <EmptyState icon={<CalendarX size={32} />} text="Brak podopiecznego przypisanego do tego konta" />
+          ) : remindersLoading || seniorLoading ? (
+            <p className="text-sm text-gray-400 py-6 text-center">Ładowanie przypomnień…</p>
+          ) : todayReminders.length === 0 ? (
             <EmptyState icon={<CalendarX size={32} />} text="Brak przypomnień na dziś" />
           ) : (
             <div className="max-h-[400px] overflow-y-auto pr-1 flex flex-col gap-3">
               {todayReminders.map((reminder) => (
-                <div key={reminder.id} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
-                  <IconTile tone="purple">{reminderIcon[reminder.type]}</IconTile>
+                <div key={`${reminder.reminder_id}-${reminder.original_scheduled_at}`} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+                  <IconTile tone="purple"><CategoryIcon code={reminder.category.code} /></IconTile>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm text-gray-800 truncate">{reminder.title}</p>
-                    <p className="text-xs text-gray-500">{formatTime(reminder.scheduledFor)}</p>
+                    <p className="text-xs text-gray-500">{formatTime(reminder.scheduled_at, timeZone ?? 'UTC')}</p>
                   </div>
                 </div>
               ))}

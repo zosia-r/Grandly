@@ -5,6 +5,11 @@ interface CalendarContextValue {
   eventsByDate: Record<string, EventType[]>;
   getDailyPlan: (dateKey: string) => CalendarDayResponse;
   addEntry: (input: NewEntryInput) => void;
+  // Loads the occurrences around the month shown in the calendar
+  setVisibleMonth: (date: Date) => void;
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

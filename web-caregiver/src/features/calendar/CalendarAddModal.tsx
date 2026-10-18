@@ -18,10 +18,8 @@ import {
   REMINDER_TYPE_LABEL,
   type EntryKind,
   type EventType,
-  type PlanItemType,
+  type ReminderType,
 } from './calendar-data';
-
-type ReminderType = Exclude<PlanItemType, 'EVENT'>;
 
 const kindOptions: { value: EntryKind; label: string }[] = [
   { value: 'EVENT', label: 'Wydarzenie' },
@@ -37,8 +35,8 @@ const eventTypeOptions: { value: EventType; label: string; icon: React.ReactNode
 const reminderTypeOptions: { value: ReminderType; label: string; icon: React.ReactNode }[] = [
   { value: 'MEASUREMENT', label: REMINDER_TYPE_LABEL.MEASUREMENT, icon: <Activity size={24} /> },
   { value: 'MEDICATION', label: REMINDER_TYPE_LABEL.MEDICATION, icon: <PillIcon size={24} /> },
-  { value: 'MEDICAL_VISIT', label: REMINDER_TYPE_LABEL.MEDICAL_VISIT, icon: <Stethoscope size={24} /> },
-  { value: 'ACTIVITY', label: REMINDER_TYPE_LABEL.ACTIVITY, icon: <Footprints size={24} /> },
+  { value: 'DOCTOR', label: REMINDER_TYPE_LABEL.DOCTOR, icon: <Stethoscope size={24} /> },
+  { value: 'OTHER', label: REMINDER_TYPE_LABEL.OTHER, icon: <Footprints size={24} /> },
 ];
 
 export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {

@@ -171,9 +171,10 @@ async def get_or_create_caregiver(
 async def update_caregiver(
     db: AsyncSession,
     caregiver_id: UUID,
+    firebase_uid: str,
     data: CaregiverUpdate,
 ) -> Caregiver:
-    caregiver = await get_caregiver_or_404(db, caregiver_id)
+    caregiver = await get_own_caregiver(db, caregiver_id, firebase_uid)
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
@@ -181,27 +182,6 @@ async def update_caregiver(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="At least one field must be provided",
         )
-
-    if "email" in changes:
-        if changes["email"] is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="Email cannot be null",
-            )
-
-        changes["email"] = str(changes["email"]).strip().lower()
-
-        result = await db.execute(
-            select(Caregiver).where(
-                Caregiver.email == changes["email"],
-                Caregiver.id != caregiver_id,
-            )
-        )
-        if result.scalar_one_or_none() is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="A caregiver with this email already exists",
-            )
 
     for field, value in changes.items():
         if value is None:

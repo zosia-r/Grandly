@@ -33,11 +33,14 @@ class CaregiverCreate(BaseModel):
 
 
 class CaregiverUpdate(BaseModel):
+    """Only the names can be edited: they are guessed from the Google display name on the
+    first login. The email comes from the verified Firebase token, so it is not editable here;
+    extra="forbid" answers 422 instead of silently ignoring it."""
+
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
-    email: EmailStr | None = None
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     @field_validator("first_name", "last_name")
     @classmethod
@@ -51,14 +54,6 @@ class CaregiverUpdate(BaseModel):
             raise ValueError("Name cannot be empty")
 
         return value
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: EmailStr | None) -> str | None:
-        if value is None:
-            return value
-
-        return str(value).strip().lower()
 
 
 class CaregiverResponse(BaseModel):

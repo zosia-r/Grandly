@@ -284,8 +284,9 @@ async def test_list_caregivers_invalid_pagination_returns_422(client, params):
 # UPDATE
 # ============================================================
 
-async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregiver):
-    caregiver = await make_caregiver(first_name="Anna", last_name="Nowak")
+async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregiver, sign_in):
+    user = sign_in()
+    caregiver = await make_caregiver(first_name="Anna", last_name="Nowak", firebase_uid=user.uid)
 
     response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
 
@@ -300,34 +301,37 @@ async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregi
     assert stored["first_name"] == "Maria"
 
 
-async def test_update_caregiver_email_is_lowercased(client, make_caregiver):
+async def test_update_caregiver_fills_in_missing_last_name(client, sign_in):
+    # A single-word Google name leaves the last name empty on the first login
+    sign_in(name="Anna")
+    caregiver_id = (await client.post(URL)).json()["id"]
+
+    response = await client.patch(f"{URL}{caregiver_id}", json={"last_name": "Nowak"})
+
+    assert response.status_code == 200
+    assert response.json()["last_name"] == "Nowak"
+
+
+async def test_update_caregiver_without_token_returns_401(client, db, make_caregiver):
     caregiver = await make_caregiver()
 
-    response = await client.patch(
-        f"{URL}{caregiver['id']}", json={"email": "New.Email@Example.COM"}
-    )
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
 
-    assert response.status_code == 200
-    assert response.json()["email"] == "new.email@example.com"
-
-
-async def test_update_caregiver_to_own_email_is_allowed(client, make_caregiver):
-    caregiver = await make_caregiver(email="anna@example.com")
-
-    response = await client.patch(f"{URL}{caregiver['id']}", json={"email": "anna@example.com"})
-
-    assert response.status_code == 200
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
 
 
-async def test_update_caregiver_to_taken_email_returns_409(client, db, make_caregiver):
-    await make_caregiver(email="taken@example.com")
-    caregiver = await make_caregiver(email="anna@example.com")
+async def test_update_other_caregiver_returns_404(client, db, make_caregiver, sign_in):
+    # The same answer as for a missing id, so it is not revealed that the id exists
+    other = await make_caregiver(firebase_uid="other-uid")
+    sign_in(uid="my-uid")
 
-    response = await client.patch(f"{URL}{caregiver['id']}", json={"email": "TAKEN@example.com"})
+    response = await client.patch(f"{URL}{other['id']}", json={"first_name": "Maria"})
 
-    assert response.status_code == 409
-    stored = await load_caregiver(db, caregiver["id"])
-    assert stored["email"] == "anna@example.com"
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Caregiver not found"}
+    assert await load_caregiver(db, other["id"]) == other
 
 
 @pytest.mark.parametrize(
@@ -336,25 +340,29 @@ async def test_update_caregiver_to_taken_email_returns_409(client, db, make_care
         {},
         {"first_name": None},
         {"last_name": None},
-        {"email": None},
         {"first_name": ""},
         {"first_name": "   "},
         {"last_name": "N" * 101},
-        {"email": "not-an-email"},
+        # The email comes from the verified token and cannot be edited
+        {"email": "new@example.com"},
+        {"first_name": "Maria", "email": "new@example.com"},
     ],
     ids=[
         "empty-body",
         "null-first-name",
         "null-last-name",
-        "null-email",
         "empty-first-name",
         "whitespace-first-name",
         "last-name-too-long",
-        "invalid-email",
+        "email",
+        "name-with-email",
     ],
 )
-async def test_update_caregiver_invalid_payload_returns_422(client, db, make_caregiver, payload):
-    caregiver = await make_caregiver()
+async def test_update_caregiver_invalid_payload_returns_422(
+    client, db, make_caregiver, sign_in, payload
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
 
     response = await client.patch(f"{URL}{caregiver['id']}", json=payload)
 
@@ -362,7 +370,9 @@ async def test_update_caregiver_invalid_payload_returns_422(client, db, make_car
     assert await load_caregiver(db, caregiver["id"]) == caregiver
 
 
-async def test_update_caregiver_not_found_returns_404(client):
+async def test_update_caregiver_not_found_returns_404(client, sign_in):
+    sign_in()
+
     response = await client.patch(f"{URL}{uuid4()}", json={"first_name": "Maria"})
 
     assert response.status_code == 404

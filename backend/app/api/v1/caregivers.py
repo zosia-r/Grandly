@@ -77,9 +77,11 @@ async def get_caregiver_endpoint(
 async def update_caregiver_endpoint(
     caregiver_id: UUID,
     data: CaregiverUpdate,
+    firebase_user: FirebaseUser = Depends(get_firebase_user),
     db: AsyncSession = Depends(get_db),
 ) -> CaregiverResponse:
-    return await update_caregiver(db, caregiver_id, data)
+    """Edit the logged-in caregiver's own names; someone else's id gets 404."""
+    return await update_caregiver(db, caregiver_id, firebase_user.uid, data)
 
 
 @router.delete(

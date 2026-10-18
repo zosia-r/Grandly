@@ -29,7 +29,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_methods=["*"],
-    # The token travels in the Authorization header, not in cookies
+    # The token travels in the Authorization header
     allow_headers=["Authorization", "Content-Type"],
 )
 

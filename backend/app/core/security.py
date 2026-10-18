@@ -11,10 +11,10 @@ logger = logging.getLogger(__name__)
 # Tolerates a slightly off server clock ("Token used too early"); Firebase allows at most 60
 CLOCK_SKEW_SECONDS = 60
 
-# Caregivers sign in with Google only; other providers enabled in the Firebase project are rejected
+# Caregivers sign in with Google only
 ALLOWED_SIGN_IN_PROVIDERS = {"google.com"}
 
-# auto_error=False lets us always answer 401 with WWW-Authenticate, whatever FastAPI's default is
+# auto_error=False lets us always answer 401 with WWW-Authenticate
 bearer_scheme = HTTPBearer(auto_error=False)
 
 

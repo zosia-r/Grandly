@@ -37,7 +37,7 @@ async def create_caregiver_endpoint(
 ) -> CaregiverResponse:
     """Register the logged-in Firebase user as a caregiver on the first login.
 
-    Idempotent: for an already existing caregiver it returns 200 instead of 201.
+    For an already existing caregiver it returns 200 instead of 201.
     Use GET /{caregiver_id} (the Location header) to read the caregiver's data.
     """
     caregiver, created = await get_or_create_caregiver(db, firebase_user)

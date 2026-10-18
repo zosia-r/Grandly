@@ -30,7 +30,7 @@ The backend verifies Firebase ID tokens of logged-in users with a service accoun
 
 Docker Compose mounts the file into the backend container read-only, so it never ends up in the image.
 
-The key gives full admin access to the Firebase project: never commit it or share it in public channels. If it leaks, delete it in the Google Cloud console (IAM & Admin > Service accounts > the `firebase-adminsdk` account > Keys) and generate a new one.
+The key gives full admin access to the Firebase project: never commit it or share it in public channels. If it leaks, delete it in the Firebase console and generate a new one.
 
 This starts:
 

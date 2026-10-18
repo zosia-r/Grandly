@@ -6,6 +6,7 @@ import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
 import type { Caregiver } from '../api/caregivers';
+import { SeniorSwitcher } from './SeniorSwitcher';
 
 // Names may be empty when the Google account has no display name, so the email is the fallback
 const getDisplayName = (caregiver: Caregiver | null): string => {
@@ -105,12 +106,7 @@ export const Layout = () => {
         </div>
 
         <div className="px-6 py-4">
-          <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
-            <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="font-semibold text-sm truncate">Jan Kowalski</p>
-            </div>
-          </div>
+          <SeniorSwitcher />
         </div>
 
         <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">

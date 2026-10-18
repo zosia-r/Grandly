@@ -1,0 +1,242 @@
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.models import Occurrence, OccurrenceStatus
+
+# Dates in January 2027: Warsaw is UTC+1, and far enough from today that no
+# occurrences are stored automatically for them
+
+
+def occurrences_url(senior_id: str) -> str:
+    return f"/api/v1/seniors/{senior_id}/occurrences"
+
+
+def utc(*args) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc)
+
+
+async def add_stored(
+    db,
+    reminder_id: str,
+    original_scheduled_at: datetime,
+    scheduled_at: datetime | None = None,
+    status: OccurrenceStatus = OccurrenceStatus.PENDING,
+    completed_at: datetime | None = None,
+) -> str:
+    """Insert an occurrence row directly and return its id."""
+    occurrence = Occurrence(
+        reminder_id=UUID(reminder_id),
+        original_scheduled_at=original_scheduled_at,
+        scheduled_at=scheduled_at or original_scheduled_at,
+        status=status,
+        completed_at=completed_at,
+    )
+    db.add(occurrence)
+    await db.commit()
+    return str(occurrence.id)
+
+
+async def get_occurrences(client, senior_id: str, range_start: str, range_end: str) -> list[dict]:
+    response = await client.get(
+        occurrences_url(senior_id), params={"from": range_start, "to": range_end}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+# ============================================================
+# CALCULATED FROM RULES
+# ============================================================
+
+async def test_daily_reminder_produces_calculated_occurrences(client, make_senior, make_reminder):
+    senior = await make_senior()
+    reminder = await make_reminder(
+        senior["id"],
+        title="Blood pressure pills",
+        description="After breakfast",
+        starts_at_local="2027-01-01T08:00:00",
+        rrule="FREQ=DAILY",
+    )
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-13T00:00:00Z")
+
+    assert [item["scheduled_at"] for item in items] == [
+        "2027-01-10T07:00:00Z",
+        "2027-01-11T07:00:00Z",
+        "2027-01-12T07:00:00Z",
+    ]
+    first = items[0]
+    assert first["id"] is None
+    assert first["reminder_id"] == reminder["id"]
+    assert first["original_scheduled_at"] == first["scheduled_at"]
+    assert first["status"] == "PENDING"
+    assert first["completed_at"] is None
+    assert first["title"] == "Blood pressure pills"
+    assert first["description"] == "After breakfast"
+    assert first["category"]["code"] == "MEDICATION"
+    assert first["category"]["requires_confirmation"] is True
+    assert first["category"]["show_in_calendar"] is False
+
+
+async def test_occurrences_use_senior_timezone(client, make_senior, make_reminder):
+    senior = await make_senior(timezone="America/New_York")
+    await make_reminder(senior["id"], starts_at_local="2027-01-01T08:00:00", rrule="FREQ=DAILY")
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    # 8:00 in New York in winter is 13:00 UTC
+    assert [item["scheduled_at"] for item in items] == ["2027-01-10T13:00:00Z"]
+
+
+async def test_occurrences_sorted_by_time_then_title(client, make_senior, make_reminder):
+    senior = await make_senior()
+    await make_reminder(senior["id"], title="Evening", starts_at_local="2027-01-10T20:00:00", rrule=None)
+    await make_reminder(senior["id"], title="B morning", starts_at_local="2027-01-10T08:00:00", rrule=None)
+    await make_reminder(senior["id"], title="A morning", starts_at_local="2027-01-10T08:00:00", rrule=None)
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    assert [item["title"] for item in items] == ["A morning", "B morning", "Evening"]
+
+
+async def test_occurrences_only_for_that_senior(client, make_senior, make_reminder):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    await make_reminder(senior["id"], title="Mine", starts_at_local="2027-01-10T08:00:00", rrule=None)
+    await make_reminder(other_senior["id"], title="Other", starts_at_local="2027-01-10T08:00:00", rrule=None)
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    assert [item["title"] for item in items] == ["Mine"]
+
+
+async def test_no_occurrences_returns_empty_list(client, make_senior):
+    senior = await make_senior()
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    assert items == []
+
+
+# ============================================================
+# COMBINED WITH STORED ROWS
+# ============================================================
+
+async def test_stored_row_replaces_calculated_occurrence(client, db, make_senior, make_reminder):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"], starts_at_local="2027-01-01T08:00:00", rrule="FREQ=DAILY")
+    stored_id = await add_stored(
+        db,
+        reminder["id"],
+        utc(2027, 1, 10, 7, 0),
+        status=OccurrenceStatus.DONE,
+        completed_at=utc(2027, 1, 10, 7, 5),
+    )
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-12T00:00:00Z")
+
+    assert len(items) == 2
+    assert items[0]["id"] == stored_id
+    assert items[0]["status"] == "DONE"
+    assert items[0]["completed_at"] == "2027-01-10T07:05:00Z"
+    assert items[1]["id"] is None
+    assert items[1]["status"] == "PENDING"
+
+
+async def test_moved_occurrence_shown_at_new_time(client, db, make_senior, make_reminder):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"], starts_at_local="2027-01-10T08:00:00", rrule=None)
+    await add_stored(db, reminder["id"], utc(2027, 1, 10, 7, 0), scheduled_at=utc(2027, 1, 10, 9, 0))
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    assert len(items) == 1
+    assert items[0]["original_scheduled_at"] == "2027-01-10T07:00:00Z"
+    assert items[0]["scheduled_at"] == "2027-01-10T09:00:00Z"
+
+
+async def test_occurrence_moved_out_of_range_not_shown(client, db, make_senior, make_reminder):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"], starts_at_local="2027-01-10T08:00:00", rrule=None)
+    await add_stored(db, reminder["id"], utc(2027, 1, 10, 7, 0), scheduled_at=utc(2027, 1, 12, 7, 0))
+
+    original_day = await get_occurrences(
+        client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z"
+    )
+    new_day = await get_occurrences(
+        client, senior["id"], "2027-01-12T00:00:00Z", "2027-01-13T00:00:00Z"
+    )
+
+    assert original_day == []
+    assert [item["scheduled_at"] for item in new_day] == ["2027-01-12T07:00:00Z"]
+
+
+async def test_cancelled_occurrence_returned_with_status(client, db, make_senior, make_reminder):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"], starts_at_local="2027-01-10T08:00:00", rrule=None)
+    await add_stored(db, reminder["id"], utc(2027, 1, 10, 7, 0), status=OccurrenceStatus.CANCELLED)
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z")
+
+    assert [item["status"] for item in items] == ["CANCELLED"]
+
+
+async def test_deleted_reminder_keeps_history_but_no_new_occurrences(
+    client, db, make_senior, make_reminder
+):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"], starts_at_local="2027-01-01T08:00:00", rrule="FREQ=DAILY")
+    await add_stored(db, reminder["id"], utc(2027, 1, 10, 7, 0), status=OccurrenceStatus.DONE)
+    await client.delete(f"/api/v1/reminders/{reminder['id']}")
+
+    items = await get_occurrences(client, senior["id"], "2027-01-10T00:00:00Z", "2027-01-13T00:00:00Z")
+
+    assert [(item["scheduled_at"], item["status"]) for item in items] == [
+        ("2027-01-10T07:00:00Z", "DONE"),
+    ]
+
+
+# ============================================================
+# VALIDATION
+# ============================================================
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"from": "2027-01-10T00:00:00", "to": "2027-01-11T00:00:00Z"},
+        {"from": "2027-01-10T00:00:00Z", "to": "2027-01-11T00:00:00"},
+        {"from": "2027-01-11T00:00:00Z", "to": "2027-01-10T00:00:00Z"},
+        {"from": "2027-01-10T00:00:00Z", "to": "2027-01-10T00:00:00Z"},
+        {"from": "2027-01-01T00:00:00Z", "to": "2027-05-01T00:00:00Z"},
+        {"from": "2027-01-10T00:00:00Z"},
+        {"to": "2027-01-10T00:00:00Z"},
+        {"from": "tomorrow", "to": "2027-01-10T00:00:00Z"},
+    ],
+    ids=[
+        "from-without-timezone",
+        "to-without-timezone",
+        "to-before-from",
+        "empty-range",
+        "range-too-long",
+        "missing-to",
+        "missing-from",
+        "invalid-from",
+    ],
+)
+async def test_list_occurrences_invalid_range_returns_422(client, make_senior, params):
+    senior = await make_senior()
+
+    response = await client.get(occurrences_url(senior["id"]), params=params)
+
+    assert response.status_code == 422
+
+
+async def test_list_occurrences_unknown_senior_returns_404(client):
+    response = await client.get(
+        occurrences_url(str(uuid4())),
+        params={"from": "2027-01-10T00:00:00Z", "to": "2027-01-11T00:00:00Z"},
+    )
+
+    assert response.status_code == 404

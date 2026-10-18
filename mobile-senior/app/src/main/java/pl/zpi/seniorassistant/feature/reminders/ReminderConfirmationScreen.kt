@@ -51,7 +51,7 @@ fun ReminderConfirmationScreen(
                 text = stringResource(R.string.title_manage_task),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
 
@@ -91,7 +91,7 @@ fun ReminderConfirmationScreen(
                         text = reminder.timeStr,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF003366)
+                        color = Color(0xFF1C1B1F)
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -170,7 +170,7 @@ fun ReminderConfirmationScreen(
                     .height(72.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = Color(0xFF003366),
+                    containerColor = Color(0xFF1C1B1F),
                     contentColor = Color.White
                 )
             ) {

@@ -1,7 +1,7 @@
 """add firebase uid to caregivers
 
 Revision ID: f223d65f979b
-Revises: cb8dcc81d1a5
+Revises: 41956461b40c
 Create Date: 2026-10-17 19:03:06.001116
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'f223d65f979b'
-down_revision: Union[str, Sequence[str], None] = 'cb8dcc81d1a5'
+down_revision: Union[str, Sequence[str], None] = '41956461b40c'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

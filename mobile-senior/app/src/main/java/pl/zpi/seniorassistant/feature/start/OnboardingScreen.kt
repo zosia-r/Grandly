@@ -92,7 +92,7 @@ fun OnboardingScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF5F5F5)
+        color = Color(0xFFF7F2FA)
     ) {
         Column(
             modifier = Modifier
@@ -105,7 +105,7 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_title),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 textAlign = TextAlign.Center
             )
 
@@ -133,7 +133,7 @@ fun OnboardingScreen(
                         text = stringResource(R.string.onboarding_caregiver_hint),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF003366),
+                        color = Color(0xFF1C1B1F),
                         lineHeight = 24.sp
                     )
                 }
@@ -154,7 +154,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = Color(0xFF1976D2),
+                            tint = Color(0xFF7B1FA2),
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -162,14 +162,14 @@ fun OnboardingScreen(
                             text = stringResource(R.string.onboarding_steps_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF003366)
+                            color = Color(0xFF1C1B1F)
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.onboarding_steps_subtitle),
                         fontSize = 18.sp,
-                        color = Color(0xFF003366),
+                        color = Color(0xFF1C1B1F),
                         lineHeight = 24.sp
                     )
 
@@ -222,7 +222,7 @@ fun OnboardingScreen(
                         .height(80.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = Color(0xFF1976D2),
+                        containerColor = Color(0xFF7B1FA2),
                         contentColor = Color.White
                     )
                 ) {
@@ -275,7 +275,7 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = if (isReady) Color(0xFF4CAF50) else Color.White,
-                    contentColor = if (isReady) Color.White else Color(0xFF003366)
+                    contentColor = if (isReady) Color.White else Color(0xFF1C1B1F)
                 )
             ) {
                 Text(
@@ -303,7 +303,7 @@ private fun InstructionStep(
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF003366),
+            color = Color(0xFF7B1FA2),
             modifier = Modifier.size(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -320,7 +320,7 @@ private fun InstructionStep(
             text = text,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF003366),
+            color = Color(0xFF1C1B1F),
             lineHeight = 24.sp,
             modifier = Modifier.weight(1f)
         )

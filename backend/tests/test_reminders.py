@@ -1,0 +1,518 @@
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import select
+
+from app.models import Occurrence, OccurrenceStatus
+
+URL = "/api/v1/reminders/"
+
+
+def senior_reminders_url(senior_id: str) -> str:
+    return f"/api/v1/seniors/{senior_id}/reminders"
+
+
+async def add_occurrence(
+    db,
+    reminder_id: str,
+    hours_from_now: int,
+    status: OccurrenceStatus = OccurrenceStatus.PENDING,
+    moved: bool = False,
+) -> UUID:
+    """Insert an occurrence directly (occurrences have no API yet) and return its id."""
+    original = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=hours_from_now)
+    occurrence = Occurrence(
+        reminder_id=UUID(reminder_id),
+        original_scheduled_at=original,
+        scheduled_at=original + timedelta(hours=1) if moved else original,
+        status=status,
+    )
+    db.add(occurrence)
+    await db.commit()
+    return occurrence.id
+
+
+async def remaining_occurrence_ids(db, reminder_id: str) -> set[UUID]:
+    result = await db.scalars(
+        select(Occurrence.id).where(Occurrence.reminder_id == UUID(reminder_id))
+    )
+    return set(result.all())
+
+
+# ============================================================
+# CREATE
+# ============================================================
+
+async def test_create_one_time_reminder(client, make_senior, category_ids):
+    senior = await make_senior()
+
+    response = await client.post(
+        URL,
+        json={
+            "senior_id": senior["id"],
+            "category_id": category_ids["DOCTOR"],
+            "title": "Cardiologist",
+            "description": "Bring the test results",
+            "starts_at_local": "2026-11-05T10:30:00",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["senior_id"] == senior["id"]
+    assert body["category_id"] == category_ids["DOCTOR"]
+    assert body["title"] == "Cardiologist"
+    assert body["description"] == "Bring the test results"
+    assert body["starts_at_local"] == "2026-11-05T10:30:00"
+    assert body["rrule"] is None
+    assert body["is_active"] is True
+    assert "id" in body
+    assert "created_at" in body
+    assert "updated_at" in body
+
+
+async def test_create_recurring_reminder_normalizes_rule(client, make_senior, category_ids):
+    senior = await make_senior()
+
+    response = await client.post(
+        URL,
+        json={
+            "senior_id": senior["id"],
+            "category_id": category_ids["MEDICATION"],
+            "title": "Pills",
+            "starts_at_local": "2026-10-20T08:00:00",
+            "rrule": "freq=weekly;byday=mo,we,fr",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["rrule"] == "FREQ=WEEKLY;BYDAY=MO,WE,FR"
+
+
+async def test_create_reminder_blank_description_becomes_null(client, make_reminder):
+    reminder = await make_reminder(description="   ")
+
+    assert reminder["description"] is None
+
+
+async def test_create_reminder_unknown_senior_returns_404(client, category_ids):
+    response = await client.post(
+        URL,
+        json={
+            "senior_id": str(uuid4()),
+            "category_id": category_ids["MEDICATION"],
+            "title": "Pills",
+            "starts_at_local": "2026-10-20T08:00:00",
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+
+
+async def test_create_reminder_unknown_category_returns_404(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.post(
+        URL,
+        json={
+            "senior_id": senior["id"],
+            "category_id": str(uuid4()),
+            "title": "Pills",
+            "starts_at_local": "2026-10-20T08:00:00",
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"title": ""},
+        {"title": "   "},
+        {"title": "T" * 256},
+        {"description": "D" * 2001},
+        {"starts_at_local": "2026-10-20T08:00:00Z"},
+        {"starts_at_local": "2026-10-20T08:00:00+02:00"},
+        {"starts_at_local": "tomorrow"},
+        {"rrule": "FREQ=HOURLY"},
+        {"rrule": "FREQ=DAILY;UNTIL=20261001"},
+        {"category_id": "not-a-uuid"},
+    ],
+    ids=[
+        "empty-title",
+        "whitespace-title",
+        "title-too-long",
+        "description-too-long",
+        "utc-start",
+        "offset-start",
+        "invalid-start",
+        "unsupported-rule",
+        "rule-ends-before-start",
+        "invalid-category-id",
+    ],
+)
+async def test_create_reminder_invalid_payload_returns_422(
+    client, make_senior, category_ids, overrides
+):
+    senior = await make_senior()
+    payload = {
+        "senior_id": senior["id"],
+        "category_id": category_ids["MEDICATION"],
+        "title": "Pills",
+        "starts_at_local": "2026-10-20T08:00:00",
+        **overrides,
+    }
+
+    response = await client.post(URL, json=payload)
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("missing", ["senior_id", "category_id", "title", "starts_at_local"])
+async def test_create_reminder_missing_field_returns_422(
+    client, make_senior, category_ids, missing
+):
+    senior = await make_senior()
+    payload = {
+        "senior_id": senior["id"],
+        "category_id": category_ids["MEDICATION"],
+        "title": "Pills",
+        "starts_at_local": "2026-10-20T08:00:00",
+    }
+    del payload[missing]
+
+    response = await client.post(URL, json=payload)
+
+    assert response.status_code == 422
+
+
+# ============================================================
+# GET
+# ============================================================
+
+async def test_get_reminder(client, make_reminder):
+    reminder = await make_reminder()
+
+    response = await client.get(f"{URL}{reminder['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == reminder
+
+
+async def test_get_reminder_not_found_returns_404(client):
+    response = await client.get(f"{URL}{uuid4()}")
+
+    assert response.status_code == 404
+
+
+async def test_get_reminder_invalid_id_returns_422(client):
+    response = await client.get(f"{URL}not-a-uuid")
+
+    assert response.status_code == 422
+
+
+# ============================================================
+# LIST FOR SENIOR
+# ============================================================
+
+async def test_list_senior_reminders_only_returns_that_senior(client, make_senior, make_reminder):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    await make_reminder(senior["id"], title="Morning pills")
+    await make_reminder(other_senior["id"], title="Other senior's pills")
+
+    response = await client.get(senior_reminders_url(senior["id"]))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    assert [r["title"] for r in body["items"]] == ["Morning pills"]
+
+
+async def test_list_senior_reminders_sorted_by_start_then_title(client, make_senior, make_reminder):
+    senior = await make_senior()
+    await make_reminder(senior["id"], title="Evening", starts_at_local="2026-10-20T20:00:00")
+    await make_reminder(senior["id"], title="B morning", starts_at_local="2026-10-20T08:00:00")
+    await make_reminder(senior["id"], title="A morning", starts_at_local="2026-10-20T08:00:00")
+
+    response = await client.get(senior_reminders_url(senior["id"]))
+
+    titles = [r["title"] for r in response.json()["items"]]
+    assert titles == ["A morning", "B morning", "Evening"]
+
+
+async def test_list_senior_reminders_hides_deleted_unless_requested(
+    client, make_senior, make_reminder
+):
+    senior = await make_senior()
+    await make_reminder(senior["id"], title="Active")
+    deleted = await make_reminder(senior["id"], title="Deleted")
+    await client.delete(f"{URL}{deleted['id']}")
+
+    default = (await client.get(senior_reminders_url(senior["id"]))).json()
+    with_inactive = (
+        await client.get(senior_reminders_url(senior["id"]), params={"include_inactive": True})
+    ).json()
+
+    assert [r["title"] for r in default["items"]] == ["Active"]
+    assert default["total"] == 1
+    assert {r["title"] for r in with_inactive["items"]} == {"Active", "Deleted"}
+    assert with_inactive["total"] == 2
+
+
+async def test_list_senior_reminders_pagination(client, make_senior, make_reminder):
+    senior = await make_senior()
+    for title in ["A", "B", "C"]:
+        await make_reminder(senior["id"], title=title)
+
+    first_page = (
+        await client.get(senior_reminders_url(senior["id"]), params={"page": 1, "limit": 2})
+    ).json()
+    second_page = (
+        await client.get(senior_reminders_url(senior["id"]), params={"page": 2, "limit": 2})
+    ).json()
+
+    assert [r["title"] for r in first_page["items"]] == ["A", "B"]
+    assert [r["title"] for r in second_page["items"]] == ["C"]
+    assert first_page["total"] == 3
+    assert first_page["total_pages"] == 2
+
+
+async def test_list_senior_reminders_empty(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.get(senior_reminders_url(senior["id"]))
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "limit": 20,
+        "total_pages": 0,
+    }
+
+
+async def test_list_senior_reminders_unknown_senior_returns_404(client):
+    response = await client.get(senior_reminders_url(str(uuid4())))
+
+    assert response.status_code == 404
+
+
+# ============================================================
+# UPDATE
+# ============================================================
+
+async def test_update_reminder_changes_only_sent_fields(client, make_reminder):
+    reminder = await make_reminder(title="Pills", description="After breakfast")
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Vitamin D"
+    assert body["description"] == "After breakfast"
+    assert body["rrule"] == reminder["rrule"]
+    assert body["starts_at_local"] == reminder["starts_at_local"]
+
+    stored = (await client.get(f"{URL}{reminder['id']}")).json()
+    assert stored["title"] == "Vitamin D"
+
+
+async def test_update_reminder_category(client, make_reminder, category_ids):
+    reminder = await make_reminder()
+
+    response = await client.patch(
+        f"{URL}{reminder['id']}", json={"category_id": category_ids["MEASUREMENT"]}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["category_id"] == category_ids["MEASUREMENT"]
+
+
+async def test_update_reminder_rrule_to_null_makes_it_one_time(client, make_reminder):
+    reminder = await make_reminder(rrule="FREQ=DAILY")
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"rrule": None})
+
+    assert response.status_code == 200
+    assert response.json()["rrule"] is None
+
+
+async def test_update_reminder_clear_description(client, make_reminder):
+    reminder = await make_reminder(description="After breakfast")
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"description": None})
+
+    assert response.status_code == 200
+    assert response.json()["description"] is None
+
+
+async def test_update_reminder_rule_checked_against_new_start(client, make_reminder):
+    # The rule ends in December, moving the start to next year leaves no dates
+    reminder = await make_reminder(
+        starts_at_local="2026-10-20T08:00:00", rrule="FREQ=DAILY;UNTIL=20261231"
+    )
+
+    response = await client.patch(
+        f"{URL}{reminder['id']}", json={"starts_at_local": "2027-01-10T08:00:00"}
+    )
+
+    assert response.status_code == 422
+    assert "does not produce any dates" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"title": None},
+        {"category_id": None},
+        {"starts_at_local": None},
+        {"title": ""},
+        {"title": "T" * 256},
+        {"starts_at_local": "2026-10-20T08:00:00Z"},
+        {"rrule": "FREQ=HOURLY"},
+        {"rrule": ""},
+    ],
+    ids=[
+        "empty-body",
+        "null-title",
+        "null-category",
+        "null-start",
+        "empty-title",
+        "title-too-long",
+        "utc-start",
+        "unsupported-rule",
+        "empty-rule",
+    ],
+)
+async def test_update_reminder_invalid_payload_returns_422(client, make_reminder, payload):
+    reminder = await make_reminder()
+
+    response = await client.patch(f"{URL}{reminder['id']}", json=payload)
+
+    assert response.status_code == 422
+    stored = (await client.get(f"{URL}{reminder['id']}")).json()
+    assert stored == reminder
+
+
+async def test_update_reminder_unknown_category_returns_404(client, make_reminder):
+    reminder = await make_reminder()
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"category_id": str(uuid4())})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+
+async def test_update_reminder_not_found_returns_404(client):
+    response = await client.patch(f"{URL}{uuid4()}", json={"title": "Pills"})
+
+    assert response.status_code == 404
+
+
+async def test_update_deleted_reminder_returns_409(client, make_reminder):
+    reminder = await make_reminder()
+    await client.delete(f"{URL}{reminder['id']}")
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Pills"})
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"starts_at_local": "2026-10-20T09:00:00"},
+        {"rrule": "FREQ=WEEKLY"},
+        {"rrule": None},
+    ],
+    ids=["new-start", "new-rule", "rule-removed"],
+)
+async def test_update_reminder_schedule_removes_future_pending_occurrences(
+    client, db, make_reminder, payload
+):
+    reminder = await make_reminder()
+    future_pending = await add_occurrence(db, reminder["id"], hours_from_now=5)
+    future_moved = await add_occurrence(db, reminder["id"], hours_from_now=6, moved=True)
+    future_cancelled = await add_occurrence(
+        db, reminder["id"], hours_from_now=7, status=OccurrenceStatus.CANCELLED
+    )
+    past_pending = await add_occurrence(db, reminder["id"], hours_from_now=-5)
+    past_done = await add_occurrence(
+        db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE
+    )
+
+    response = await client.patch(f"{URL}{reminder['id']}", json=payload)
+
+    assert response.status_code == 200
+    remaining = await remaining_occurrence_ids(db, reminder["id"])
+    assert future_pending not in remaining
+    assert remaining == {future_moved, future_cancelled, past_pending, past_done}
+
+
+async def test_update_reminder_title_keeps_occurrences(client, db, make_reminder):
+    reminder = await make_reminder()
+    future_pending = await add_occurrence(db, reminder["id"], hours_from_now=5)
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})
+
+    assert response.status_code == 200
+    assert await remaining_occurrence_ids(db, reminder["id"]) == {future_pending}
+
+
+# ============================================================
+# DELETE
+# ============================================================
+
+async def test_delete_reminder_deactivates_it(client, make_reminder):
+    reminder = await make_reminder()
+
+    response = await client.delete(f"{URL}{reminder['id']}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    stored = (await client.get(f"{URL}{reminder['id']}")).json()
+    assert stored["is_active"] is False
+
+
+async def test_delete_reminder_twice_returns_204(client, make_reminder):
+    reminder = await make_reminder()
+    await client.delete(f"{URL}{reminder['id']}")
+
+    response = await client.delete(f"{URL}{reminder['id']}")
+
+    assert response.status_code == 204
+
+
+async def test_delete_reminder_not_found_returns_404(client):
+    response = await client.delete(f"{URL}{uuid4()}")
+
+    assert response.status_code == 404
+
+
+async def test_delete_reminder_removes_future_pending_and_keeps_history(
+    client, db, make_reminder
+):
+    reminder = await make_reminder()
+    future_pending = await add_occurrence(db, reminder["id"], hours_from_now=5)
+    future_moved = await add_occurrence(db, reminder["id"], hours_from_now=6, moved=True)
+    past_done = await add_occurrence(
+        db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE
+    )
+    past_missed = await add_occurrence(
+        db, reminder["id"], hours_from_now=-3, status=OccurrenceStatus.MISSED
+    )
+
+    response = await client.delete(f"{URL}{reminder['id']}")
+
+    assert response.status_code == 204
+    remaining = await remaining_occurrence_ids(db, reminder["id"])
+    assert future_pending not in remaining
+    assert future_moved not in remaining
+    assert remaining == {past_done, past_missed}

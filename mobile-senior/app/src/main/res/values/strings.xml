@@ -88,4 +88,12 @@
     <string name="title_manage_task">ZARZĄDZAJ ZADANIEM</string>
     <string name="btn_delete_task">USUŃ TO ZADANIE</string>
     <string name="btn_mark_as_done">OZNACZ JAKO WYKONANE</string>
+
+    <!-- Calendar -->
+    <string name="calendar_prev_week">Poprzedni tydzień</string>
+    <string name="calendar_next_week">Następny tydzień</string>
+    <string name="calendar_back_to_today">Wróć do dzisiaj</string>
+    <string name="title_new_event">Nowe wydarzenie</string>
+    <string name="section_select_date">Wybierz datę</string>
+    <string name="btn_add_new_event">DODAJ NOWE</string>
 </resources>

@@ -75,7 +75,7 @@ fun CallConfirmationScreen(
                         .fillMaxHeight()
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                         .clip(RoundedCornerShape(32.dp))
-                        .border(4.dp, Color(0xFF003366), RoundedCornerShape(32.dp))
+                        .border(4.dp, Color(0xFF1C1B1F), RoundedCornerShape(32.dp))
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -101,7 +101,7 @@ fun CallConfirmationScreen(
             text = displayIdentifier,
             fontSize = 40.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF003366),
+            color = Color(0xFF1C1B1F),
             textAlign = TextAlign.Center
         )
 

@@ -4,12 +4,14 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.schemas.reminder import ReminderPage
 from app.schemas.senior import (
     SeniorCreate,
     SeniorPage,
     SeniorResponse,
     SeniorUpdate,
 )
+from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
     delete_senior,
@@ -48,6 +50,23 @@ async def list_seniors_endpoint(
         page=page,
         limit=limit,
         caregiver_id=caregiver_id,
+    )
+
+
+@router.get("/{senior_id}/reminders", response_model=ReminderPage)
+async def list_senior_reminders_endpoint(
+    senior_id: UUID,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    include_inactive: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),
+) -> ReminderPage:
+    return await list_reminders_for_senior(
+        db,
+        senior_id,
+        page=page,
+        limit=limit,
+        include_inactive=include_inactive,
     )
 
 

@@ -145,6 +145,35 @@ def make_senior(client, make_caregiver):
 
 
 @pytest.fixture
+async def category_ids(db) -> dict[str, str]:
+    """Seeded category ids by code, e.g. category_ids["MEDICATION"]."""
+    result = await db.execute(select(Category.code, Category.id))
+    return {code: str(category_id) for code, category_id in result.all()}
+
+
+@pytest.fixture
+def make_reminder(client, make_senior, category_ids):
+    """Create a reminder through the API (with a new senior unless one is given)."""
+
+    async def _make(senior_id: str | None = None, **overrides) -> dict:
+        if senior_id is None:
+            senior_id = (await make_senior())["id"]
+        payload = {
+            "senior_id": senior_id,
+            "category_id": category_ids["MEDICATION"],
+            "title": "Blood pressure pills",
+            "starts_at_local": "2026-10-20T08:00:00",
+            "rrule": "FREQ=DAILY",
+            **overrides,
+        }
+        response = await client.post("/api/v1/reminders/", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make
+
+
+@pytest.fixture
 def make_reminder_with_history(db):
     """Insert a reminder with one missed occurrence and its alert directly in the database.
 
@@ -152,7 +181,7 @@ def make_reminder_with_history(db):
     """
 
     async def _make(senior_id: str):
-        category_id = await db.scalar(select(Category.id).where(Category.name == "Medication"))
+        category_id = await db.scalar(select(Category.id).where(Category.code == "MEDICATION"))
         scheduled_at = datetime(2026, 10, 15, 6, 0, tzinfo=timezone.utc)
 
         reminder = Reminder(

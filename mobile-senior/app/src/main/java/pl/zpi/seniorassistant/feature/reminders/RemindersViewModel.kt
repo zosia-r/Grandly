@@ -19,7 +19,10 @@ class RemindersViewModel @Inject constructor(
 
     val reminders: StateFlow<List<ReminderItem>> = repository.getAllReminders()
         .map { entities ->
-            val sortedList = entities.map { entity ->
+            val sortedList = entities.filter { entity ->
+                val category = ReminderCategory.fromName(entity.categoryName)
+                category != ReminderCategory.DOCTOR && category != ReminderCategory.BIRTHDAY
+            }.map { entity ->
                 ReminderItem(
                     id = entity.id,
                     title = entity.title,

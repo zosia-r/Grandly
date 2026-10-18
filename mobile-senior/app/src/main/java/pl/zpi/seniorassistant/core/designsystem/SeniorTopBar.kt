@@ -62,13 +62,13 @@ fun SeniorTopBar(modifier: Modifier = Modifier) {
                 text = currentTime.format(dateFormatter).replaceFirstChar { it.uppercase() },
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = Color(0xFF003366)
+                color = Color(0xFF202020)
             )
             Text(
                 text = currentTime.format(timeFormatter),
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 20.sp,
-                color = Color(0xFF2196F3)
+                color = Color(0xFF7B1FA2)
             )
         }
     }

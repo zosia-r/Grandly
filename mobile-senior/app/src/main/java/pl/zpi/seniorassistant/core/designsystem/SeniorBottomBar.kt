@@ -19,6 +19,14 @@ fun SeniorBottomBar(
     onNavigate: (NavRoute) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = Color(0xFF7B1FA2),
+        selectedTextColor = Color(0xFF1C1B1F),
+        indicatorColor = Color(0xFFF3E5F5),
+        unselectedIconColor = Color.Gray,
+        unselectedTextColor = Color.Gray
+    )
+
     NavigationBar(
         modifier = modifier,
         containerColor = Color.White
@@ -27,25 +35,29 @@ fun SeniorBottomBar(
             icon = { Icon(Icons.Default.Home, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_start)) },
             selected = currentRoute == NavRoute.Start,
-            onClick = { onNavigate(NavRoute.Start) }
+            onClick = { onNavigate(NavRoute.Start) },
+            colors = itemColors
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_reminders)) },
             selected = currentRoute == NavRoute.Reminders,
-            onClick = { onNavigate(NavRoute.Reminders) }
+            onClick = { onNavigate(NavRoute.Reminders) },
+            colors = itemColors
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_calendar)) },
             selected = currentRoute == NavRoute.Calendar,
-            onClick = { onNavigate(NavRoute.Calendar) }
+            onClick = { onNavigate(NavRoute.Calendar) },
+            colors = itemColors
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.Alarm, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_alarm)) },
             selected = currentRoute == NavRoute.Alarm,
-            onClick = { onNavigate(NavRoute.Alarm) }
+            onClick = { onNavigate(NavRoute.Alarm) },
+            colors = itemColors
         )
     }
 }

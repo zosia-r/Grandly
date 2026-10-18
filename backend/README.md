@@ -91,7 +91,8 @@ After `requirements.txt` changes, run `pip install -r requirements.txt` again.
 - Shared fixtures live in `tests/conftest.py`:
   - `client` - HTTP client for calling the API
   - `db` - database session, for inserting data that has no API yet
-  - `make_caregiver`, `make_senior` - create test data in one line, e.g. `await make_senior(first_name="Jan")`
+  - `make_caregiver`, `make_senior`, `make_reminder` - create test data in one line, e.g. `await make_senior(first_name="Jan")`
+  - `category_ids` - seeded category ids by code, e.g. `category_ids["MEDICATION"]`
   - `sign_in` - send requests as a logged-in Firebase user without a real ID token, e.g. `sign_in(uid="abc", name="Anna Nowak")`
   - `make_reminder_with_history` - insert a reminder with a missed occurrence and its alert for a senior
 

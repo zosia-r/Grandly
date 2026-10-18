@@ -1,14 +1,17 @@
+import { Link } from 'react-router-dom';
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
-import { Card, SectionHeader, Pill as PillBadge, SoftPill, IconTile, AlertListRow, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
-import { mockAlerts, alertIcon, formatAlertTime } from '../alerts/alerts-data.tsx';
+import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
+import { useAlerts } from '../alerts/alerts-context';
 import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
+import { AlertList } from '../alerts/AlertList.tsx';
 
 export const Dashboard = () => {
   const data = mockDashboardSummary;
 
-  const unreadAlerts = mockAlerts.filter((a) => !a.isRead);
+  const { alerts } = useAlerts();
+  const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
 
   const todayReminders = data.upcomingReminders.filter((r) => r.isToday);
@@ -31,14 +34,14 @@ export const Dashboard = () => {
             title="STATUS AKTYWNOŚCI"
             badge={
               data.status.isActive ? (
-                <SoftPill tone="green">Aktywny</SoftPill>
+                <PillBadge tone="purple">Aktywny</PillBadge>
               ) : (
-                <SoftPill tone="red">Nieaktywny</SoftPill>
+                <PillBadge tone="red">Nieaktywny</PillBadge>
               )
             }
           />
           <div className="flex items-center gap-4">
-            <IconTile tone={data.status.isActive ? 'green' : 'red'}>
+            <IconTile tone={data.status.isActive ? 'purple' : 'red'}>
               {data.status.isActive ? <Check size={20} /> : <AlertTriangle size={20} />}
             </IconTile>
             <div className="min-w-0">
@@ -70,31 +73,20 @@ export const Dashboard = () => {
         {/* ROW 2 */}
         {/* ALERTS SHORTCUT */}
         <Card className="min-[1100px]:col-span-2 h-fit">
-          <SectionHeader
-            title="POWIADOMIENIA I ALERTY"
-            badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
-          />
-          {alertsPreview.visible.length === 0 ? (
+          <Link to={ROUTES.alerts} className="block hover:opacity-80 transition-opacity">
+            <SectionHeader
+              title="POWIADOMIENIA I ALERTY"
+              badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
+            />
+          </Link>
+          {alertsPreview.visible.length === 0 && (
             <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
-          ) : (
-            <>
-              <div className="max-h-[400px] overflow-y-auto pr-1 flex flex-col gap-1">
-                {alertsPreview.visible.map((alert) => (
-                  <AlertListRow
-                    key={alert.id}
-                    icon={alertIcon[alert.type]}
-                    severity={alert.severity}
-                    categoryLabel={alert.categoryLabel}
-                    title={alert.title}
-                    time={formatAlertTime(alert.timestamp)}
-                    isRead={alert.isRead}
-                  />
-                ))}
-              </div>
-              {alertsPreview.remainingCount > 0 && (
-                <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />
-              )}
-            </>
+          )}
+          <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
+            <AlertList alerts={alertsPreview.visible} />
+          </div>
+          {alertsPreview.remainingCount > 0 && (
+            <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />
           )}
         </Card>
 

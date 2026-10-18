@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import logoImage from '../assets/logo.jpg';
+import logoImage from '../assets/logo_light.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
 import type { Caregiver } from '../api/caregivers';
+import { SeniorSwitcher } from './SeniorSwitcher';
 
 // Names may be empty when the Google account has no display name, so the email is the fallback
 const getDisplayName = (caregiver: Caregiver | null): string => {
@@ -66,7 +67,7 @@ export const Layout = () => {
   const navItems = [
     { to: ROUTES.dashboard, icon: <Home size={20} />, label: 'Dashboard' },
     { to: ROUTES.alerts, icon: <Bell size={20} />, label: 'Powiadomienia' },
-    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz & Leki' },
+    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz' },
     { to: ROUTES.reports, icon: <FileText size={20} />, label: 'Raporty Zdrowotne' },
   ] as const;
 
@@ -85,16 +86,16 @@ export const Layout = () => {
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="p-6 flex items-center justify-between">
+        <div className="pt-5 pb-6 pl-6 pr-4 flex items-center justify-between">
           <div className="flex items-center gap-3 font-bold text-xl">
-            <div className="w-8 h-8 rounded-lg overflow-hidden bg-white flex items-bottom justify-center ring-1 ring-white/10">
+            <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
-                alt="Logo OpiekaCare"
+                alt="Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            OpiekaCare
+            <span>Grandly</span>
           </div>
           <button
             onClick={() => setIsSidebarOpen(false)}
@@ -105,15 +106,10 @@ export const Layout = () => {
         </div>
 
         <div className="px-6 py-4">
-          <div className="flex items-center gap-3 bg-[#4A2470] p-3 rounded-xl">
-            <div className="w-10 h-10 rounded-full bg-gray-500 overflow-hidden flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="font-semibold text-sm truncate">Jan Kowalski</p>
-            </div>
-          </div>
+          <SeniorSwitcher />
         </div>
 
-        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-4 pt-4 py-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <NavItem
               key={item.to}
@@ -144,9 +140,6 @@ export const Layout = () => {
           </div>
 
           <div className="flex items-center gap-3 lg:gap-4">
-            <button className="relative p-2 text-gray-500 hover:text-[#8873AD] transition-colors">
-              <Bell size={20} />
-            </button>
             <div className="flex items-center gap-2 lg:gap-3 pl-3 lg:pl-4 border-l border-gray-200">
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
                 {getInitials(caregiver)}

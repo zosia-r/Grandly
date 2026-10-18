@@ -67,3 +67,25 @@
   color: #ffffff !important;
   box-shadow: 0 4px 6px -1px rgba(58, 26, 92, 0.25);
 }
+
+.date-picker-popover .react-calendar__navigation {
+  margin-bottom: 0.25rem;
+}
+
+.date-picker-popover .react-calendar__navigation button {
+  min-width: 32px;
+  height: 32px;
+  font-size: 0.8125rem;
+}
+
+.date-picker-popover .react-calendar__month-view__weekdays {
+  font-size: 0.625rem;
+  margin-bottom: 0.25rem;
+}
+
+.date-picker-popover .react-calendar__tile {
+  height: 2rem;
+  padding: 0;
+  font-size: 0.75rem;
+  border-radius: 0.5rem;
+}

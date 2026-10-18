@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, UserPlus } from 'lucide-react';
 import {
   MOCK_SENIORS,
   getSeniorFullName,
   getSeniorInitials,
   type Senior,
+  type SeniorFormData,
 } from '../features/seniors/seniors-data';
-
+import { AddSeniorModal } from './AddSeniorModal';
 export const SeniorSwitcher = () => {
   // MOCK
-  const [seniors] = useState<Senior[]>(MOCK_SENIORS);
+  const [seniors, setSeniors] = useState<Senior[]>(MOCK_SENIORS);
   const [selectedId, setSelectedId] = useState<string | null>(MOCK_SENIORS[0]?.id ?? null);
   const [isOpen, setIsOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selected = seniors.find((senior) => senior.id === selectedId) ?? null;
@@ -38,8 +40,18 @@ export const SeniorSwitcher = () => {
   };
 
   const handleAddSenior = () => {
-    // TODO: open the pairing flow once it is designed
     setIsOpen(false);
+    setIsAddModalOpen(true);
+  };
+
+  const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
+
+  // MOCK: the new senior lives only in local state until POST /seniors is wired up
+  const handleAddSeniorSubmit = (data: SeniorFormData) => {
+    const newSenior: Senior = { id: crypto.randomUUID(), ...data };
+    setSeniors((current) => [...current, newSenior]);
+    setSelectedId(newSenior.id);
+    setIsAddModalOpen(false);
   };
 
   return (
@@ -97,13 +109,15 @@ export const SeniorSwitcher = () => {
             onClick={handleAddSenior}
             className="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-[#6B4D8C] border-t border-gray-100 cursor-pointer hover:bg-[#F0EBF7] transition-colors"
           >
-            <div className="w-8 h-8 rounded-full border-2 border-dashed border-[#8873AD] flex items-center justify-center flex-shrink-0">
-              <UserPlus size={14} />
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-[#C9BCE3] text-[#8873AD]">
+              <UserPlus size={15} strokeWidth={1.75} />
             </div>
             Dodaj podopiecznego
           </button>
         </div>
       )}
+
+      {isAddModalOpen && <AddSeniorModal onClose={closeAddModal} onSubmit={handleAddSeniorSubmit} />}
     </div>
   );
 };

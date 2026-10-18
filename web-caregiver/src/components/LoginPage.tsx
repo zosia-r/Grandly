@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { completeRedirectLogin, loginWithGoogle } from "../firebase";
-import logoDark from "../assets/logo_dark.svg";
 import logoLight from "../assets/logo_light.svg";
+import logoDark from "../assets/logo_dark.svg";
 
 // The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
@@ -119,7 +119,7 @@ export const LoginPage: React.FC = () => {
         <div className="relative flex min-h-0 flex-[1.618_1_0%] flex-col items-center justify-center pt-10 text-center">
           <div className="absolute h-72 w-72 rounded-full bg-[#B9A6E0]/25 blur-3xl" />
           <img
-            src={logoDark}
+            src={logoLight}
             alt="Logo Grandly"
             className="relative h-32 w-32 xl:h-40 xl:w-40 drop-shadow-[0_12px_32px_rgba(20,6,40,0.45)]"
           />
@@ -152,7 +152,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="relative w-full max-w-md">
           <div className="mb-10 flex flex-col items-center lg:hidden">
-            <img src={logoLight} alt="Logo Grandly" className="h-24 w-24 drop-shadow-[0_10px_24px_rgba(58,26,92,0.25)]" />
+            <img src={logoDark} alt="Logo Grandly" className="h-24 w-24 drop-shadow-[0_10px_24px_rgba(58,26,92,0.25)]" />
             <span className="mt-3 text-5xl font-bold tracking-tight bg-gradient-to-b from-[#3A1A5C] to-[#6B4D8C] bg-clip-text text-transparent">
               Grandly
             </span>

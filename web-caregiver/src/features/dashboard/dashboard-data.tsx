@@ -14,7 +14,7 @@ export const trendLabel: Record<Trend, string> = {
 };
 
 export const TrendIcon = ({ trend }: { trend: Trend }) => {
-  if (trend === 'UP') return <ArrowUp size={14} className="text-emerald-500" />;
+  if (trend === 'UP') return <ArrowUp size={14} className="text-purple-900" />;
   if (trend === 'DOWN') return <ArrowDown size={14} className="text-rose-500" />;
   return <ArrowRight size={14} className="text-gray-400" />;
 };

@@ -8,11 +8,15 @@ import { Dashboard } from './features/dashboard/Dashboard';
 import { Calendar } from './features/calendar/Calendar';
 import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
+import { AlertsProvider } from './features/alerts/AlertsProvider';
+import { CalendarProvider } from './features/calendar/CalendarProvider';
 import { ROUTES } from './routes';
 
 function App() {
   return (
     <AuthProvider>
+    <AlertsProvider>
+    <CalendarProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<GuestRoute />}>
@@ -31,6 +35,8 @@ function App() {
           <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
         </Routes>
       </BrowserRouter>
+    </CalendarProvider>
+    </AlertsProvider>
     </AuthProvider>
   );
 }

@@ -2,8 +2,9 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
 
-from app.models import Occurrence, OccurrenceStatus
+from app.models import Alert, AlertType, Occurrence, OccurrenceStatus
 
 # Dates in January 2027: Warsaw is UTC+1, and far enough from today that no
 # occurrences are stored automatically for them
@@ -240,3 +241,203 @@ async def test_list_occurrences_unknown_senior_returns_404(client):
     )
 
     assert response.status_code == 404
+
+
+# ============================================================
+# COMPLETE
+# ============================================================
+# Dates in September 2026: in the past, so completed_at is not capped to "now".
+# Warsaw is UTC+2 then, 8:00 local = 6:00 UTC
+
+
+def complete_url(reminder_id: str) -> str:
+    return f"/api/v1/reminders/{reminder_id}/occurrences/complete"
+
+
+@pytest.fixture
+async def daily_pills(make_senior, make_reminder) -> dict:
+    senior = await make_senior()
+    return await make_reminder(senior["id"], starts_at_local="2026-09-01T08:00:00", rrule="FREQ=DAILY")
+
+
+async def test_complete_calculated_occurrence(client, daily_pills):
+    response = await client.post(
+        complete_url(daily_pills["id"]),
+        json={
+            "original_scheduled_at": "2026-09-10T06:00:00Z",
+            "completed_at": "2026-09-10T06:05:00Z",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] is not None
+    assert body["status"] == "DONE"
+    assert body["original_scheduled_at"] == "2026-09-10T06:00:00Z"
+    assert body["scheduled_at"] == "2026-09-10T06:00:00Z"
+    assert body["completed_at"] == "2026-09-10T06:05:00Z"
+    assert body["title"] == daily_pills["title"]
+
+    items = await get_occurrences(
+        client, daily_pills["senior_id"], "2026-09-10T00:00:00Z", "2026-09-11T00:00:00Z"
+    )
+    assert [(item["id"], item["status"]) for item in items] == [(body["id"], "DONE")]
+
+
+async def test_complete_without_completed_at_uses_server_time(client, daily_pills):
+    before = datetime.now(timezone.utc)
+
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    completed_at = datetime.fromisoformat(response.json()["completed_at"])
+    assert before <= completed_at <= datetime.now(timezone.utc)
+
+
+async def test_complete_with_completed_at_in_future_is_capped_to_now(client, daily_pills):
+    response = await client.post(
+        complete_url(daily_pills["id"]),
+        json={
+            "original_scheduled_at": "2026-09-10T06:00:00Z",
+            "completed_at": "2099-01-01T00:00:00Z",
+        },
+    )
+
+    assert response.status_code == 200
+    completed_at = datetime.fromisoformat(response.json()["completed_at"])
+    assert completed_at <= datetime.now(timezone.utc)
+
+
+async def test_complete_twice_returns_same_occurrence(client, daily_pills):
+    payload = {
+        "original_scheduled_at": "2026-09-10T06:00:00Z",
+        "completed_at": "2026-09-10T06:05:00Z",
+    }
+    first = (await client.post(complete_url(daily_pills["id"]), json=payload)).json()
+
+    response = await client.post(
+        complete_url(daily_pills["id"]),
+        json={**payload, "completed_at": "2026-09-10T07:00:00Z"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == first["id"]
+    assert response.json()["completed_at"] == "2026-09-10T06:05:00Z"
+
+
+async def test_complete_one_time_reminder(client, make_reminder):
+    reminder = await make_reminder(starts_at_local="2026-09-15T10:30:00", rrule=None)
+
+    response = await client.post(
+        complete_url(reminder["id"]), json={"original_scheduled_at": "2026-09-15T08:30:00Z"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "DONE"
+
+
+async def test_complete_moved_occurrence(client, db, daily_pills):
+    stored_id = await add_stored(
+        db, daily_pills["id"], utc(2026, 9, 10, 6, 0), scheduled_at=utc(2026, 9, 10, 9, 0)
+    )
+
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == stored_id
+    assert response.json()["scheduled_at"] == "2026-09-10T09:00:00Z"
+    assert response.json()["status"] == "DONE"
+
+
+async def test_complete_missed_occurrence_creates_late_completion_alert(client, db, daily_pills):
+    stored_id = await add_stored(
+        db, daily_pills["id"], utc(2026, 9, 10, 6, 0), status=OccurrenceStatus.MISSED
+    )
+
+    response = await client.post(
+        complete_url(daily_pills["id"]),
+        json={
+            "original_scheduled_at": "2026-09-10T06:00:00Z",
+            "completed_at": "2026-09-10T06:50:00Z",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "DONE"
+    alerts = (await db.scalars(select(Alert))).all()
+    assert [(str(a.senior_id), str(a.occurrence_id), a.type) for a in alerts] == [
+        (daily_pills["senior_id"], stored_id, AlertType.LATE_COMPLETION),
+    ]
+
+
+async def test_complete_on_time_creates_no_alert(client, db, daily_pills):
+    await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    assert (await db.scalars(select(Alert))).all() == []
+
+
+@pytest.mark.parametrize("status", [OccurrenceStatus.SKIPPED, OccurrenceStatus.CANCELLED])
+async def test_complete_skipped_or_cancelled_returns_409(client, db, daily_pills, status):
+    await add_stored(db, daily_pills["id"], utc(2026, 9, 10, 6, 0), status=status)
+
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "original_scheduled_at",
+    ["2026-09-10T06:30:00Z", "2026-08-31T06:00:00Z"],
+    ids=["not-a-rule-time", "before-reminder-start"],
+)
+async def test_complete_time_without_occurrence_returns_404(
+    client, daily_pills, original_scheduled_at
+):
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": original_scheduled_at}
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "The reminder has no occurrence at this time"
+
+
+async def test_complete_unknown_reminder_returns_404(client):
+    response = await client.post(
+        complete_url(str(uuid4())), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Reminder not found"
+
+
+async def test_complete_deleted_reminder_returns_409(client, daily_pills):
+    await client.delete(f"/api/v1/reminders/{daily_pills['id']}")
+
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"original_scheduled_at": "2026-09-10T06:00:00"},
+        {"original_scheduled_at": "2026-09-10T06:00:00Z", "completed_at": "2026-09-10T06:05:00"},
+        {"original_scheduled_at": "yesterday"},
+    ],
+    ids=["missing-time", "time-without-timezone", "completed-at-without-timezone", "invalid-time"],
+)
+async def test_complete_invalid_payload_returns_422(client, daily_pills, payload):
+    response = await client.post(complete_url(daily_pills["id"]), json=payload)
+
+    assert response.status_code == 422

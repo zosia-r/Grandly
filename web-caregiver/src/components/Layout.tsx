@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import logoImage from '../assets/logo_dark.svg';
+import logoImage from '../assets/logo_light.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
@@ -85,16 +85,16 @@ export const Layout = () => {
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className=" pb-0 pl-2 pr-4 flex items-center justify-between">
-          <div className="flex items-center gap-0 font-bold text-xl">
-            <div className="w-18 h-18 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+        <div className="pt-5 pb-6 pl-6 pr-4 flex items-center justify-between">
+          <div className="flex items-center gap-3 font-bold text-xl">
+            <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
                 alt="Logo"
                 className="w-full h-full object-cover"
               />
             </div>
-            <span className="-ml-1">Grandly</span>
+            <span>Grandly</span>
           </div>
           <button
             onClick={() => setIsSidebarOpen(false)}

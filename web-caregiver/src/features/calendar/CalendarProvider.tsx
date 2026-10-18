@@ -3,6 +3,7 @@ import { CalendarContext } from './calendar-context';
 import {
   MOCK_EVENTS_BY_DATE,
   getMockDailyPlan,
+  computeProgress,
   type CalendarEntry,
   type DailyPlanItem,
   type EventType,
@@ -17,6 +18,8 @@ const entryToPlanItem = (e: CalendarEntry): DailyPlanItem => ({
   scheduledTime: e.time,
   status: 'SCHEDULED',
   isCompleted: false,
+  requiresConfirmation: e.kind === 'REMINDER',
+  eventType: e.kind === 'EVENT' ? e.eventType : undefined,
 });
 
 export const CalendarProvider = ({ children }: { children: ReactNode }) => {
@@ -42,11 +45,8 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       const base = getMockDailyPlan(dateKey);
       const extra = entries.filter((e) => e.date === dateKey).map(entryToPlanItem);
       if (!extra.length) return base;
-      return {
-        ...base,
-        progress: { ...base.progress, total: base.progress.total + extra.length },
-        dailyPlan: [...base.dailyPlan, ...extra].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime)),
-      };
+      const dailyPlan = [...base.dailyPlan, ...extra].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
+      return { ...base, progress: computeProgress(dailyPlan), dailyPlan };
     },
     [entries]
   );

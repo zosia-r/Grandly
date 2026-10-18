@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import ReactCalendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import './Calendar.css'
-import { Activity, Pill as PillIcon, Footprints, Stethoscope, Check, CalendarDays, Plus } from 'lucide-react';
-import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PrimaryButton } from '../../components/ui';
+import { Activity, Pill as PillIcon, Footprints, Stethoscope, CheckCircle2, Circle, CalendarDays, CalendarX, Plus } from 'lucide-react';
+import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PrimaryButton, EmptyState, getTone } from '../../components/ui';
 
 import {
   type EventType,
@@ -111,28 +111,43 @@ export const Calendar: React.FC = () => {
             />
 
             {dayPlanData.dailyPlan.length === 0 ? (
-              <div className="flex items-center justify-center min-h-32 rounded-xl border border-dashed border-gray-200 bg-gray-50 text-sm text-gray-400 p-4 text-center">
-                Brak zaplanowanych czynności na ten dzień.
-              </div>
+              <EmptyState icon={<CalendarX size={32} />} text="Brak zaplanowanych czynności na ten dzień" />
             ) : (
-              <div className="flex flex-col gap-3 mb-4">
-                {dayPlanData.dailyPlan.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3">
-                    <IconTile tone={item.isCompleted ? 'darkPurple' : 'gray'}>
-                      {PLAN_ICONS[item.type]}
-                    </IconTile>
-                    <div className="flex-1 min-w-0">
-                      <p className={`font-semibold text-sm truncate ${item.isCompleted ? 'text-gray-900' : 'text-gray-700'}`}>
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-gray-400 truncate">{item.description}</p>
+              <div className="flex flex-col gap-1.5 mb-2">
+                {dayPlanData.dailyPlan.map((item) => {
+                  const isReminder = item.requiresConfirmation;
+                  const eventTone = EVENT_TONE[item.eventType ?? 'OTHER'];
+                  return (
+                    <div
+                      key={item.id}
+                      className={`relative flex items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden ${
+                        isReminder ? 'border-transparent' : 'border-gray-200 shadow-sm'
+                      }`}
+                    >
+                      {!isReminder && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(eventTone).solidBg}`} />}
+                      <IconTile tone={isReminder ? (item.isCompleted ? 'darkPurple' : 'gray') : eventTone}>
+                        {PLAN_ICONS[item.type]}
+                      </IconTile>
+                      <div className="flex-1 min-w-0">
+                        <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : item.isCompleted ? 'text-gray-900' : 'text-gray-700'}`}>
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-gray-400 truncate">{item.description}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                        <span className="text-xs font-medium text-gray-400">{item.scheduledTime}</span>
+                        <div className="h-[18px]">
+                          {isReminder &&
+                            (item.isCompleted ? (
+                              <CheckCircle2 size={18} className="text-[#3A1A5C]" />
+                            ) : (
+                              <Circle size={18} className="text-gray-300" />
+                            ))}
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                      <span className="text-xs font-medium text-gray-400">{item.scheduledTime}</span>
-                      {item.isCompleted && <Check size={16} className="text-[#3A1A5C]" />}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>

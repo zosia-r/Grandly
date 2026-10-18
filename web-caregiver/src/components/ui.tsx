@@ -14,7 +14,7 @@ export const brand = {
   softBorder: '#E3DEF0',
 };
 
-export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'pink' | 'gray' | 'darkPurple' | 'lightPurple';
+export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'pink' | 'gray' | 'darkPurple' | 'lightPurple' | 'mauve' | 'periwinkle';
 
 const toneMap: Record<
   Tone,
@@ -28,6 +28,8 @@ const toneMap: Record<
   gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
   darkPurple: { dot: 'bg-[#3A1A5C]', solidBg: 'bg-[#3A1A5C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#3A1A5C]', softBorder: 'border-[#E3DEF0]' },
   lightPurple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#8873AD]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
+  mauve: { dot: 'bg-[#D1799F]', solidBg: 'bg-[#D1799F]', solidText: 'text-white', softBg: 'bg-[#FBEAF2]', softText: 'text-[#B84E7E]', softBorder: 'border-[#F5D5E3]' },
+  periwinkle: { dot: 'bg-[#7A8CE0]', solidBg: 'bg-[#7A8CE0]', solidText: 'text-white', softBg: 'bg-[#ECF0FD]', softText: 'text-[#4F63C4]', softBorder: 'border-[#D5DCF7]' },
 };
 
 export const getTone = (tone: Tone) => toneMap[tone];
@@ -42,6 +44,8 @@ export const toneHex: Record<Tone, string> = {
   gray: '#9CA3AF',
   darkPurple: '#3A1A5C',
   lightPurple: '#8873AD',
+  mauve: '#D1799F',
+  periwinkle: '#7A8CE0',
 };
 
 // ============================================================

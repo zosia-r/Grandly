@@ -454,8 +454,10 @@ async def test_delete_senior(client, make_senior):
     assert (await client.get(f"{URL}{senior['id']}")).status_code == 404
 
 
-async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior):
-    caregiver = await make_caregiver()
+async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior, sign_in):
+    # Reading a caregiver requires being logged in as that caregiver
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
     senior = await make_senior(caregiver["id"])
 
     await client.delete(f"{URL}{senior['id']}")

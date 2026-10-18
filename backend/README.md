@@ -16,6 +16,22 @@ cp .env.example .env
 docker compose up -d
 ```
 
+### Firebase credentials
+
+The backend verifies Firebase ID tokens of logged-in users with a service account key of the `grandly-zpi` Firebase project. Without it neither `docker compose up` nor the tests start.
+
+1. Get the key file (`grandly-zpi-firebase-adminsdk-....json`) from a team member through a private channel. If you have access to the Firebase console, you can generate your own instead: Project settings > Service accounts > Generate new private key.
+2. Put it in the `secrets/` folder in the project root. The folder is git-ignored.
+3. Set the path in `.env`, relative to the project root:
+
+   ```
+   FIREBASE_CREDENTIALS_PATH=./secrets/grandly-zpi-firebase-adminsdk-....json
+   ```
+
+Docker Compose mounts the file into the backend container read-only, so it never ends up in the image.
+
+The key gives full admin access to the Firebase project: never commit it or share it in public channels. If it leaks, delete it in the Firebase console and generate a new one.
+
 This starts:
 
 - **postgres** - PostgreSQL 16, available on `localhost:5434`
@@ -77,6 +93,7 @@ After `requirements.txt` changes, run `pip install -r requirements.txt` again.
   - `db` - database session, for inserting data that has no API yet
   - `make_caregiver`, `make_senior`, `make_reminder` - create test data in one line, e.g. `await make_senior(first_name="Jan")`
   - `category_ids` - seeded category ids by code, e.g. `category_ids["MEDICATION"]`
+  - `sign_in` - send requests as a logged-in Firebase user without a real ID token, e.g. `sign_in(uid="abc", name="Anna Nowak")`
   - `make_reminder_with_history` - insert a reminder with a missed occurrence and its alert for a senior
 
 ## Database migrations

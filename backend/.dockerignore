@@ -1,0 +1,12 @@
+# Local environment, not needed in the image
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets are mounted at runtime, never baked into the image
+.env
+.env.*
+secrets/
+*-firebase-adminsdk-*.json

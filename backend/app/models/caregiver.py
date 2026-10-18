@@ -18,6 +18,7 @@ class Caregiver(Base):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    firebase_uid: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
     fcm_token: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     seniors: Mapped[list[Senior]] = relationship("Senior", back_populates="caregiver", cascade="all, delete-orphan")

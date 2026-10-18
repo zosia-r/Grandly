@@ -7,8 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from math import ceil
 
 
+from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
-from app.schemas.caregiver import CaregiverCreate, CaregiverUpdate
+from app.schemas.caregiver import CaregiverUpdate
 
 
 async def get_caregiver_or_404(
@@ -17,6 +18,33 @@ async def get_caregiver_or_404(
 ) -> Caregiver:
     result = await db.execute(
         select(Caregiver).where(Caregiver.id == caregiver_id)
+    )
+    caregiver = result.scalar_one_or_none()
+
+    if caregiver is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Caregiver not found",
+        )
+
+    return caregiver
+
+
+async def get_own_caregiver(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    firebase_uid: str,
+) -> Caregiver:
+    """Return the caregiver only if it belongs to the logged-in Firebase user.
+
+    Someone else's caregiver gets the same 404 as a missing one, so the API does not reveal
+    which ids exist.
+    """
+    result = await db.execute(
+        select(Caregiver).where(
+            Caregiver.id == caregiver_id,
+            Caregiver.firebase_uid == firebase_uid,
+        )
     )
     caregiver = result.scalar_one_or_none()
 
@@ -61,25 +89,60 @@ async def list_caregivers(
     }
 
 
-async def create_caregiver(
-    db: AsyncSession,
-    data: CaregiverCreate,
-) -> Caregiver:
-    email = str(data.email).strip().lower()
+def split_full_name(full_name: str | None) -> tuple[str, str]:
+    """Split a Firebase display name into (first_name, last_name).
 
+    The last word is the last name, everything before it the first name. A single word
+    becomes the first name and the last name stays empty, as does a missing name.
+    """
+    parts = (full_name or "").split()
+
+    if not parts:
+        return "", ""
+
+    if len(parts) == 1:
+        first_name, last_name = parts[0], ""
+    else:
+        first_name, last_name = " ".join(parts[:-1]), parts[-1]
+
+    return first_name[:100], last_name[:100]
+
+
+async def get_caregiver_by_firebase_uid(
+    db: AsyncSession,
+    firebase_uid: str,
+) -> Caregiver | None:
     result = await db.execute(
-        select(Caregiver).where(Caregiver.email == email)
+        select(Caregiver).where(Caregiver.firebase_uid == firebase_uid)
     )
-    if result.scalar_one_or_none() is not None:
+    return result.scalar_one_or_none()
+
+
+async def get_or_create_caregiver(
+    db: AsyncSession,
+    firebase_user: FirebaseUser,
+) -> tuple[Caregiver, bool]:
+    """Return the caregiver of a verified Firebase user, creating it on the first login.
+
+    The second value tells whether the caregiver has just been created.
+    """
+    caregiver = await get_caregiver_by_firebase_uid(db, firebase_user.uid)
+    if caregiver is not None:
+        return caregiver, False
+
+    if not firebase_user.email:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A caregiver with this email already exists",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The account has no email address",
         )
 
+    first_name, last_name = split_full_name(firebase_user.name)
+
     caregiver = Caregiver(
-        first_name=data.first_name.strip(),
-        last_name=data.last_name.strip(),
-        email=email,
+        firebase_uid=firebase_user.uid,
+        first_name=first_name,
+        last_name=last_name,
+        email=firebase_user.email.strip().lower(),
     )
     db.add(caregiver)
 
@@ -88,15 +151,21 @@ async def create_caregiver(
         await db.refresh(caregiver)
     except IntegrityError:
         await db.rollback()
+
+        # Two first logins at once: the other request created the caregiver in the meantime
+        caregiver = await get_caregiver_by_firebase_uid(db, firebase_user.uid)
+        if caregiver is not None:
+            return caregiver, False
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Could not create caregiver due to a data conflict",
+            detail="A caregiver with this email already exists",
         ) from None
     except SQLAlchemyError:
         await db.rollback()
         raise
 
-    return caregiver
+    return caregiver, True
 
 
 async def update_caregiver(

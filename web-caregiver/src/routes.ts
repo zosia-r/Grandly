@@ -3,6 +3,7 @@ export const ROUTES = {
   alerts: '/powiadomienia',
   calendar: '/kalendarz',
   reports: '/raporty',
+  login: '/logowanie',
 } as const;
 
 export const ROUTE_LABELS: Record<string, string> = {

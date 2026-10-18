@@ -1,76 +1,76 @@
 package pl.zpi.seniorassistant.feature.reminders
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
-import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
 class RemindersViewModel @Inject constructor(
     private val repository: RemindersRepository
-) : ViewModel() {
+): ViewModel() {
 
-    private val _tasks = MutableStateFlow<List<Task>>(emptyList())
-    val tasks: StateFlow<List<Task>> = _tasks.asStateFlow()
+    val reminders: StateFlow<List<ReminderItem>> = repository.getAllReminders()
+        .map { entities ->
+            val sortedList = entities.filter { entity ->
+                val category = ReminderCategory.fromName(entity.categoryName)
+                category != ReminderCategory.DOCTOR && category != ReminderCategory.BIRTHDAY
+            }.map { entity ->
+                ReminderItem(
+                    id = entity.id,
+                    title = entity.title,
+                    timeStr = entity.timeLabel,
+                    category = ReminderCategory.fromName(entity.categoryName),
+                    isDone = entity.isDone
+                )
+            }.sortedBy { it.timeStr }
 
-    init {
-        fetchTasks()
-    }
+            val firstUndoneIndex = sortedList.indexOfFirst { !it.isDone }
 
-    fun fetchTasks() {
+            sortedList.mapIndexed { index, item ->
+                item.copy(isNext = (index == firstUndoneIndex && !item.isDone))
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun addReminder(
+        title: String,
+        category: ReminderCategory,
+        timeLabel: String,
+        reccurrenceType: RecurrenceType
+    ) {
         val todayDate = LocalDate.now().toString()
-
         viewModelScope.launch {
-            repository.getTasks(date = todayDate)
-                .catch { e ->
-                    Log.e("RemindersError", "Błąd pobierania zadań: ", e)
-                }
-                .collect { fetchedTasks ->
-                    val firstUndoneIndex = fetchedTasks.indexOfFirst { !it.isDone }
-                    val tasksWithNextFlag = fetchedTasks.mapIndexed { index, task ->
-                        task.copy(isNext = (index == firstUndoneIndex))
-                    }
-                    _tasks.value = tasksWithNextFlag
-                }
+            repository.addReminder(
+                title = title,
+                categoryName = category.name,
+                timeLabel = timeLabel,
+                date = todayDate,
+                rule = reccurrenceType.ruleValue
+            )
         }
     }
 
-    fun markTaskAsDone(taskId: Int) {
-        _tasks.update { currentTasks ->
-            val updated = currentTasks.map { task ->
-                if (task.id == taskId) task.copy(isDone = true) else task
-            }
-            val nextUndoneIndex = updated.indexOfFirst { !it.isDone }
-            updated.mapIndexed { index, task ->
-                task.copy(isNext = (index == nextUndoneIndex))
-            }
-        }
-
+    fun toggleTaskDone(reminderId: Long, currentStatus: Boolean) {
         viewModelScope.launch {
-            val currentTimestamp = Instant.now().toString()
-            val result = repository.markTaskAsCompleted(taskId, currentTimestamp)
+            repository.toggleTaskCompletion(reminderId, !currentStatus)
+        }
+    }
 
-            if (result.isFailure) {
-                _tasks.update { currentTasks ->
-                    val reverted = currentTasks.map { task ->
-                        if (task.id == taskId) task.copy(isDone = false) else task
-                    }
-                    val nextUndoneIndex = reverted.indexOfFirst { !it.isDone }
-                    reverted.mapIndexed { index, task ->
-                        task.copy(isNext = (index == nextUndoneIndex))
-                    }
-                }
-            }
+    fun deleteReminder(reminderId: Long) {
+        viewModelScope.launch {
+            repository.deleteReminder(reminderId)
         }
     }
 }

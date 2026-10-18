@@ -23,7 +23,7 @@ if str(BASE_DIR) not in sys.path:
 # ============================================================
 
 from app.db.session import Base
-from app.models import Caregiver, Senior, Reminder, TaskExecution
+import app.models  # noqa: F401  (registers all models on Base.metadata)
 
 
 # ============================================================

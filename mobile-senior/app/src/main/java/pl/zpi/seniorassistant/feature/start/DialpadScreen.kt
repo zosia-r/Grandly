@@ -4,13 +4,15 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Message
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,15 +28,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialpadScreen(
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSmsMode: Boolean = false,
+    onSmsNumberConfirmed: ((String) -> Unit)? = null
 ) {
     var typedNumber by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -55,15 +57,21 @@ fun DialpadScreen(
     )
 
     val isEnabled = typedNumber.isNotEmpty()
-    val containerColor = if (isEnabled) Color(0xFF4CAF50) else Color.White
+
+    val buttonColor = if (isEnabled) {
+        if (isSmsMode) Color(0xFF7B1FA2) else Color(0xFF4CAF50)
+    } else Color.White
+
     val contentColor = if (isEnabled) Color.White else Color(0xFFB0BEC5)
+    val actionIcon = if (isSmsMode) Icons.Default.Message else Icons.Default.Call
+    val actionTextRes = if (isSmsMode) R.string.title_send_sms else R.string.btn_call
 
     var isDeleting by remember { mutableStateOf(false) }
 
     LaunchedEffect(isDeleting) {
         if (isDeleting) {
             delay(400)
-            while(isDeleting && typedNumber.isNotEmpty()) {
+            while (isDeleting && typedNumber.isNotEmpty()) {
                 typedNumber = typedNumber.dropLast(1)
                 delay(100)
             }
@@ -88,12 +96,12 @@ fun DialpadScreen(
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
@@ -102,26 +110,30 @@ fun DialpadScreen(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F)
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         ElevatedCard(
-            modifier = Modifier.fillMaxWidth().height(72.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = typedNumber,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center
                 )
@@ -144,7 +156,7 @@ fun DialpadScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Backspace, contentDescription = "Delete", tint = Color.DarkGray)
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete", tint = Color.DarkGray)
                     }
                 }
             }
@@ -158,13 +170,17 @@ fun DialpadScreen(
         ) {
             buttons.forEach { row ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     row.forEach { char ->
                         ElevatedCard(
                             onClick = { typedNumber += char },
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
                         ) {
@@ -173,7 +189,7 @@ fun DialpadScreen(
                                     text = char,
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF003366)
+                                    color = Color(0xFF1C1B1F)
                                 )
                             }
                         }
@@ -187,24 +203,35 @@ fun DialpadScreen(
         ElevatedButton(
             onClick = {
                 if (isEnabled) {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                        makeDirectCall(context, typedNumber)
+                    if (isSmsMode) {
+                        if (onSmsNumberConfirmed != null) {
+                            onSmsNumberConfirmed(typedNumber)
+                        } else {
+                            SmsNotificationRouter.pendingPhoneNumber.value = typedNumber
+                            onBackClick()
+                        }
                     } else {
-                        callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                            makeDirectCall(context, typedNumber)
+                        } else {
+                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                        }
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(72.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = containerColor,
+                containerColor = buttonColor,
                 contentColor = contentColor
             )
         ) {
-            Icon(Icons.Default.Call, contentDescription = null, tint = contentColor, modifier = Modifier.size(32.dp))
+            Icon(actionIcon, contentDescription = null, tint = contentColor, modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(16.dp))
             Text(
-                text = stringResource(R.string.btn_call),
+                text = stringResource(actionTextRes),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = contentColor

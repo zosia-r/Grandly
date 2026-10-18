@@ -1,3 +1,12 @@
+.env
+.env.*
+!.env.example
+
+# Firebase service account keys (full admin access, never commit)
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+service-account*.json
+
 # Node.js
 node_modules/
 
@@ -5,3 +14,14 @@ node_modules/
 .DS_Store
 .vscode/
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+
+# Local secrets, e.g. the Firebase service account key
+secrets/

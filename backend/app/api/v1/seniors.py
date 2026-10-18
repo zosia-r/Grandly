@@ -1,4 +1,24 @@
-from fastapi import APIRouter
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import get_db
+from app.schemas.reminder import ReminderPage
+from app.schemas.senior import (
+    SeniorCreate,
+    SeniorPage,
+    SeniorResponse,
+    SeniorUpdate,
+)
+from app.services.reminder_service import list_reminders_for_senior
+from app.services.senior_service import (
+    create_senior,
+    delete_senior,
+    get_senior_or_404,
+    list_seniors,
+    update_senior,
+)
 
 router = APIRouter(
     prefix="/seniors",
@@ -6,6 +26,77 @@ router = APIRouter(
 )
 
 
-@router.get("/")
-async def get_seniors():
-    return {"message": "list of seniors"}
+@router.post(
+    "/",
+    response_model=SeniorResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_senior_endpoint(
+    data: SeniorCreate,
+    db: AsyncSession = Depends(get_db),
+) -> SeniorResponse:
+    return await create_senior(db, data)
+
+
+@router.get("/", response_model=SeniorPage)
+async def list_seniors_endpoint(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    caregiver_id: UUID | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> SeniorPage:
+    return await list_seniors(
+        db,
+        page=page,
+        limit=limit,
+        caregiver_id=caregiver_id,
+    )
+
+
+@router.get("/{senior_id}/reminders", response_model=ReminderPage)
+async def list_senior_reminders_endpoint(
+    senior_id: UUID,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    include_inactive: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),
+) -> ReminderPage:
+    return await list_reminders_for_senior(
+        db,
+        senior_id,
+        page=page,
+        limit=limit,
+        include_inactive=include_inactive,
+    )
+
+
+@router.get("/{senior_id}", response_model=SeniorResponse)
+async def get_senior_endpoint(
+    senior_id: UUID,
+    db: AsyncSession = Depends(get_db),
+) -> SeniorResponse:
+    return await get_senior_or_404(db, senior_id)
+
+
+@router.patch(
+    "/{senior_id}",
+    response_model=SeniorResponse,
+)
+async def update_senior_endpoint(
+    senior_id: UUID,
+    data: SeniorUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> SeniorResponse:
+    return await update_senior(db, senior_id, data)
+
+
+@router.delete(
+    "/{senior_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_senior_endpoint(
+    senior_id: UUID,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    await delete_senior(db, senior_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

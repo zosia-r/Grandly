@@ -1,15 +1,21 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 import uuid
+from datetime import time
 
-from sqlalchemy import String, ForeignKey
+from sqlalchemy import String, Text, Time, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.db.session import Base
 
 if TYPE_CHECKING:
+    from app.models.alert import Alert
     from app.models.caregiver import Caregiver
     from app.models.reminder import Reminder
+    from app.models.wake_up import WakeUp
+
+
+DEFAULT_TIMEZONE = "Europe/Warsaw"
 
 
 class Senior(Base):
@@ -19,6 +25,16 @@ class Senior(Base):
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
     caregiver_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("caregivers.id", ondelete="CASCADE"), nullable=False)
+    # IANA timezone name, reminders are calculated in the senior's local time
+    timezone: Mapped[str] = mapped_column(
+        String(64), nullable=False, default=DEFAULT_TIMEZONE, server_default=DEFAULT_TIMEZONE
+    )
+    fcm_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Local time by which the senior should check in, otherwise the caregiver gets
+    # a NO_WAKE_UP alert. NULL = no alert
+    wake_up_alert_time: Mapped[time | None] = mapped_column(Time, nullable=True)
 
     caregiver: Mapped[Caregiver] = relationship("Caregiver", back_populates="seniors")
     reminders: Mapped[list[Reminder]] = relationship("Reminder", back_populates="senior", cascade="all, delete-orphan")
+    alerts: Mapped[list[Alert]] = relationship("Alert", back_populates="senior", cascade="all, delete-orphan")
+    wake_ups: Mapped[list[WakeUp]] = relationship("WakeUp", back_populates="senior", cascade="all, delete-orphan")

@@ -1,6 +1,7 @@
 package pl.zpi.seniorassistant.feature.start
 
 import android.Manifest
+import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,12 +10,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
-import android.telephony.PhoneNumberUtils
+import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,7 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Star
@@ -35,21 +36,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
 import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.sendDirectSms
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.data.model.SmsMessage
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDialpadClick: (() -> Unit)? = null,
     viewModel: CallViewModel = hiltViewModel()
 ) {
     val contacts by viewModel.contacts.collectAsState()
@@ -58,10 +65,10 @@ fun SmsScreen(
 
     var selectedContact by remember { mutableStateOf<SeniorContact?>(null) }
     var messageText by remember { mutableStateOf("") }
-    var isDropdownExpanded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val isLoading by viewModel.isLoading.collectAsState()
 
     val readSmsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -79,10 +86,21 @@ fun SmsScreen(
             val number = selectedContact!!.number
             sendDirectSms(context, number, textToSend)
             SmsNotificationRouter.saveSentSmsToSystemDb(context, number, textToSend)
-            viewModel.addOptimisticSentMessage(textToSend)
             messageText = ""
         } else if (!isGranted) {
-            Toast.makeText(context, "Brak uprawnień do wysłania SMS", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.error_no_sms_permission), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val speechRecognizerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+
+            if (!spokenText.isNullOrBlank()) {
+                messageText = if (messageText.isEmpty()) spokenText else "$messageText $spokenText"
+            }
         }
     }
 
@@ -140,7 +158,7 @@ fun SmsScreen(
         val targetNumber = pendingPhoneNumber
         if (targetNumber != null && contacts.isNotEmpty()) {
             val matchedContact = contacts.firstOrNull { contact ->
-                PhoneNumberUtils.compare(contact.number, targetNumber)
+                pl.zpi.seniorassistant.core.utils.PhoneUtils.isSamePhoneNumber(contact.number, targetNumber)
             } ?: SeniorContact(
                 id = -1L,
                 name = targetNumber,
@@ -184,7 +202,7 @@ fun SmsScreen(
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+            listState.scrollToItem(messages.size - 1)
         }
     }
 
@@ -196,143 +214,193 @@ fun SmsScreen(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Górny pasek z przyciskiem Wróć
+        // Górny pasek
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ElevatedButton(
-                onClick = onBackClick,
+                onClick = {
+                    if (selectedContact != null) {
+                        selectedContact = null // Powrót do listy kontaktów
+                    } else {
+                        onBackClick() // Wyjście z SmsScreen
+                    }
+                },
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF003366))
+                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF003366),
+                    color = Color(0xFF1C1B1F),
                     fontSize = 16.sp
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
             Text(
-                text = stringResource(R.string.title_send_sms),
+                text = selectedContact?.name ?: stringResource(R.string.title_send_sms),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366)
+                color = Color(0xFF1C1B1F),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Wybór odbiorcy (Dropdown)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            ElevatedCard(
-                onClick = { isDropdownExpanded = !isDropdownExpanded },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
+        if (selectedContact == null) {
+            val favorites = remember(contacts) { contacts.filter { it.isFavorite } }
+            val otherContacts = remember(contacts) { contacts.filter { !it.isFavorite } }
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = selectedContact?.name ?: stringResource(R.string.hint_select_recipient),
-                        fontSize = 18.sp,
-                        fontWeight = if (selectedContact != null) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selectedContact != null) Color(0xFF003366) else Color.Gray,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.Gray)
-                }
-            }
+                if (favorites.isNotEmpty()) {
+                    item {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFFFC107),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.section_favorites),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF1C1B1F)
+                            )
+                        }
+                    }
 
-            if (isDropdownExpanded) {
-                Spacer(modifier = Modifier.height(8.dp))
-                ElevatedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 250.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
-                ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
-                    ) {
-                        items(contacts) { contact ->
+                    if (favorites.size == 1) {
+                        val contact = favorites.first()
+                        item(key = "fav_${contact.id}") {
+                            SeniorFavoriteContactCard(
+                                initials = contact.initials,
+                                name = contact.name,
+                                circleColor = avatarColorFor(contact.id),
+                                onCallClick = { selectedContact = contact },
+                                isFullWidth = true,
+                                photoUri = contact.photoUri,
+                                actionIcon = Icons.Default.Message
+                            )
+                        }
+                    } else {
+                        val pairs = favorites.chunked(2)
+                        items(pairs, key = { pair -> "fav_row_${pair.first().id}" }) { pair ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedContact = contact
-                                        isDropdownExpanded = false
-                                    }
-                                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                Text(
-                                    text = contact.name,
-                                    fontSize = 18.sp,
-                                    color = Color(0xFF003366),
-                                    fontWeight = if (contact.isFavorite) FontWeight.Bold else FontWeight.Normal
-                                )
-                                if (contact.isFavorite) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFC107),
-                                        modifier = Modifier.size(20.dp)
+                                for (contact in pair) {
+                                    SeniorFavoriteContactCard(
+                                        initials = contact.initials,
+                                        name = contact.name,
+                                        circleColor = avatarColorFor(contact.id),
+                                        onCallClick = { selectedContact = contact },
+                                        modifier = Modifier.weight(1f),
+                                        isFullWidth = false,
+                                        photoUri = contact.photoUri,
+                                        actionIcon = Icons.Default.Message
                                     )
                                 }
+                                if (pair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
-                            HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
                         }
                     }
                 }
+
+                if (otherContacts.isNotEmpty()) {
+                    if (favorites.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.section_other_contacts),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF1C1B1F),
+                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                            )
+                        }
+                    }
+
+                    items(otherContacts, key = { "other_${it.id}" }) { contact ->
+                        SeniorContactCard(
+                            initials = contact.initials,
+                            name = contact.name,
+                            circleColor = avatarColorFor(contact.id),
+                            isFavorite = false,
+                            onCallClick = { selectedContact = contact },
+                            photoUri = contact.photoUri,
+                            actionIcon = Icons.Default.Message
+                        )
+                    }
+                }
+
+                if (contacts.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.empty_contacts),
+                            color = Color.Gray,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        // Sekcja historii wiadomości (Czat)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            when {
-                selectedContact == null -> {
+            ElevatedButton(
+                onClick = { onDialpadClick?.invoke() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
+            ) {
+                Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = stringResource(R.string.btn_enter_number),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF1C1B1F)
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (isLoading) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFF7B1FA2))
+                    }
+                } else if (messages.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Wybierz osobę z listy powyżej,\naby zobaczyć rozmowę.",
+                            text = stringResource(R.string.sms_no_messages_prompt, selectedContact!!.name),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Gray,
+                            color = Color(0xFF1C1B1F),
                             textAlign = TextAlign.Center
                         )
                     }
-                }
-                messages.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Brak wiadomości z: ${selectedContact!!.name}.\nNapisz pierwszą wiadomość poniżej!",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                else -> {
+                } else {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
@@ -345,112 +413,122 @@ fun SmsScreen(
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // Kompaktowe pole do wpisywania nowej wiadomości
-        ElevatedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp, max = 92.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
-        ) {
-            TextField(
-                value = messageText,
-                onValueChange = { messageText = it },
-                placeholder = {
-                    Text(
-                        stringResource(R.string.hint_type_message),
-                        color = Color.Gray,
-                        fontSize = 16.sp
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 2,
-                textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, color = Color(0xFF003366)),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            ElevatedButton(
-                onClick = { /* TODO: Dyktowanie głosowe */ },
+            ElevatedCard(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(72.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp, max = 92.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = Color(0xFF1976D2),
-                    contentColor = Color.White
-                ),
-                contentPadding = PaddingValues(8.dp)
+                colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.btn_dictate),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                TextField(
+                    value = messageText,
+                    onValueChange = { messageText = it },
+                    placeholder = {
+                        Text(
+                            stringResource(R.string.hint_type_message),
+                            color = Color.Gray,
+                            fontSize = 16.sp
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 2,
+                    textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, color = Color(0xFF1C1B1F)),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
                     )
-                }
+                )
             }
 
-            val canSend = selectedContact != null && messageText.isNotBlank()
-            val sendColor = if (canSend) Color(0xFF4CAF50) else Color.LightGray
+            Spacer(modifier = Modifier.height(8.dp))
 
-            ElevatedButton(
-                onClick = {
-                    if (canSend) {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-                            val textToSend = messageText
-                            val number = selectedContact!!.number
-                            sendDirectSms(context, number, textToSend)
-                            SmsNotificationRouter.saveSentSmsToSystemDb(context, number, textToSend)
-                            viewModel.addOptimisticSentMessage(textToSend)
-                            messageText = ""
-                        } else {
-                            sendSmsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(72.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = sendColor,
-                    contentColor = Color.White
-                ),
-                contentPadding = PaddingValues(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                ElevatedButton(
+                    onClick = {
+                        val promptText = context.getString(R.string.speech_prompt)
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, promptText)
+                        }
+                        try {
+                            speechRecognizerLauncher.launch(intent)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, context.getString(R.string.speech_not_supported), Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(72.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = Color(0xFF7B1FA2),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(8.dp)
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(28.dp))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.btn_send),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.btn_dictate),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                val canSend = selectedContact != null && messageText.isNotBlank()
+                val sendColor = if (canSend) Color(0xFF4CAF50) else Color.LightGray
+
+                ElevatedButton(
+                    onClick = {
+                        if (canSend) {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                                val textToSend = messageText
+                                val number = selectedContact!!.number
+                                sendDirectSms(context, number, textToSend)
+                                SmsNotificationRouter.saveSentSmsToSystemDb(context, number, textToSend)
+                                messageText = ""
+                            } else {
+                                sendSmsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(72.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = sendColor,
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(8.dp)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.btn_send),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
                 }
             }
         }
@@ -460,8 +538,8 @@ fun SmsScreen(
 @Composable
 fun SmsBubble(message: SmsMessage) {
     val isFromMe = message.isFromMe
-    val bubbleColor = if (isFromMe) Color(0xFF0052CC) else Color.White
-    val textColor = if (isFromMe) Color.White else Color(0xFF003366)
+    val bubbleColor = if (isFromMe) Color(0xFF6A1B9A) else Color.White
+    val textColor = if (isFromMe) Color.White else Color(0xFF1C1B1F)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -472,7 +550,7 @@ fun SmsBubble(message: SmsMessage) {
                 .widthIn(max = 300.dp)
                 .border(
                     width = if (isFromMe) 0.dp else 2.dp,
-                    color = if (isFromMe) Color.Transparent else Color(0xFF1976D2),
+                    color = if (isFromMe) Color.Transparent else Color(0xFF7B1FA2),
                     shape = RoundedCornerShape(20.dp)
                 ),
             shape = RoundedCornerShape(20.dp),

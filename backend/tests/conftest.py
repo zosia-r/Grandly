@@ -1,0 +1,219 @@
+from datetime import datetime, timezone
+from typing import AsyncGenerator
+from uuid import UUID
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, insert, select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+import app.models  # noqa: F401  (registers all models on Base.metadata)
+from app.core.config import settings
+from app.core.security import FirebaseUser, get_firebase_user
+from app.db.seed_data import DEFAULT_CATEGORIES
+from app.db.session import Base, get_db
+from app.main import app
+from app.models import Alert, AlertType, Caregiver, Category, Occurrence, OccurrenceStatus, Reminder
+from app.schemas.caregiver import CaregiverResponse
+
+
+async def _create_test_database_if_missing() -> None:
+    """Connect to the main database and create the test database on first run."""
+    admin_engine = create_async_engine(
+        settings.DATABASE_URL,
+        poolclass=NullPool,
+        isolation_level="AUTOCOMMIT",  # CREATE DATABASE can't run inside a transaction
+    )
+    async with admin_engine.connect() as conn:
+        exists = await conn.scalar(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": settings.POSTGRES_TEST_DB},
+        )
+        if not exists:
+            await conn.execute(text(f'CREATE DATABASE "{settings.POSTGRES_TEST_DB}"'))
+    await admin_engine.dispose()
+
+
+@pytest.fixture(scope="session")
+async def engine():
+    await _create_test_database_if_missing()
+
+    engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
+    async with engine.begin() as conn:
+        # Wipe the whole schema, so tables and enum types removed from the models don't linger
+        await conn.execute(text("DROP SCHEMA public CASCADE"))
+        await conn.execute(text("CREATE SCHEMA public"))
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(insert(Category), DEFAULT_CATEGORIES)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db(engine) -> AsyncGenerator[AsyncSession, None]:
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+    async with session_factory() as session:
+        yield session
+
+    # Empty all tables so each test starts clean (categories are fixed seed data, keep them)
+    tables = ", ".join(
+        t.name for t in Base.metadata.sorted_tables if t.name != Category.__tablename__
+    )
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def client(db) -> AsyncGenerator[AsyncClient, None]:
+    """HTTP client for the API that uses the test database instead of zpi_db."""
+    app.dependency_overrides[get_db] = lambda: db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def sign_in():
+    """Make the API treat requests as sent by a Firebase user, without a real ID token.
+
+    Call it with the claims to change, e.g. `sign_in(uid="other", name="Maria Lis")`.
+    The override is removed by the `client` fixture after the test.
+    """
+
+    def _sign_in(**claims) -> FirebaseUser:
+        user = FirebaseUser(
+            **{
+                "uid": "firebase-uid",
+                "email": "anna.nowak@example.com",
+                "name": "Anna Nowak",
+                "email_verified": True,
+                **claims,
+            }
+        )
+        app.dependency_overrides[get_firebase_user] = lambda: user
+        return user
+
+    return _sign_in
+
+
+@pytest.fixture
+def make_caregiver(db):
+    """Insert a caregiver directly in the database and return it as the API would.
+
+    Caregivers are created on the first login, so there is no plain create endpoint to use.
+    """
+    counter = 0
+
+    async def _make(**overrides) -> dict:
+        nonlocal counter
+        counter += 1
+        caregiver = Caregiver(
+            **{
+                "first_name": "Anna",
+                "last_name": "Nowak",
+                "email": f"caregiver{counter}@example.com",
+                "firebase_uid": f"test-uid-{counter}",
+                **overrides,
+            }
+        )
+        db.add(caregiver)
+        await db.commit()
+        return CaregiverResponse.model_validate(caregiver).model_dump(mode="json")
+
+    return _make
+
+
+@pytest.fixture
+def make_senior(client, make_caregiver):
+    """Create a senior through the API (with a new caregiver unless one is given)."""
+
+    async def _make(caregiver_id: str | None = None, **overrides) -> dict:
+        if caregiver_id is None:
+            caregiver_id = (await make_caregiver())["id"]
+        payload = {
+            "first_name": "Jan",
+            "last_name": "Kowalski",
+            "caregiver_id": caregiver_id,
+            **overrides,
+        }
+        response = await client.post("/api/v1/seniors/", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make
+
+
+@pytest.fixture
+async def category_ids(db) -> dict[str, str]:
+    """Seeded category ids by code, e.g. category_ids["MEDICATION"]."""
+    result = await db.execute(select(Category.code, Category.id))
+    return {code: str(category_id) for code, category_id in result.all()}
+
+
+@pytest.fixture
+def make_reminder(client, make_senior, category_ids):
+    """Create a reminder through the API (with a new senior unless one is given)."""
+
+    async def _make(senior_id: str | None = None, **overrides) -> dict:
+        if senior_id is None:
+            senior_id = (await make_senior())["id"]
+        payload = {
+            "senior_id": senior_id,
+            "category_id": category_ids["MEDICATION"],
+            "title": "Blood pressure pills",
+            "starts_at_local": "2026-10-20T08:00:00",
+            "rrule": "FREQ=DAILY",
+            **overrides,
+        }
+        response = await client.post("/api/v1/reminders/", json=payload)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make
+
+
+@pytest.fixture
+def make_reminder_with_history(db):
+    """Insert a reminder with one missed occurrence and its alert directly in the database.
+
+    Returns a function that counts how many of those rows still exist.
+    """
+
+    async def _make(senior_id: str):
+        category_id = await db.scalar(select(Category.id).where(Category.code == "MEDICATION"))
+        scheduled_at = datetime(2026, 10, 15, 6, 0, tzinfo=timezone.utc)
+
+        reminder = Reminder(
+            senior_id=UUID(senior_id),
+            category_id=category_id,
+            title="Blood pressure pills",
+            starts_at_local=datetime(2026, 10, 15, 8, 0),
+            rrule="FREQ=DAILY",
+        )
+        occurrence = Occurrence(
+            reminder=reminder,
+            original_scheduled_at=scheduled_at,
+            scheduled_at=scheduled_at,
+            status=OccurrenceStatus.MISSED,
+        )
+        alert = Alert(senior_id=UUID(senior_id), occurrence=occurrence, type=AlertType.MISSED_TASK)
+        db.add_all([reminder, occurrence, alert])
+        await db.commit()
+
+        async def count_remaining() -> dict[str, int]:
+            return {
+                "reminders": await db.scalar(
+                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder.id)
+                ),
+                "occurrences": await db.scalar(
+                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence.id)
+                ),
+                "alerts": await db.scalar(
+                    select(func.count()).select_from(Alert).where(Alert.id == alert.id)
+                ),
+            }
+
+        return count_remaining
+
+    return _make

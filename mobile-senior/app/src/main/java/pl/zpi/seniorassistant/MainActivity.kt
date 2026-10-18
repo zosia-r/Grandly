@@ -99,16 +99,25 @@ fun MainLayout() {
     }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
+        containerColor = Color(0xFFF7F2FA),
         topBar = { SeniorTopBar() },
         bottomBar = {
             SeniorBottomBar(
                 currentRoute = currentNavRoute,
                 onNavigate = { route ->
-                    navController.navigate(route.route) {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                    if (route == NavRoute.Start) {
+                        navController.navigate(route.route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        navController.navigate(route.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
             )

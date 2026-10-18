@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged } from '@firebase/auth';
-import type { User } from '@firebase/auth';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { auth } from './firebase';
+import { AuthProvider } from './auth/AuthProvider';
+import { ProtectedRoute } from './auth/ProtectedRoute';
+import { GuestRoute } from './auth/GuestRoute';
 import { LoginPage } from './components/LoginPage';
 import { Layout } from './components/Layout';
 import { Dashboard } from './features/dashboard/Dashboard';
@@ -14,43 +13,31 @@ import { CalendarProvider } from './features/calendar/CalendarProvider';
 import { ROUTES } from './routes';
 
 function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-    });
-
-    return unsubscribe;
-  }, []);
-
-  if (authLoading) {
-    return <div>Ładowanie...</div>;
-  }
-
-  if (!user) {
-    return <LoginPage />;
-  }
-
   return (
+    <AuthProvider>
     <AlertsProvider>
     <CalendarProvider>
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path={ROUTES.dashboard} element={<Dashboard />} />
-          <Route path={ROUTES.alerts} element={<Alerts />} />
-          <Route path={ROUTES.calendar} element={<Calendar />} />
-          <Route path={ROUTES.reports} element={<Reports />} />
-        </Route>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<GuestRoute />}>
+            <Route path={ROUTES.login} element={<LoginPage />} />
+          </Route>
 
-        <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
-      </Routes>
-    </BrowserRouter>
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path={ROUTES.dashboard} element={<Dashboard />} />
+              <Route path={ROUTES.alerts} element={<Alerts />} />
+              <Route path={ROUTES.calendar} element={<Calendar />} />
+              <Route path={ROUTES.reports} element={<Reports />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
+        </Routes>
+      </BrowserRouter>
     </CalendarProvider>
     </AlertsProvider>
+    </AuthProvider>
   );
 }
 

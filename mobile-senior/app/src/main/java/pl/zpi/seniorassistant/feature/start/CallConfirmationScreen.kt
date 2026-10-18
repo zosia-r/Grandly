@@ -1,0 +1,153 @@
+package pl.zpi.seniorassistant.feature.start
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Size
+import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.utils.makeDirectCall
+
+@Composable
+fun CallConfirmationScreen(
+    contactName: String,
+    contactNumber: String,
+    onCancelClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CallConfirmationViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val photoUri by viewModel.photoUri.collectAsState()
+    var numberToCall by remember { mutableStateOf<String?>(null) }
+
+    val callPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            numberToCall?.let { makeDirectCall(context, it) }
+        }
+        numberToCall = null
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (!photoUri.isNullOrEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(photoUri)
+                        .size(Size(1024, 1024))
+                        .build(),
+                    contentDescription = contactName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .clip(RoundedCornerShape(32.dp))
+                        .border(4.dp, Color(0xFF1C1B1F), RoundedCornerShape(32.dp))
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        val displayIdentifier = if (contactName.isNotBlank() && contactName != "null") {
+            contactName
+        } else {
+            contactNumber
+        }
+
+        Text(
+            text = stringResource(id = R.string.call_confirm_message),
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            color = Color.DarkGray
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = displayIdentifier,
+            fontSize = 40.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF1C1B1F),
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        ElevatedButton(
+            onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                    makeDirectCall(context, contactNumber)
+                } else {
+                    numberToCall = contactNumber
+                    callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp),
+            shape = RoundedCornerShape(32.dp),
+            colors = ButtonDefaults.elevatedButtonColors(
+                containerColor = Color(0xFF4CAF50),
+                contentColor = Color.White
+            )
+        ) {
+            Text(
+                text = stringResource(id = R.string.btn_call),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedButton(
+            onClick = onCancelClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp),
+            shape = RoundedCornerShape(32.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = Color(0xFFE53935)
+            )
+        ) {
+            Text(
+                text = stringResource(id = R.string.btn_cancel),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}

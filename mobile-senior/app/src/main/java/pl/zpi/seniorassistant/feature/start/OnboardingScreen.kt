@@ -30,8 +30,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleEventObserver
 import kotlin.contracts.contract
 import pl.zpi.seniorassistant.R
+
+private fun isDefaultSmsAppSafe(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        roleManager?.isRoleHeld(RoleManager.ROLE_SMS) ?: false
+    } else {
+        Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    }
+}
 
 @Composable
 fun OnboardingScreen(
@@ -39,13 +49,28 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
     var isDefaultSms by remember {
-        mutableStateOf(Telephony.Sms.getDefaultSmsPackage(context) == context.packageName)
+        mutableStateOf(isDefaultSmsAppSafe(context))
     }
     var arePermissionsGranted by remember {
         mutableStateOf(checkAdditionalPermissions(context))
     }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                isDefaultSms = isDefaultSmsAppSafe(context)
+                arePermissionsGranted = checkAdditionalPermissions(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -56,7 +81,7 @@ fun OnboardingScreen(
     val defaultSmsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        isDefaultSms = Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        isDefaultSms = isDefaultSmsAppSafe(context)
 
         val neededPermissions = mutableListOf(Manifest.permission.READ_CONTACTS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -67,7 +92,7 @@ fun OnboardingScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF5F5F5)
+        color = Color(0xFFF7F2FA)
     ) {
         Column(
             modifier = Modifier
@@ -80,7 +105,7 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_title),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF003366),
+                color = Color(0xFF1C1B1F),
                 textAlign = TextAlign.Center
             )
 
@@ -108,7 +133,7 @@ fun OnboardingScreen(
                         text = stringResource(R.string.onboarding_caregiver_hint),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF003366),
+                        color = Color(0xFF1C1B1F),
                         lineHeight = 24.sp
                     )
                 }
@@ -129,7 +154,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = Color(0xFF1976D2),
+                            tint = Color(0xFF7B1FA2),
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -137,14 +162,14 @@ fun OnboardingScreen(
                             text = stringResource(R.string.onboarding_steps_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF003366)
+                            color = Color(0xFF1C1B1F)
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.onboarding_steps_subtitle),
                         fontSize = 18.sp,
-                        color = Color(0xFF003366),
+                        color = Color(0xFF1C1B1F),
                         lineHeight = 24.sp
                     )
 
@@ -197,7 +222,7 @@ fun OnboardingScreen(
                         .height(80.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = Color(0xFF1976D2),
+                        containerColor = Color(0xFF7B1FA2),
                         contentColor = Color.White
                     )
                 ) {
@@ -250,7 +275,7 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = if (isReady) Color(0xFF4CAF50) else Color.White,
-                    contentColor = if (isReady) Color.White else Color(0xFF003366)
+                    contentColor = if (isReady) Color.White else Color(0xFF1C1B1F)
                 )
             ) {
                 Text(
@@ -278,7 +303,7 @@ private fun InstructionStep(
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF003366),
+            color = Color(0xFF7B1FA2),
             modifier = Modifier.size(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -295,7 +320,7 @@ private fun InstructionStep(
             text = text,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF003366),
+            color = Color(0xFF1C1B1F),
             lineHeight = 24.sp,
             modifier = Modifier.weight(1f)
         )

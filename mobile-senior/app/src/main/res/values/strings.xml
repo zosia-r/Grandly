@@ -17,7 +17,9 @@
     <string name="title_who_to_call">DO KOGO\nZADZWOŃIĆ?</string>
     <string name="btn_back">WSTECZ</string>
     <string name="btn_enter_number">WPISZ NUMER</string>
-    <string name="empty_contacts">Brak ulubionych kontaktów w telefonie. Dodaj je w książce adresowej.</string>
+    <string name="empty_contacts">Brak kontaktów w telefonie.</string>
+    <string name="section_favorites">ULUBIONE KONTAKTY</string>
+    <string name="section_other_contacts">POZOSTAŁE KONTAKTY</string>
 
     <!-- SMS screen -->
     <string name="title_send_sms">WYŚLIJ SMS</string>
@@ -50,4 +52,48 @@
     <string name="sms_select_contact_prompt">Wybierz osobę z listy powyżej,\naby zobaczyć rozmowę.</string>
     <string name="sms_no_messages_prompt">Brak wiadomości z: %1$s.\nNapisz pierwszą wiadomość poniżej!</string>
 
+    <string name="speech_prompt">Mów teraz...</string>
+    <string name="speech_not_supported">Twoje urządzenie nie obsługuje dyktowania</string>
+
+    <!-- Call Dialog -->
+    <string name="call_confirm_title">POTWIERDZENIE</string>
+    <string name="call_confirm_message">Czy na pewno chcesz zadzwonić do:</string>
+    <string name="btn_cancel">ANULUJ</string>
+    <string name="favorite_contact">Ulubiony kontakt</string>
+
+    <!-- Reminders feature -->
+    <string name="reminders_title_today">Plan na dziś</string>
+    <string name="reminders_empty_list">Brak przypomnień.\nKliknij przycisk niżej, aby dodać!</string>
+    <string name="btn_add_new_reminder">DODAJ NOWE</string>
+    <string name="title_new_reminder">Nowe przypomnienie</string>
+    <string name="section_select_type">1. Wybierz rodzaj</string>
+    <string name="section_name">2. Nazwa</string>
+    <string name="section_select_time">3. O której godzinie?</string>
+    <string name="section_recurrence">4. Czy to się powtarza?</string>
+    <string name="btn_save">ZAPISZ</string>
+
+    <!-- Reminder Categories -->
+    <string name="category_medication">Leki</string>
+    <string name="category_measurement">Pomiar</string>
+    <string name="category_doctor">Lekarz</string>
+    <string name="category_birthday">Urodziny</string>
+    <string name="category_other">Inne</string>
+
+    <!-- Recurrence Types -->
+    <string name="recurrence_once">Tylko raz</string>
+    <string name="recurrence_daily">Codziennie</string>
+    <string name="recurrence_weekly">Co tydzień</string>
+
+    <!-- Manage task -->
+    <string name="title_manage_task">ZARZĄDZAJ ZADANIEM</string>
+    <string name="btn_delete_task">USUŃ TO ZADANIE</string>
+    <string name="btn_mark_as_done">OZNACZ JAKO WYKONANE</string>
+
+    <!-- Calendar -->
+    <string name="calendar_prev_week">Poprzedni tydzień</string>
+    <string name="calendar_next_week">Następny tydzień</string>
+    <string name="calendar_back_to_today">Wróć do dzisiaj</string>
+    <string name="title_new_event">Nowe wydarzenie</string>
+    <string name="section_select_date">Wybierz datę</string>
+    <string name="btn_add_new_event">DODAJ NOWE</string>
 </resources>

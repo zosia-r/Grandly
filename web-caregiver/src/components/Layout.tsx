@@ -1,11 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Bell, Calendar, FileText, Menu, X, LogOut } from 'lucide-react';
+import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import logoImage from '../assets/logo_white.svg';
+import logoImage from '../assets/logo_dark.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
+import { useAuth } from '../auth/AuthContext';
+import type { Caregiver } from '../api/caregivers';
+
+// Names may be empty when the Google account has no display name, so the email is the fallback
+const getDisplayName = (caregiver: Caregiver | null): string => {
+  if (!caregiver) return 'Opiekun';
+  const fullName = [caregiver.first_name, caregiver.last_name].filter(Boolean).join(' ');
+  return fullName || caregiver.email;
+};
+
+const getInitials = (caregiver: Caregiver | null): string => {
+  if (!caregiver) return 'OP';
+  const initials = [caregiver.first_name, caregiver.last_name]
+    .filter(Boolean)
+    .map((name) => name[0])
+    .join('');
+  return (initials || caregiver.email[0]).toUpperCase();
+};
 
 export const Layout = () => {
+  const { caregiver } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -127,10 +146,13 @@ export const Layout = () => {
           <div className="flex items-center gap-3 lg:gap-4">
             <div className="flex items-center gap-2 lg:gap-3 pl-3 lg:pl-4 border-l border-gray-200">
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
-                OP
+                {getInitials(caregiver)}
               </div>
-              <div className="hidden sm:block text-sm">
-                <p className="font-semibold text-gray-800">Opiekun</p>
+              <div className="hidden sm:block text-sm min-w-0 max-w-48">
+                <p className="font-semibold text-gray-800 truncate" title={getDisplayName(caregiver)}>
+                  {getDisplayName(caregiver)}
+                </p>
+                <p className="text-xs text-gray-400">Opiekun</p>
               </div>
             </div>
             {logoutError && (
@@ -144,9 +166,14 @@ export const Layout = () => {
               disabled={isLoggingOut}
               title="Wyloguj się"
               aria-label="Wyloguj się"
-              className="p-2 cursor-pointer text-gray-500 hover:text-[#8873AD] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+              className="group flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 py-2 md:px-3.5 text-sm font-medium text-gray-600 shadow-sm cursor-pointer transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 hover:shadow-[0_6px_16px_rgba(225,29,72,0.12)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-200/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <LogOut size={20} />
+              {isLoggingOut ? (
+                <LoaderCircle size={18} className="animate-spin" />
+              ) : (
+                <LogOut size={18} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+              )}
+              <span className="hidden md:inline">Wyloguj</span>
             </button>
           </div>
         </header>

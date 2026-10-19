@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from math import ceil
 
+from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
 
@@ -55,6 +56,24 @@ async def get_own_senior(
     return senior
 
 
+async def get_accessible_senior(
+    db: AsyncSession,
+    senior_id: UUID,
+    principal: Caregiver | Senior,
+) -> Senior:
+    """Return the senior if the caller may see it: its caregiver or the senior's own phone.
+
+    Anyone else gets the same 404 as for a missing senior.
+    """
+    if isinstance(principal, Senior):
+        if principal.id != senior_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Senior not found",
+            )
+        return principal
+
+    return await get_own_senior(db, senior_id, principal.id)
 
 
 async def list_seniors(

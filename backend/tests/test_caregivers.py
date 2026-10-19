@@ -558,7 +558,7 @@ async def test_delete_caregiver_whose_firebase_account_is_already_gone(
 
 
 async def test_delete_caregiver_also_deletes_their_seniors(
-    client, make_caregiver, make_senior, sign_in
+    client, db, make_caregiver, make_senior, sign_in
 ):
     user = sign_in()
     caregiver = await make_caregiver(firebase_uid=user.uid)
@@ -568,8 +568,9 @@ async def test_delete_caregiver_also_deletes_their_seniors(
     response = await client.delete(f"{URL}{caregiver['id']}")
 
     assert response.status_code == 204
-    assert (await client.get(f"/api/v1/seniors/{senior['id']}")).status_code == 404
-    assert (await client.get(f"/api/v1/seniors/{other_senior['id']}")).status_code == 200
+    db.expire_all()
+    assert await db.get(Senior, UUID(senior["id"])) is None
+    assert await db.get(Senior, UUID(other_senior["id"])) is not None
 
 
 async def test_delete_caregiver_also_deletes_seniors_reminder_history(

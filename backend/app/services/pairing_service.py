@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import senior_firebase_uid
 from app.models.senior_pairing_code import SeniorPairingCode
 from app.services.senior_service import get_own_senior
 
@@ -69,11 +70,6 @@ async def create_pairing_code(
         raise
 
     return code, expires_at
-
-
-def senior_firebase_uid(senior_id: UUID) -> str:
-    """Firebase user of the senior's phone; the same for every pairing of that senior."""
-    return f"senior:{senior_id}"
 
 
 async def claim_pairing_code(db: AsyncSession, code: str) -> tuple[str, UUID]:

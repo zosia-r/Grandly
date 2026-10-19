@@ -318,6 +318,111 @@ async def test_caregiver_account_still_needs_valid_google_token(
 
 
 # ============================================================
+# SENIOR'S PHONE (get_current_senior, get_principal)
+# ============================================================
+
+def senior_claims(senior_id: str) -> dict:
+    """Claims of an ID token the phone gets after signInWithCustomToken."""
+    return {
+        "uid": f"senior:{senior_id}",
+        "auth_time": int(time.time()),
+        "firebase": {"sign_in_provider": "custom"},
+    }
+
+
+async def create_senior_as_caregiver(client) -> dict:
+    await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+    response = await client.post(CAREGIVER_ONLY_URL, headers=AUTH_HEADER, json=SENIOR_PAYLOAD)
+    return response.json()
+
+
+async def test_senior_token_is_accepted_where_seniors_may_read(client, verify_id_token):
+    senior = await create_senior_as_caregiver(client)
+    verify_id_token.result = senior_claims(senior["id"])
+
+    response = await client.get(f"{CAREGIVER_ONLY_URL}{senior['id']}", headers=AUTH_HEADER)
+
+    assert response.status_code == 200
+    assert response.json()["id"] == senior["id"]
+    # Verified like a caregiver's token, revocation included (re-pairing signs the old phone out)
+    _, kwargs = verify_id_token.calls[-1]
+    assert kwargs["check_revoked"] is True
+
+
+async def test_senior_token_is_refused_by_caregiver_endpoints(client, verify_id_token):
+    senior = await create_senior_as_caregiver(client)
+    verify_id_token.result = senior_claims(senior["id"])
+
+    create_response = await client.post(CAREGIVER_ONLY_URL, headers=AUTH_HEADER, json=SENIOR_PAYLOAD)
+    register_response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert create_response.status_code == 403
+    # A senior cannot become a caregiver either
+    assert register_response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("claims", "expected_status", "expected_detail"),
+    [
+        (
+            {"firebase": {"sign_in_provider": "password"}, "email_verified": True},
+            403,
+            "Sign-in method not allowed",
+        ),
+        # Not a senior's token, so the caregiver checks apply (and fail on the email first)
+        ({"firebase": {"sign_in_provider": "anonymous"}}, 403, "Email address is not verified"),
+        ({"firebase": {}}, 403, "Email address is not verified"),
+        ({"auth_time": None}, 401, "Invalid token"),
+    ],
+    ids=["password", "anonymous", "no-provider", "no-auth-time"],
+)
+async def test_other_tokens_are_refused_where_seniors_may_read(
+    client, verify_id_token, claims, expected_status, expected_detail
+):
+    # The senior's own uid, but not a token from POST /pairing/claim
+    senior = await create_senior_as_caregiver(client)
+    verify_id_token.result = {**senior_claims(senior["id"]), **claims}
+
+    response = await client.get(f"{CAREGIVER_ONLY_URL}{senior['id']}", headers=AUTH_HEADER)
+
+    assert response.status_code == expected_status
+    assert response.json()["detail"] == expected_detail
+
+
+@pytest.mark.parametrize("provider", ["google.com", "password", "anonymous", None])
+async def test_get_current_senior_accepts_only_custom_tokens(client, db, verify_id_token, provider):
+    # Not used on its own by an endpoint yet, so checked directly
+    senior = await create_senior_as_caregiver(client)
+    claims = {**senior_claims(senior["id"]), "firebase": {"sign_in_provider": provider}}
+    token = security.VerifiedToken(claims=claims, auth_time=datetime.now(timezone.utc))
+
+    with pytest.raises(HTTPException) as exc_info:
+        await security.get_current_senior(token, db)
+
+    assert exc_info.value.status_code == 403
+    assert exc_info.value.detail == "Sign-in method not allowed"
+
+
+async def test_get_current_senior_returns_the_senior(client, db, verify_id_token):
+    senior = await create_senior_as_caregiver(client)
+    token = security.VerifiedToken(
+        claims=senior_claims(senior["id"]), auth_time=datetime.now(timezone.utc)
+    )
+
+    assert str((await security.get_current_senior(token, db)).id) == senior["id"]
+
+
+async def test_revoked_senior_token_returns_401(client, verify_id_token):
+    # What the old phone gets after the senior is paired with a new one
+    senior = await create_senior_as_caregiver(client)
+    verify_id_token.result = auth.RevokedIdTokenError("Token revoked")
+
+    response = await client.get(f"{CAREGIVER_ONLY_URL}{senior['id']}", headers=AUTH_HEADER)
+
+    assert response.status_code == 401
+
+
+# ============================================================
 # FIREBASE CREDENTIALS PATH
 # ============================================================
 

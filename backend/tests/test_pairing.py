@@ -7,7 +7,7 @@ import pytest
 from firebase_admin import auth, exceptions
 from sqlalchemy import select, update
 
-from app.core.security import get_firebase_user
+from app.core.security import get_verified_token
 from app.main import app
 from app.models import SeniorPairingCode
 from app.services import pairing_service
@@ -252,7 +252,7 @@ async def test_claim_pairing_code(client, db, firebase_auth, senior):
 
 async def test_claim_needs_no_bearer_token(client, senior):
     code = await new_code(client, senior)
-    app.dependency_overrides.pop(get_firebase_user)
+    app.dependency_overrides.pop(get_verified_token)
 
     response = await client.post(CLAIM_URL, json={"code": code})
 

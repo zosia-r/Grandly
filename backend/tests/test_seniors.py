@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Senior, SeniorPairingCode, WakeUp
+from app.schemas.senior import SeniorResponse
 
 URL = "/api/v1/seniors/"
 
@@ -19,6 +20,15 @@ async def caregiver(sign_in, make_caregiver) -> dict:
 
 async def count_seniors(db) -> int:
     return await db.scalar(select(func.count()).select_from(Senior))
+
+
+async def load_senior(db, senior_id: str) -> dict | None:
+    """Read a senior straight from the database, as the API would return it."""
+    db.expire_all()
+    senior = await db.get(Senior, UUID(senior_id))
+    if senior is None:
+        return None
+    return SeniorResponse.model_validate(senior).model_dump(mode="json")
 
 
 # ============================================================
@@ -188,8 +198,8 @@ async def test_create_senior_invalid_payload_returns_422(client, db, caregiver, 
 # GET
 # ============================================================
 
-async def test_get_senior(client, make_senior):
-    senior = await make_senior()
+async def test_caregiver_gets_own_senior(client, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
 
     response = await client.get(f"{URL}{senior['id']}")
 
@@ -197,13 +207,111 @@ async def test_get_senior(client, make_senior):
     assert response.json() == senior
 
 
-async def test_get_senior_not_found_returns_404(client):
+async def test_senior_gets_themselves(client, make_senior, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == senior
+
+
+async def test_get_senior_without_token_returns_401(client, make_senior):
+    senior = await make_senior()
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+
+
+async def test_caregiver_gets_404_for_someone_elses_senior(client, caregiver, make_senior):
+    other_senior = await make_senior()
+
+    response = await client.get(f"{URL}{other_senior['id']}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+
+
+async def test_senior_gets_404_for_another_senior(client, caregiver, make_senior, sign_in_senior):
+    # Even a senior of the same caregiver
+    senior = await make_senior(caregiver["id"])
+    other_senior = await make_senior(caregiver["id"])
+    sign_in_senior(senior["id"])
+
+    response = await client.get(f"{URL}{other_senior['id']}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+
+
+async def test_get_senior_without_caregiver_account_returns_403(client, sign_in, make_senior):
+    senior = await make_senior()
+    sign_in(uid="not-registered")
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Caregiver not registered"
+
+
+async def test_get_senior_still_checks_caregiver_email(client, sign_in, make_caregiver, make_senior):
+    # The caregiver's own senior, but the same token is refused by the caregiver endpoints
+    caregiver = await make_caregiver(firebase_uid="firebase-uid")
+    senior = await make_senior(caregiver["id"])
+    sign_in(email_verified=False)
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Email address is not verified"
+
+
+async def test_deleted_senior_phone_gets_401(client, db, make_senior, sign_in_senior):
+    senior = await make_senior()
+    await db.delete(await db.get(Senior, UUID(senior["id"])))
+    await db.commit()
+    sign_in_senior(senior["id"])
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid token"
+
+
+@pytest.mark.parametrize(
+    "uid_of",
+    [
+        lambda senior_id: senior_id,
+        lambda senior_id: f"senior:{senior_id.upper()}",
+        lambda senior_id: f"senior:{senior_id.replace('-', '')}",
+        lambda senior_id: f"Senior:{senior_id}",
+        lambda senior_id: f"senior:{senior_id}x",
+        lambda senior_id: "senior:",
+        lambda senior_id: "firebase-uid",
+    ],
+    ids=["no-prefix", "upper-case", "no-dashes", "prefix-case", "trailing", "empty-id", "caregiver-uid"],
+)
+async def test_senior_token_with_unexpected_uid_returns_401(
+    client, caregiver, make_senior, sign_in_senior, uid_of
+):
+    # Custom tokens with any other uid were not issued by POST /pairing/claim
+    senior = await make_senior(caregiver["id"])
+    sign_in_senior(senior["id"], uid=uid_of(senior["id"]))
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+
+
+async def test_get_senior_not_found_returns_404(client, caregiver):
     response = await client.get(f"{URL}{uuid4()}")
 
     assert response.status_code == 404
 
 
-async def test_get_senior_invalid_id_returns_422(client):
+async def test_get_senior_invalid_id_returns_422(client, caregiver):
     response = await client.get(f"{URL}not-a-uuid")
 
     assert response.status_code == 422
@@ -336,7 +444,7 @@ async def test_list_seniors_invalid_caregiver_id_returns_422(client):
 # UPDATE
 # ============================================================
 
-async def test_update_senior_changes_only_sent_fields(client, make_senior):
+async def test_update_senior_changes_only_sent_fields(client, db, make_senior):
     senior = await make_senior(first_name="Jan", last_name="Kowalski")
 
     response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
@@ -348,8 +456,7 @@ async def test_update_senior_changes_only_sent_fields(client, make_senior):
     assert body["caregiver_id"] == senior["caregiver_id"]
 
     # Change is persisted
-    stored = (await client.get(f"{URL}{senior['id']}")).json()
-    assert stored["first_name"] == "Piotr"
+    assert (await load_senior(db, senior["id"]))["first_name"] == "Piotr"
 
 
 async def test_update_senior_strips_names(client, make_senior):
@@ -380,35 +487,14 @@ async def test_update_senior_wake_up_alert_time(client, make_senior):
     assert response.json()["wake_up_alert_time"] == "09:30:00"
 
 
-async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, make_senior):
+async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, db, make_senior):
     senior = await make_senior(wake_up_alert_time="09:30")
 
     response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": None})
 
     assert response.status_code == 200
     assert response.json()["wake_up_alert_time"] is None
-    stored = (await client.get(f"{URL}{senior['id']}")).json()
-    assert stored["wake_up_alert_time"] is None
-
-
-async def test_update_senior_wake_up_alert_time(client, make_senior):
-    senior = await make_senior()
-
-    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": "09:30"})
-
-    assert response.status_code == 200
-    assert response.json()["wake_up_alert_time"] == "09:30:00"
-
-
-async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, make_senior):
-    senior = await make_senior(wake_up_alert_time="09:30")
-
-    response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": None})
-
-    assert response.status_code == 200
-    assert response.json()["wake_up_alert_time"] is None
-    stored = (await client.get(f"{URL}{senior['id']}")).json()
-    assert stored["wake_up_alert_time"] is None
+    assert (await load_senior(db, senior["id"]))["wake_up_alert_time"] is None
 
 
 @pytest.mark.parametrize(
@@ -436,14 +522,13 @@ async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, 
         "invalid-wake-up-alert-time",
     ],
 )
-async def test_update_senior_invalid_payload_returns_422(client, make_senior, payload):
+async def test_update_senior_invalid_payload_returns_422(client, db, make_senior, payload):
     senior = await make_senior()
 
     response = await client.patch(f"{URL}{senior['id']}", json=payload)
 
     assert response.status_code == 422
-    stored = (await client.get(f"{URL}{senior['id']}")).json()
-    assert stored == senior
+    assert await load_senior(db, senior["id"]) == senior
 
 
 async def test_update_senior_not_found_returns_404(client):
@@ -456,14 +541,14 @@ async def test_update_senior_not_found_returns_404(client):
 # DELETE
 # ============================================================
 
-async def test_delete_senior(client, make_senior):
+async def test_delete_senior(client, db, make_senior):
     senior = await make_senior()
 
     response = await client.delete(f"{URL}{senior['id']}")
 
     assert response.status_code == 204
     assert response.content == b""
-    assert (await client.get(f"{URL}{senior['id']}")).status_code == 404
+    assert await load_senior(db, senior["id"]) is None
 
 
 async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior, sign_in):

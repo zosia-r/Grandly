@@ -4,9 +4,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import get_current_caregiver
+from app.core.security import get_current_caregiver, get_principal
 from app.db.session import get_db
 from app.models.caregiver import Caregiver
+from app.models.senior import Senior
 from app.schemas.occurrence import OccurrenceResponse
 from app.schemas.pairing import PairingCodeResponse
 from app.schemas.reminder import ReminderPage
@@ -22,7 +23,7 @@ from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
     delete_senior,
-    get_senior_or_404,
+    get_accessible_senior,
     list_seniors,
     update_senior,
 )
@@ -117,9 +118,11 @@ async def list_senior_occurrences_endpoint(
 @router.get("/{senior_id}", response_model=SeniorResponse)
 async def get_senior_endpoint(
     senior_id: UUID,
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await get_senior_or_404(db, senior_id)
+    """For the senior's caregiver and for the senior's own phone; anyone else gets 404."""
+    return await get_accessible_senior(db, senior_id, principal)
 
 
 @router.patch(

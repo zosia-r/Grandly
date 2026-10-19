@@ -11,7 +11,7 @@ from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all models on Base.metadata)
 from app.core.config import settings
-from app.core.security import FirebaseUser, get_firebase_user
+from app.core.security import FirebaseUser, VerifiedToken, get_verified_token, senior_firebase_uid
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
@@ -74,12 +74,21 @@ async def client(db) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides.clear()
 
 
+def _accept_token(claims: dict, auth_time: datetime) -> None:
+    """Make the API accept a token with these claims, without a real ID token.
+
+    Only the Firebase verification is skipped: who the token belongs to (caregiver or senior)
+    is still decided by the real code. The `client` fixture removes the override after the test.
+    """
+    token = VerifiedToken(claims=claims, auth_time=auth_time)
+    app.dependency_overrides[get_verified_token] = lambda: token
+
+
 @pytest.fixture
 def sign_in():
-    """Make the API treat requests as sent by a Firebase user, without a real ID token.
+    """Make the API treat requests as sent by a caregiver signed in with Google.
 
     Call it with the claims to change, e.g. `sign_in(uid="other", name="Maria Lis")`.
-    The override is removed by the `client` fixture after the test.
     """
 
     def _sign_in(**claims) -> FirebaseUser:
@@ -93,10 +102,35 @@ def sign_in():
                 **claims,
             }
         )
-        app.dependency_overrides[get_firebase_user] = lambda: user
+        _accept_token(
+            {
+                "uid": user.uid,
+                "email": user.email,
+                "name": user.name,
+                "email_verified": user.email_verified,
+                "firebase": {"sign_in_provider": "google.com"},
+            },
+            user.auth_time,
+        )
         return user
 
     return _sign_in
+
+
+@pytest.fixture
+def sign_in_senior():
+    """Make the API treat requests as sent by the paired phone of this senior (by id)."""
+
+    def _sign_in_senior(senior_id: str, uid: str | None = None) -> None:
+        _accept_token(
+            {
+                "uid": uid if uid is not None else senior_firebase_uid(UUID(senior_id)),
+                "firebase": {"sign_in_provider": "custom"},
+            },
+            datetime.now(timezone.utc),
+        )
+
+    return _sign_in_senior
 
 
 class FakeFirebaseAuth:
@@ -183,15 +217,15 @@ def make_senior(client, db, sign_in, make_caregiver):
         )
         payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
 
-        previous_sign_in = app.dependency_overrides.get(get_firebase_user)
+        previous_sign_in = app.dependency_overrides.get(get_verified_token)
         sign_in(uid=firebase_uid)
         try:
             response = await client.post("/api/v1/seniors/", json=payload)
         finally:
             if previous_sign_in is None:
-                app.dependency_overrides.pop(get_firebase_user, None)
+                app.dependency_overrides.pop(get_verified_token, None)
             else:
-                app.dependency_overrides[get_firebase_user] = previous_sign_in
+                app.dependency_overrides[get_verified_token] = previous_sign_in
 
         assert response.status_code == 201, response.text
         return response.json()

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.alert import Alert
     from app.models.caregiver import Caregiver
     from app.models.reminder import Reminder
+    from app.models.senior_pairing_code import SeniorPairingCode
     from app.models.wake_up import WakeUp
 
 
@@ -38,3 +39,6 @@ class Senior(Base):
     reminders: Mapped[list[Reminder]] = relationship("Reminder", back_populates="senior", cascade="all, delete-orphan")
     alerts: Mapped[list[Alert]] = relationship("Alert", back_populates="senior", cascade="all, delete-orphan")
     wake_ups: Mapped[list[WakeUp]] = relationship("WakeUp", back_populates="senior", cascade="all, delete-orphan")
+    pairing_code: Mapped[SeniorPairingCode | None] = relationship(
+        "SeniorPairingCode", back_populates="senior", cascade="all, delete-orphan", uselist=False
+    )

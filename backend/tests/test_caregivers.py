@@ -1,9 +1,13 @@
+import logging
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
+from firebase_admin import auth, exceptions
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app.models import Caregiver
+from app.models import Caregiver, Senior
 from app.schemas.caregiver import CaregiverResponse
 from app.services import caregiver_service
 from app.services.caregiver_service import split_full_name
@@ -284,8 +288,9 @@ async def test_list_caregivers_invalid_pagination_returns_422(client, params):
 # UPDATE
 # ============================================================
 
-async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregiver):
-    caregiver = await make_caregiver(first_name="Anna", last_name="Nowak")
+async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregiver, sign_in):
+    user = sign_in()
+    caregiver = await make_caregiver(first_name="Anna", last_name="Nowak", firebase_uid=user.uid)
 
     response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
 
@@ -300,34 +305,47 @@ async def test_update_caregiver_changes_only_sent_fields(client, db, make_caregi
     assert stored["first_name"] == "Maria"
 
 
-async def test_update_caregiver_email_is_lowercased(client, make_caregiver):
+async def test_update_caregiver_fills_in_missing_last_name(client, sign_in):
+    # A single-word Google name leaves the last name empty on the first login
+    sign_in(name="Anna")
+    caregiver_id = (await client.post(URL)).json()["id"]
+
+    response = await client.patch(f"{URL}{caregiver_id}", json={"last_name": "Nowak"})
+
+    assert response.status_code == 200
+    assert response.json()["last_name"] == "Nowak"
+
+
+async def test_update_caregiver_does_not_need_recent_sign_in(client, make_caregiver, sign_in):
+    # Only the irreversible delete asks for a fresh sign-in
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(days=30))
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
+
+    assert response.status_code == 200
+
+
+async def test_update_caregiver_without_token_returns_401(client, db, make_caregiver):
     caregiver = await make_caregiver()
 
-    response = await client.patch(
-        f"{URL}{caregiver['id']}", json={"email": "New.Email@Example.COM"}
-    )
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"first_name": "Maria"})
 
-    assert response.status_code == 200
-    assert response.json()["email"] == "new.email@example.com"
-
-
-async def test_update_caregiver_to_own_email_is_allowed(client, make_caregiver):
-    caregiver = await make_caregiver(email="anna@example.com")
-
-    response = await client.patch(f"{URL}{caregiver['id']}", json={"email": "anna@example.com"})
-
-    assert response.status_code == 200
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
 
 
-async def test_update_caregiver_to_taken_email_returns_409(client, db, make_caregiver):
-    await make_caregiver(email="taken@example.com")
-    caregiver = await make_caregiver(email="anna@example.com")
+async def test_update_other_caregiver_returns_404(client, db, make_caregiver, sign_in):
+    # The same answer as for a missing id, so it is not revealed that the id exists
+    other = await make_caregiver(firebase_uid="other-uid")
+    sign_in(uid="my-uid")
 
-    response = await client.patch(f"{URL}{caregiver['id']}", json={"email": "TAKEN@example.com"})
+    response = await client.patch(f"{URL}{other['id']}", json={"first_name": "Maria"})
 
-    assert response.status_code == 409
-    stored = await load_caregiver(db, caregiver["id"])
-    assert stored["email"] == "anna@example.com"
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Caregiver not found"}
+    assert await load_caregiver(db, other["id"]) == other
 
 
 @pytest.mark.parametrize(
@@ -336,25 +354,29 @@ async def test_update_caregiver_to_taken_email_returns_409(client, db, make_care
         {},
         {"first_name": None},
         {"last_name": None},
-        {"email": None},
         {"first_name": ""},
         {"first_name": "   "},
         {"last_name": "N" * 101},
-        {"email": "not-an-email"},
+        # The email comes from the verified token and cannot be edited
+        {"email": "new@example.com"},
+        {"first_name": "Maria", "email": "new@example.com"},
     ],
     ids=[
         "empty-body",
         "null-first-name",
         "null-last-name",
-        "null-email",
         "empty-first-name",
         "whitespace-first-name",
         "last-name-too-long",
-        "invalid-email",
+        "email",
+        "name-with-email",
     ],
 )
-async def test_update_caregiver_invalid_payload_returns_422(client, db, make_caregiver, payload):
-    caregiver = await make_caregiver()
+async def test_update_caregiver_invalid_payload_returns_422(
+    client, db, make_caregiver, sign_in, payload
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
 
     response = await client.patch(f"{URL}{caregiver['id']}", json=payload)
 
@@ -362,7 +384,9 @@ async def test_update_caregiver_invalid_payload_returns_422(client, db, make_car
     assert await load_caregiver(db, caregiver["id"]) == caregiver
 
 
-async def test_update_caregiver_not_found_returns_404(client):
+async def test_update_caregiver_not_found_returns_404(client, sign_in):
+    sign_in()
+
     response = await client.patch(f"{URL}{uuid4()}", json={"first_name": "Maria"})
 
     assert response.status_code == 404
@@ -372,39 +396,242 @@ async def test_update_caregiver_not_found_returns_404(client):
 # DELETE
 # ============================================================
 
-async def test_delete_caregiver(client, db, make_caregiver):
-    caregiver = await make_caregiver()
+async def test_delete_own_caregiver_also_deletes_firebase_account(
+    client, db, make_caregiver, sign_in, firebase_auth
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
 
     response = await client.delete(f"{URL}{caregiver['id']}")
 
     assert response.status_code == 204
     assert response.content == b""
     assert await load_caregiver(db, caregiver["id"]) is None
+    assert firebase_auth.deleted_uids == ["my-uid"]
 
 
-async def test_delete_caregiver_not_found_returns_404(client):
+async def test_delete_caregiver_without_token_returns_401(
+    client, db, make_caregiver, firebase_auth
+):
+    caregiver = await make_caregiver()
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_caregiver_with_old_sign_in_returns_401(
+    client, db, make_caregiver, sign_in, firebase_auth
+):
+    # A session kept alive by the refresh token is not enough for an irreversible action
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(minutes=30))
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Recent login required"}
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_caregiver_with_sign_in_a_few_minutes_ago(
+    client, make_caregiver, sign_in
+):
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(minutes=4))
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+
+
+async def test_delete_other_caregiver_returns_404(
+    client, db, make_caregiver, sign_in, firebase_auth
+):
+    # The same answer as for a missing id, so it is not revealed that the id exists
+    other = await make_caregiver(firebase_uid="other-uid")
+    sign_in(uid="my-uid")
+
+    response = await client.delete(f"{URL}{other['id']}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Caregiver not found"}
+    assert await load_caregiver(db, other["id"]) == other
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_caregiver_not_found_returns_404(client, sign_in, firebase_auth):
+    sign_in()
+
     response = await client.delete(f"{URL}{uuid4()}")
 
     assert response.status_code == 404
+    assert firebase_auth.deleted_uids == []
 
 
-async def test_delete_caregiver_also_deletes_their_seniors(client, make_caregiver, make_senior):
-    # Documents current behaviour (cascade delete) - update if the team decides otherwise
-    caregiver = await make_caregiver()
+async def count_seniors(db, senior_id: str) -> int:
+    return await db.scalar(
+        select(func.count()).select_from(Senior).where(Senior.id == UUID(senior_id))
+    )
+
+
+async def test_delete_caregiver_when_firebase_fails_keeps_data(
+    client, db, make_caregiver, make_senior, sign_in, firebase_auth, caplog
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver_id=caregiver["id"])
+    firebase_auth.errors["delete_user"] = exceptions.UnavailableError("Firebase is down: secret-detail")
+
+    with caplog.at_level(logging.ERROR):
+        response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Authentication service unavailable"}
+    # Rolled back: neither the caregiver nor the cascaded senior is gone
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert await count_seniors(db, senior["id"]) == 1
+    # Only the error type is logged, as in security.py
+    assert "UnavailableError" in caplog.text
+    assert "secret-detail" not in caplog.text
+
+
+async def test_delete_caregiver_database_error_does_not_touch_firebase(
+    client, db, make_caregiver, sign_in, firebase_auth, monkeypatch
+):
+    # The flush runs before Firebase, so a database error leaves the Firebase account alone
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    async def failing_flush(*args, **kwargs):
+        raise IntegrityError("DELETE FROM caregivers", {}, Exception("constraint"))
+
+    monkeypatch.setattr(db, "flush", failing_flush)
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 409
+    assert firebase_auth.deleted_uids == []
+    monkeypatch.undo()
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+
+
+async def test_delete_caregiver_commit_failure_after_firebase_is_logged(
+    db, make_caregiver, make_senior, firebase_auth, monkeypatch, caplog
+):
+    # The one case the order cannot cover: Firebase is gone, the data stays for manual cleanup
+    caregiver = await make_caregiver(firebase_uid="my-uid")
+    senior = await make_senior(caregiver_id=caregiver["id"])
+
+    async def failing_commit():
+        raise OperationalError("COMMIT", {}, Exception("connection lost"))
+
+    monkeypatch.setattr(db, "commit", failing_commit)
+
+    with caplog.at_level(logging.ERROR), pytest.raises(OperationalError):
+        await caregiver_service.delete_caregiver(db, UUID(caregiver["id"]), "my-uid")
+
+    assert firebase_auth.deleted_uids == [f"senior:{senior['id']}", "my-uid"]
+    assert caregiver["id"] in caplog.text
+    assert "my-uid" in caplog.text
+    monkeypatch.undo()
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert await count_seniors(db, senior["id"]) == 1
+
+
+async def test_delete_caregiver_whose_firebase_account_is_already_gone(
+    client, db, make_caregiver, sign_in, firebase_auth
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    firebase_auth.errors["delete_user"] = auth.UserNotFoundError("No user record found")
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    assert await load_caregiver(db, caregiver["id"]) is None
+
+
+async def test_delete_caregiver_also_deletes_their_seniors(
+    client, db, make_caregiver, make_senior, sign_in
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
     senior = await make_senior(caregiver_id=caregiver["id"])
     other_senior = await make_senior()
 
     response = await client.delete(f"{URL}{caregiver['id']}")
 
     assert response.status_code == 204
-    assert (await client.get(f"/api/v1/seniors/{senior['id']}")).status_code == 404
-    assert (await client.get(f"/api/v1/seniors/{other_senior['id']}")).status_code == 200
+    db.expire_all()
+    assert await db.get(Senior, UUID(senior["id"])) is None
+    assert await db.get(Senior, UUID(other_senior["id"])) is not None
+
+
+async def test_delete_caregiver_also_deletes_seniors_phone_accounts(
+    client, make_caregiver, make_senior, sign_in, firebase_auth
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    first = await make_senior(caregiver_id=caregiver["id"])
+    second = await make_senior(caregiver_id=caregiver["id"])
+    other_senior = await make_senior()
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    # The phones are signed out; another caregiver's senior keeps theirs
+    assert sorted(firebase_auth.deleted_uids) == sorted(
+        [f"senior:{first['id']}", f"senior:{second['id']}", "my-uid"]
+    )
+    assert f"senior:{other_senior['id']}" not in firebase_auth.deleted_uids
+
+
+async def test_delete_caregiver_without_seniors_does_not_call_delete_users(
+    client, make_caregiver, sign_in, firebase_auth
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    assert firebase_auth.delete_users_calls == []
+    assert firebase_auth.deleted_uids == ["my-uid"]
+
+
+@pytest.mark.parametrize("failure", ["reported", "raised"])
+async def test_delete_caregiver_when_seniors_phone_accounts_fail_keeps_everything(
+    client, db, make_caregiver, make_senior, sign_in, firebase_auth, caplog, failure
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver_id=caregiver["id"])
+    if failure == "reported":
+        firebase_auth.undeletable_uids = {f"senior:{senior['id']}"}
+    else:
+        firebase_auth.errors["delete_users"] = exceptions.UnavailableError("Firebase is down")
+
+    with caplog.at_level(logging.ERROR):
+        response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 503
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert await count_seniors(db, senior["id"]) == 1
+    # The phones go first, so the caregiver can still sign in and try again
+    assert "my-uid" not in firebase_auth.deleted_uids
 
 
 async def test_delete_caregiver_also_deletes_seniors_reminder_history(
-    client, make_caregiver, make_senior, make_reminder_with_history
+    client, make_caregiver, make_senior, make_reminder_with_history, sign_in
 ):
-    caregiver = await make_caregiver()
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
     senior = await make_senior(caregiver_id=caregiver["id"])
     other_senior = await make_senior()
     count_remaining = await make_reminder_with_history(senior["id"])

@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import FirebaseUser, get_firebase_user
+from app.core.security import FirebaseUser, get_firebase_user, get_recently_signed_in_user
 from app.db.session import get_db
 from app.schemas.caregiver import (
     CaregiverPage,
@@ -51,7 +51,8 @@ async def create_caregiver_endpoint(
 
     return caregiver
 
-
+# TODO: DELETE DUE TO SECURITY REASONS
+# for now, it stays just for easy testing
 @router.get("/", response_model=CaregiverPage)
 async def list_caregivers_endpoint(
     page: int = Query(default=1, ge=1),
@@ -77,9 +78,11 @@ async def get_caregiver_endpoint(
 async def update_caregiver_endpoint(
     caregiver_id: UUID,
     data: CaregiverUpdate,
+    firebase_user: FirebaseUser = Depends(get_firebase_user),
     db: AsyncSession = Depends(get_db),
 ) -> CaregiverResponse:
-    return await update_caregiver(db, caregiver_id, data)
+    """Edit the logged-in caregiver's own names; someone else's id gets 404."""
+    return await update_caregiver(db, caregiver_id, firebase_user.uid, data)
 
 
 @router.delete(
@@ -88,7 +91,12 @@ async def update_caregiver_endpoint(
 )
 async def delete_caregiver_endpoint(
     caregiver_id: UUID,
+    firebase_user: FirebaseUser = Depends(get_recently_signed_in_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    await delete_caregiver(db, caregiver_id)
+    """Delete the logged-in caregiver's account: their data, their seniors (cascade)
+    and the Firebase account. Needs a sign-in from the last few minutes; someone else's
+    id gets 404.
+    """
+    await delete_caregiver(db, caregiver_id, firebase_user.uid)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

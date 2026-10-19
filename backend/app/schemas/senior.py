@@ -22,14 +22,16 @@ def validate_timezone_name(value: str) -> str:
 
 
 class SeniorCreate(BaseModel):
+    """The senior is added to the logged-in caregiver, so the caregiver id comes from the token."""
+
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
-    caregiver_id: UUID
     timezone: str = DEFAULT_TIMEZONE
     # Caregiver gets a NO_WAKE_UP alert if there is no check-in by this local time
     wake_up_alert_time: time | None = None
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    # extra="forbid": a caregiver_id in the body is rejected, not silently ignored
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     @field_validator("timezone")
     @classmethod
@@ -53,7 +55,7 @@ class SeniorUpdate(BaseModel):
     timezone: str | None = None
     wake_up_alert_time: time | None = None
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     @field_validator("timezone")
     @classmethod

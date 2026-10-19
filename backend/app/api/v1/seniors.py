@@ -8,6 +8,7 @@ from app.core.security import get_current_caregiver
 from app.db.session import get_db
 from app.models.caregiver import Caregiver
 from app.schemas.occurrence import OccurrenceResponse
+from app.schemas.pairing import PairingCodeResponse
 from app.schemas.reminder import ReminderPage
 from app.schemas.senior import (
     SeniorCreate,
@@ -16,6 +17,7 @@ from app.schemas.senior import (
     SeniorUpdate,
 )
 from app.services.occurrence_service import list_occurrences_for_senior
+from app.services.pairing_service import create_pairing_code
 from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
@@ -43,6 +45,30 @@ async def create_senior_endpoint(
 ) -> SeniorResponse:
     """Add a senior to the logged-in caregiver."""
     return await create_senior(db, caregiver.id, data)
+
+
+@router.post(
+    "/{senior_id}/pairing-code",
+    response_model=PairingCodeResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_pairing_code_endpoint(
+    senior_id: UUID,
+    response: Response,
+    caregiver: Caregiver = Depends(get_current_caregiver),
+    db: AsyncSession = Depends(get_db),
+) -> PairingCodeResponse:
+    """Create a one-time code (valid for 10 minutes) that signs in the senior's phone.
+
+    Only for the caregiver's own senior, someone else's id gets 404. A new code replaces
+    the previous one.
+    """
+    code, expires_at = await create_pairing_code(db, senior_id, caregiver.id)
+
+    # The code works as a password until it expires, so it must not be cached
+    response.headers["Cache-Control"] = "no-store"
+
+    return PairingCodeResponse(code=code, expires_at=expires_at)
 
 
 @router.get("/", response_model=SeniorPage)

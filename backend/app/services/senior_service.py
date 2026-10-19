@@ -5,6 +5,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from math import ceil
+
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
 
@@ -27,10 +29,32 @@ async def get_senior_or_404(
     return senior
 
 
-from math import ceil
+async def get_own_senior(
+    db: AsyncSession,
+    senior_id: UUID,
+    caregiver_id: UUID,
+) -> Senior:
+    """Return the senior only if it belongs to the logged-in caregiver.
 
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+    Someone else's senior gets the same 404 as a missing one, so the API does not reveal
+    which ids exist.
+    """
+    senior = await db.scalar(
+        select(Senior).where(
+            Senior.id == senior_id,
+            Senior.caregiver_id == caregiver_id,
+        )
+    )
+
+    if senior is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Senior not found",
+        )
+
+    return senior
+
+
 
 
 async def list_seniors(

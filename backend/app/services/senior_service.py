@@ -1,15 +1,21 @@
+import logging
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from fastapi.concurrency import run_in_threadpool
+from firebase_admin import auth, exceptions
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from math import ceil
 
+from app.core.security import senior_firebase_uid
 from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
+
+logger = logging.getLogger(__name__)
 
 
 async def get_senior_or_404(
@@ -206,15 +212,47 @@ async def update_senior(
     return senior
 
 
+# Firebase deletes at most this many users in one call
+FIREBASE_DELETE_BATCH_SIZE = 1000
+
+
+async def delete_senior_phone_accounts(senior_ids: list[UUID]) -> None:
+    """Delete the Firebase users of these seniors' phones, which signs the phones out.
+
+    A senior whose phone was never paired has no Firebase user; Firebase counts that as
+    deleted. Raises FirebaseError if any user could not be deleted.
+    """
+    uids = [senior_firebase_uid(senior_id) for senior_id in senior_ids]
+
+    for start in range(0, len(uids), FIREBASE_DELETE_BATCH_SIZE):
+        # delete_users is blocking (an HTTP call to Firebase), so keep it off the event loop
+        result = await run_in_threadpool(
+            auth.delete_users, uids[start:start + FIREBASE_DELETE_BATCH_SIZE]
+        )
+        # Failures are reported in the result, not raised
+        if result.failure_count:
+            raise exceptions.UnknownError(
+                f"{result.failure_count} senior phone account(s) could not be deleted"
+            )
+
+
 async def delete_senior(
     db: AsyncSession,
     senior_id: UUID,
+    principal: Caregiver | Senior,
 ) -> None:
-    senior = await get_senior_or_404(db, senior_id)
+    """Delete a senior (by its caregiver or the senior's own phone) and the phone's account.
+
+    The database and Firebase share no transaction, so the order keeps a failure harmless:
+    the delete is flushed first (database errors show up before Firebase is touched),
+    then the phone's Firebase user goes, and only then is the delete committed.
+    """
+    senior = await get_accessible_senior(db, senior_id, principal)
 
     try:
+        # Reminders, their history, alerts, wake-ups and the pairing code go too (cascade)
         await db.delete(senior)
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(
@@ -223,4 +261,26 @@ async def delete_senior(
         ) from None
     except SQLAlchemyError:
         await db.rollback()
+        raise
+
+    try:
+        await delete_senior_phone_accounts([senior_id])
+    except exceptions.FirebaseError as exc:
+        await db.rollback()
+        logger.error("Could not delete senior's phone account: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service unavailable",
+        ) from None
+
+    try:
+        await db.commit()
+    except SQLAlchemyError:
+        await db.rollback()
+        # The phone is signed out already, but the senior's data has to be removed by hand
+        logger.error(
+            "Senior's phone account deleted but senior %s (uid %s) is still in the database",
+            senior_id,
+            senior_firebase_uid(senior_id),
+        )
         raise

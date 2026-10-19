@@ -12,7 +12,9 @@ from math import ceil
 
 from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
+from app.models.senior import Senior
 from app.schemas.caregiver import CaregiverUpdate
+from app.services.senior_service import delete_senior_phone_accounts
 
 logger = logging.getLogger(__name__)
 
@@ -209,13 +211,17 @@ async def delete_caregiver(
     caregiver_id: UUID,
     firebase_uid: str,
 ) -> None:
-    """Delete the logged-in caregiver with their seniors (cascade) and their Firebase account.
+    """Delete the logged-in caregiver with their seniors (cascade) and the Firebase accounts
+    of both: the caregiver's and the seniors' phones.
 
     The database and Firebase share no transaction, so the order keeps a failure harmless:
     the delete is flushed first (database errors show up before Firebase is touched),
-    then the Firebase account goes, and only then is the delete committed.
+    then the Firebase accounts go, and only then is the delete committed.
     """
     caregiver = await get_own_caregiver(db, caregiver_id, firebase_uid)
+    senior_ids = list(
+        await db.scalars(select(Senior.id).where(Senior.caregiver_id == caregiver.id))
+    )
 
     try:
         await db.delete(caregiver)
@@ -231,11 +237,15 @@ async def delete_caregiver(
         raise
 
     try:
-        # delete_user is blocking (an HTTP call to Firebase), so keep it off the event loop
-        await run_in_threadpool(auth.delete_user, firebase_uid)
-    except auth.UserNotFoundError:
-        # Already gone, which is what we want
-        pass
+        # Seniors' phones first: if the caregiver's account then fails, the rollback keeps
+        # all the data and the phones only need pairing again
+        await delete_senior_phone_accounts(senior_ids)
+        try:
+            # delete_user is blocking (an HTTP call to Firebase), so keep it off the event loop
+            await run_in_threadpool(auth.delete_user, firebase_uid)
+        except auth.UserNotFoundError:
+            # Already gone, which is what we want
+            pass
     except exceptions.FirebaseError as exc:
         await db.rollback()
         logger.error("Could not delete Firebase user: %s", type(exc).__name__)

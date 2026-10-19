@@ -486,7 +486,7 @@ async def test_delete_caregiver_when_firebase_fails_keeps_data(
     user = sign_in()
     caregiver = await make_caregiver(firebase_uid=user.uid)
     senior = await make_senior(caregiver_id=caregiver["id"])
-    firebase_auth.error = exceptions.UnavailableError("Firebase is down: secret-detail")
+    firebase_auth.errors["delete_user"] = exceptions.UnavailableError("Firebase is down: secret-detail")
 
     with caplog.at_level(logging.ERROR):
         response = await client.delete(f"{URL}{caregiver['id']}")
@@ -536,7 +536,7 @@ async def test_delete_caregiver_commit_failure_after_firebase_is_logged(
     with caplog.at_level(logging.ERROR), pytest.raises(OperationalError):
         await caregiver_service.delete_caregiver(db, UUID(caregiver["id"]), "my-uid")
 
-    assert firebase_auth.deleted_uids == ["my-uid"]
+    assert firebase_auth.deleted_uids == [f"senior:{senior['id']}", "my-uid"]
     assert caregiver["id"] in caplog.text
     assert "my-uid" in caplog.text
     monkeypatch.undo()
@@ -549,7 +549,7 @@ async def test_delete_caregiver_whose_firebase_account_is_already_gone(
 ):
     user = sign_in()
     caregiver = await make_caregiver(firebase_uid=user.uid)
-    firebase_auth.error = auth.UserNotFoundError("No user record found")
+    firebase_auth.errors["delete_user"] = auth.UserNotFoundError("No user record found")
 
     response = await client.delete(f"{URL}{caregiver['id']}")
 
@@ -571,6 +571,60 @@ async def test_delete_caregiver_also_deletes_their_seniors(
     db.expire_all()
     assert await db.get(Senior, UUID(senior["id"])) is None
     assert await db.get(Senior, UUID(other_senior["id"])) is not None
+
+
+async def test_delete_caregiver_also_deletes_seniors_phone_accounts(
+    client, make_caregiver, make_senior, sign_in, firebase_auth
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    first = await make_senior(caregiver_id=caregiver["id"])
+    second = await make_senior(caregiver_id=caregiver["id"])
+    other_senior = await make_senior()
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    # The phones are signed out; another caregiver's senior keeps theirs
+    assert sorted(firebase_auth.deleted_uids) == sorted(
+        [f"senior:{first['id']}", f"senior:{second['id']}", "my-uid"]
+    )
+    assert f"senior:{other_senior['id']}" not in firebase_auth.deleted_uids
+
+
+async def test_delete_caregiver_without_seniors_does_not_call_delete_users(
+    client, make_caregiver, sign_in, firebase_auth
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    assert firebase_auth.delete_users_calls == []
+    assert firebase_auth.deleted_uids == ["my-uid"]
+
+
+@pytest.mark.parametrize("failure", ["reported", "raised"])
+async def test_delete_caregiver_when_seniors_phone_accounts_fail_keeps_everything(
+    client, db, make_caregiver, make_senior, sign_in, firebase_auth, caplog, failure
+):
+    user = sign_in(uid="my-uid")
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver_id=caregiver["id"])
+    if failure == "reported":
+        firebase_auth.undeletable_uids = {f"senior:{senior['id']}"}
+    else:
+        firebase_auth.errors["delete_users"] = exceptions.UnavailableError("Firebase is down")
+
+    with caplog.at_level(logging.ERROR):
+        response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 503
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+    assert await count_seniors(db, senior["id"]) == 1
+    # The phones go first, so the caregiver can still sign in and try again
+    assert "my-uid" not in firebase_auth.deleted_uids
 
 
 async def test_delete_caregiver_also_deletes_seniors_reminder_history(

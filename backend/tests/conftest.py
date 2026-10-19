@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import AsyncGenerator
 from uuid import UUID
 
@@ -138,6 +139,9 @@ class FakeFirebaseAuth:
 
     def __init__(self) -> None:
         self.deleted_uids: list[str] = []
+        self.delete_users_calls: list[list[str]] = []
+        # delete_users reports these as failed
+        self.undeletable_uids: set[str] = set()
         self.revoked_uids: list[str] = []
         self.custom_token_uids: list[str] = []
         # Set to an exception instance to make the next calls raise it
@@ -155,6 +159,17 @@ class FakeFirebaseAuth:
         self._raise_if_failing("delete_user")
         self.deleted_uids.append(uid)
 
+    def delete_users(self, uids: list[str]) -> SimpleNamespace:
+        self._raise_if_failing("delete_users")
+        assert 0 < len(uids) <= 1000, "the real call allows 1 to 1000 uids"
+        self.delete_users_calls.append(list(uids))
+        # Like the real one: failures are in the result, missing users count as deleted
+        failed = [uid for uid in uids if uid in self.undeletable_uids]
+        self.deleted_uids.extend(uid for uid in uids if uid not in failed)
+        return SimpleNamespace(
+            success_count=len(uids) - len(failed), failure_count=len(failed), errors=[]
+        )
+
     def revoke_refresh_tokens(self, uid: str) -> None:
         self._raise_if_failing("revoke_refresh_tokens")
         self.revoked_uids.append(uid)
@@ -170,7 +185,7 @@ class FakeFirebaseAuth:
 def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
     """Keep every test away from the real Firebase project."""
     fake = FakeFirebaseAuth()
-    for call in ("delete_user", "revoke_refresh_tokens", "create_custom_token"):
+    for call in ("delete_user", "delete_users", "revoke_refresh_tokens", "create_custom_token"):
         monkeypatch.setattr(firebase_auth_module, call, getattr(fake, call))
     return fake
 
@@ -289,17 +304,19 @@ def make_reminder_with_history(db):
         alert = Alert(senior_id=UUID(senior_id), occurrence=occurrence, type=AlertType.MISSED_TASK)
         db.add_all([reminder, occurrence, alert])
         await db.commit()
+        # Plain ids: a rollback in the shared session expires the objects themselves
+        reminder_id, occurrence_id, alert_id = reminder.id, occurrence.id, alert.id
 
         async def count_remaining() -> dict[str, int]:
             return {
                 "reminders": await db.scalar(
-                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder.id)
+                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder_id)
                 ),
                 "occurrences": await db.scalar(
-                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence.id)
+                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence_id)
                 ),
                 "alerts": await db.scalar(
-                    select(func.count()).select_from(Alert).where(Alert.id == alert.id)
+                    select(func.count()).select_from(Alert).where(Alert.id == alert_id)
                 ),
             }
 

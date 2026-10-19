@@ -1,12 +1,17 @@
+import logging
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
+from firebase_admin import exceptions
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app.models import Senior, SeniorPairingCode, WakeUp
+from app.core.security import VerifiedToken, get_verified_token
+from app.main import app
+from app.models import Caregiver, Senior, SeniorPairingCode, WakeUp
 from app.schemas.senior import SeniorResponse
+from app.services import senior_service
 
 URL = "/api/v1/seniors/"
 
@@ -682,31 +687,246 @@ async def test_update_senior_does_not_need_recent_sign_in(client, sign_in, make_
 # DELETE
 # ============================================================
 
-async def test_delete_senior(client, db, make_senior):
-    senior = await make_senior()
+def phone_uid(senior: dict) -> str:
+    return f"senior:{senior['id']}"
+
+
+async def test_caregiver_deletes_own_senior(client, db, caregiver, make_senior, firebase_auth):
+    senior = await make_senior(caregiver["id"])
+    other_senior = await make_senior(caregiver["id"])
 
     response = await client.delete(f"{URL}{senior['id']}")
 
     assert response.status_code == 204
     assert response.content == b""
     assert await load_senior(db, senior["id"]) is None
+    assert await load_senior(db, other_senior["id"]) == other_senior
+    # The phone is signed out
+    assert firebase_auth.deleted_uids == [phone_uid(senior)]
 
 
-async def test_delete_senior_keeps_caregiver(client, make_caregiver, make_senior, sign_in):
-    # Reading a caregiver requires being logged in as that caregiver
-    user = sign_in()
+async def test_senior_deletes_themselves(client, db, make_senior, sign_in_senior, firebase_auth):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    assert await load_senior(db, senior["id"]) is None
+    assert firebase_auth.deleted_uids == [phone_uid(senior)]
+
+
+async def test_senior_deletes_themselves_without_recent_sign_in(
+    client, db, make_senior, firebase_auth
+):
+    # The phone signed in once, when it was paired; that cannot be required to be recent
+    senior = await make_senior()
+    _accept_senior_token_signed_in_ago(senior, timedelta(days=60))
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+
+
+def _accept_senior_token_signed_in_ago(senior: dict, ago: timedelta) -> None:
+    token = VerifiedToken(
+        claims={"uid": phone_uid(senior), "firebase": {"sign_in_provider": "custom"}},
+        auth_time=datetime.now(timezone.utc) - ago,
+    )
+    app.dependency_overrides[get_verified_token] = lambda: token
+
+
+async def test_delete_senior_with_old_caregiver_sign_in_returns_401(
+    client, db, sign_in, make_caregiver, make_senior, firebase_auth
+):
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(minutes=30))
     caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Recent login required"}
+    assert await load_senior(db, senior["id"]) == senior
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_senior_with_caregiver_sign_in_a_few_minutes_ago(
+    client, sign_in, make_caregiver, make_senior
+):
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(minutes=4))
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+
+
+async def test_delete_senior_without_token_returns_401(client, db, make_senior, firebase_auth):
+    senior = await make_senior()
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+    assert await load_senior(db, senior["id"]) == senior
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_someone_elses_senior_returns_404(
+    client, db, caregiver, make_senior, firebase_auth
+):
+    other_senior = await make_senior()
+
+    response = await client.delete(f"{URL}{other_senior['id']}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Senior not found"}
+    assert await load_senior(db, other_senior["id"]) == other_senior
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_senior_cannot_delete_another_senior(
+    client, db, caregiver, make_senior, sign_in_senior, firebase_auth
+):
+    # Even a senior of the same caregiver
+    senior = await make_senior(caregiver["id"])
+    other_senior = await make_senior(caregiver["id"])
+    sign_in_senior(senior["id"])
+
+    response = await client.delete(f"{URL}{other_senior['id']}")
+
+    assert response.status_code == 404
+    assert await load_senior(db, other_senior["id"]) == other_senior
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_delete_senior_without_caregiver_account_returns_403(
+    client, db, sign_in, make_senior, firebase_auth
+):
+    senior = await make_senior()
+    sign_in(uid="not-registered")
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 403
+    assert await load_senior(db, senior["id"]) == senior
+    assert firebase_auth.deleted_uids == []
+
+
+async def test_deleted_senior_phone_gets_401_afterwards(client, make_senior, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+    await client.delete(f"{URL}{senior['id']}")
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 401
+
+
+async def test_delete_senior_never_paired(client, db, caregiver, make_senior, firebase_auth):
+    # No Firebase user exists for the phone yet; Firebase counts that as deleted
+    senior = await make_senior(caregiver["id"])
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    assert firebase_auth.delete_users_calls == [[phone_uid(senior)]]
+
+
+@pytest.mark.parametrize("failure", ["reported", "raised"])
+async def test_delete_senior_when_firebase_fails_keeps_data(
+    client, db, caregiver, make_senior, make_reminder_with_history, firebase_auth, caplog, failure
+):
+    senior = await make_senior(caregiver["id"])
+    count_remaining = await make_reminder_with_history(senior["id"])
+    if failure == "reported":
+        firebase_auth.undeletable_uids = {phone_uid(senior)}
+    else:
+        firebase_auth.errors["delete_users"] = exceptions.UnavailableError(
+            "Firebase is down: secret-detail"
+        )
+
+    with caplog.at_level(logging.ERROR):
+        response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Authentication service unavailable"}
+    # Rolled back: the senior and the cascaded history are still there
+    assert await load_senior(db, senior["id"]) == senior
+    assert await count_remaining() == {"reminders": 1, "occurrences": 1, "alerts": 1}
+    assert "secret-detail" not in caplog.text
+
+
+async def test_delete_senior_database_error_does_not_touch_firebase(
+    client, db, caregiver, make_senior, firebase_auth, monkeypatch
+):
+    senior = await make_senior(caregiver["id"])
+
+    async def failing_flush(*args, **kwargs):
+        raise IntegrityError("DELETE FROM seniors", {}, Exception("constraint"))
+
+    monkeypatch.setattr(db, "flush", failing_flush)
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 409
+    assert firebase_auth.delete_users_calls == []
+    monkeypatch.undo()
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_delete_senior_commit_failure_after_firebase_is_logged(
+    db, make_caregiver, make_senior, firebase_auth, monkeypatch, caplog
+):
+    # The one case the order cannot cover: the phone is signed out, the data stays for cleanup
+    caregiver = await make_caregiver()
+    senior = await make_senior(caregiver["id"])
+    owner = await db.get(Caregiver, UUID(caregiver["id"]))
+
+    async def failing_commit():
+        raise OperationalError("COMMIT", {}, Exception("connection lost"))
+
+    monkeypatch.setattr(db, "commit", failing_commit)
+
+    with caplog.at_level(logging.ERROR), pytest.raises(OperationalError):
+        await senior_service.delete_senior(db, UUID(senior["id"]), owner)
+
+    assert firebase_auth.deleted_uids == [phone_uid(senior)]
+    assert senior["id"] in caplog.text
+    assert phone_uid(senior) in caplog.text
+    monkeypatch.undo()
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_phone_accounts_are_deleted_in_batches_of_1000(firebase_auth):
+    senior_ids = [uuid4() for _ in range(2500)]
+
+    await senior_service.delete_senior_phone_accounts(senior_ids)
+
+    assert [len(batch) for batch in firebase_auth.delete_users_calls] == [1000, 1000, 500]
+    assert firebase_auth.deleted_uids == [f"senior:{senior_id}" for senior_id in senior_ids]
+
+
+async def test_no_phone_accounts_to_delete_makes_no_call(firebase_auth):
+    await senior_service.delete_senior_phone_accounts([])
+
+    assert firebase_auth.delete_users_calls == []
+
+
+async def test_delete_senior_keeps_caregiver(client, db, caregiver, make_senior):
     senior = await make_senior(caregiver["id"])
 
     await client.delete(f"{URL}{senior['id']}")
 
-    assert (await client.get(f"/api/v1/caregivers/{caregiver['id']}")).status_code == 200
+    db.expire_all()
+    assert await db.get(Caregiver, UUID(caregiver["id"])) is not None
 
 
 async def test_delete_senior_also_deletes_reminders_occurrences_and_alerts(
-    client, make_senior, make_reminder_with_history
+    client, caregiver, make_senior, make_reminder_with_history
 ):
-    senior = await make_senior()
+    senior = await make_senior(caregiver["id"])
     other_senior = await make_senior()
     count_remaining = await make_reminder_with_history(senior["id"])
     count_other = await make_reminder_with_history(other_senior["id"])
@@ -718,8 +938,8 @@ async def test_delete_senior_also_deletes_reminders_occurrences_and_alerts(
     assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}
 
 
-async def test_delete_senior_also_deletes_wake_ups(client, db, make_senior):
-    senior = await make_senior()
+async def test_delete_senior_also_deletes_wake_ups(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
     other_senior = await make_senior()
     for s in (senior, other_senior):
         db.add(
@@ -738,8 +958,8 @@ async def test_delete_senior_also_deletes_wake_ups(client, db, make_senior):
     assert remaining == [UUID(other_senior["id"])]
 
 
-async def test_delete_senior_also_deletes_pairing_code(client, db, make_senior):
-    senior = await make_senior()
+async def test_delete_senior_also_deletes_pairing_code(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
     other_senior = await make_senior()
     expires_at = datetime(2026, 10, 19, 12, 10, tzinfo=timezone.utc)
     for s, code_hash in ((senior, "a" * 64), (other_senior, "b" * 64)):
@@ -765,7 +985,8 @@ async def test_pairing_code_hash_is_unique(db, make_senior):
     await db.rollback()
 
 
-async def test_delete_senior_not_found_returns_404(client):
+async def test_delete_senior_not_found_returns_404(client, caregiver, firebase_auth):
     response = await client.delete(f"{URL}{uuid4()}")
 
     assert response.status_code == 404
+    assert firebase_auth.delete_users_calls == []

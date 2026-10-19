@@ -4,7 +4,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import get_current_caregiver, get_principal
+from app.core.security import (
+    get_current_caregiver,
+    get_principal,
+    get_principal_for_irreversible_action,
+)
 from app.db.session import get_db
 from app.models.caregiver import Caregiver
 from app.models.senior import Senior
@@ -148,7 +152,13 @@ async def update_senior_endpoint(
 )
 async def delete_senior_endpoint(
     senior_id: UUID,
+    principal: Caregiver | Senior = Depends(get_principal_for_irreversible_action),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    await delete_senior(db, senior_id)
+    """Delete a senior with all their data and sign out their phone.
+
+    Allowed for the senior's caregiver (needs a sign-in from the last few minutes) and for
+    the senior's own phone. Anyone else gets 404.
+    """
+    await delete_senior(db, senior_id, principal)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

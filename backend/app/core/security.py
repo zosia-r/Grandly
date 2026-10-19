@@ -183,11 +183,14 @@ async def get_recently_signed_in_user(
     The refresh token keeps a session alive indefinitely, so a valid token does not mean
     the user is at the keyboard. The client should sign in again and retry on this 401.
     """
-    signed_in_for = datetime.now(timezone.utc) - firebase_user.auth_time
+    _ensure_recent_sign_in(firebase_user.auth_time)
+    return firebase_user
+
+
+def _ensure_recent_sign_in(auth_time: datetime) -> None:
+    signed_in_for = datetime.now(timezone.utc) - auth_time
     if signed_in_for > RECENT_SIGN_IN + timedelta(seconds=CLOCK_SKEW_SECONDS):
         raise _unauthorized("Recent login required")
-
-    return firebase_user
 
 
 async def get_current_caregiver(
@@ -244,3 +247,20 @@ async def get_principal(
         return await get_current_senior(token, db)
 
     return await get_current_caregiver(await get_firebase_user(token), db)
+
+
+async def get_principal_for_irreversible_action(
+    token: VerifiedToken = Depends(get_verified_token),
+    db: AsyncSession = Depends(get_db),
+) -> Caregiver | Senior:
+    """Like get_principal, but a caregiver must have signed in within the last few minutes.
+
+    The senior's phone signs in only when it is paired, so the check cannot apply to it;
+    the app has to confirm such actions with the senior instead.
+    """
+    principal = await get_principal(token, db)
+
+    if isinstance(principal, Caregiver):
+        _ensure_recent_sign_in(token.auth_time)
+
+    return principal

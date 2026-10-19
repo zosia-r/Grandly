@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemindersViewModelTest {
@@ -33,6 +34,7 @@ class RemindersViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { repository.getAllReminders() } returns flowOf(emptyList())
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
     }
 
     @After
@@ -42,12 +44,13 @@ class RemindersViewModelTest {
 
     @Test
     fun remindersFlow_filtersDoctorAndBirthday_sortsByTime_andMarksFirstUndoneAsNext() = runTest(dispatcher) {
+        val todayStr = LocalDate.now().toString()
         val entities = listOf(
-            ReminderEntity(1L, "Leki wieczor", "MEDICATION", "20:00", "2025-01-01", null, false),
-            ReminderEntity(2L, "Wizyta", "DOCTOR", "10:00", "2025-01-01", null, false),
-            ReminderEntity(3L, "Leki rano", "MEDICATION", "08:00", "2025-01-01", null, false),
-            ReminderEntity(4L, "Urodziny", "BIRTHDAY", "12:00", "2025-01-01", null, false),
-            ReminderEntity(5L, "Pomiar cisnienia", "MEASUREMENT", "06:00", "2025-01-01", null, true)
+            ReminderEntity(id = 1L, title = "Leki wieczor", categoryName = "MEDICATION", timeLabel = "20:00", date = todayStr, rule = null, isDone = false),
+            ReminderEntity(id = 2L, title = "Wizyta", categoryName = "DOCTOR", timeLabel = "10:00", date = todayStr, rule = null, isDone = false),
+            ReminderEntity(id = 3L, title = "Leki rano", categoryName = "MEDICATION", timeLabel = "08:00", date = todayStr, rule = null, isDone = false),
+            ReminderEntity(id = 4L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "12:00", date = todayStr, rule = null, isDone = false),
+            ReminderEntity(id = 5L, title = "Pomiar cisnienia", categoryName = "MEASUREMENT", timeLabel = "06:00", date = todayStr, rule = null, isDone = true)
         )
 
         every { repository.getAllReminders() } returns flowOf(entities)

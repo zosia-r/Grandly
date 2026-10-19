@@ -5,8 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pl.zpi.seniorassistant.feature.reminders.Task
-import pl.zpi.seniorassistant.feature.reminders.TaskIcon
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -25,31 +24,63 @@ class BackendApiServiceUnitTest {
     }
 
     @Test
-    fun getTasksByDate_and_updateTaskCompletion_signatures() = runTest {
+    fun remindersEndpoints_signaturesAndMocking() = runTest {
         val fakeService = object : BackendApiService {
-            override suspend fun getTasksByDate(date: String): List<Task> {
+            override suspend fun getRemindersForRange(startDate: String, endDate: String): List<ReminderDto> {
+                assertEquals("2025-05-05", startDate)
+                assertEquals("2025-05-11", endDate)
                 return listOf(
-                    Task(
-                        id = 1,
-                        title = "Leki",
+                    ReminderDto(
+                        id = "uuid-1",
+                        title = "Aspiryna",
+                        category = "MEDICATION",
                         timeLabel = "08:00",
-                        icon = TaskIcon.PILL,
-                        isDone = true
+                        date = "2025-05-05",
+                        rule = "FREQ=DAILY",
+                        isDone = false
                     )
                 )
             }
 
-            override suspend fun updateTaskCompletion(taskId: Int, request: TaskCompletionRequest) {
-                assertEquals(1, taskId)
-                assertEquals("2025-05-10T10:00:00Z", request.completedAt)
+            override suspend fun createReminder(request: CreateReminderRequestDto): ReminderDto {
+                assertEquals("Aspiryna", request.title)
+                assertEquals("MEDICATION", request.category)
+                return ReminderDto(
+                    id = "uuid-2",
+                    title = request.title,
+                    category = request.category,
+                    timeLabel = request.timeLabel,
+                    date = request.date,
+                    rule = request.rule,
+                    isDone = false
+                )
+            }
+
+            override suspend fun updateReminderStatus(id: String, request: UpdateStatusRequestDto): Response<Unit> {
+                assertEquals("uuid-2", id)
+                assertTrue(request.isDone)
+                return Response.success(Unit)
+            }
+
+            override suspend fun deleteReminder(id: String): Response<Unit> {
+                assertEquals("uuid-2", id)
+                return Response.success(Unit)
             }
         }
 
-        val tasks = fakeService.getTasksByDate("2025-05-10")
-        assertEquals(1, tasks.size)
-        assertEquals("Leki", tasks[0].title)
-        assertTrue(tasks[0].isDone)
+        val list = fakeService.getRemindersForRange("2025-05-05", "2025-05-11")
+        assertEquals(1, list.size)
+        assertEquals("uuid-1", list[0].id)
 
-        fakeService.updateTaskCompletion(1, TaskCompletionRequest("2025-05-10T10:00:00Z"))
+        val created = fakeService.createReminder(
+            CreateReminderRequestDto("Aspiryna", "MEDICATION", "08:00", "2025-05-05", "FREQ=DAILY")
+        )
+        assertEquals("uuid-2", created.id)
+
+        val updateRes = fakeService.updateReminderStatus("uuid-2", UpdateStatusRequestDto(true))
+        assertTrue(updateRes.isSuccessful)
+
+        val deleteRes = fakeService.deleteReminder("uuid-2")
+        assertTrue(deleteRes.isSuccessful)
     }
 }

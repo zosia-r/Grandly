@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,7 +40,7 @@ class ReminderDaoUnitTest {
     }
 
     @Test
-    fun insertAndGetAllReminders_returnsOrderedByIdDesc() = runTest {
+    fun insertAndGetAllReminders_returnsOrderedByDateAndAppliesPendingDeleteFilter() = runTest {
         val entity1 = ReminderEntity(
             title = "Aspiryna",
             categoryName = "MEDICATION",
@@ -50,60 +52,166 @@ class ReminderDaoUnitTest {
             title = "Ciśnienie",
             categoryName = "MEASUREMENT",
             timeLabel = "12:00",
-            date = "2025-05-10",
+            date = "2025-05-09",
             rule = null
         )
 
-        val id1 = reminderDao.insertReminder(entity1)
-        val id2 = reminderDao.insertReminder(entity2)
+        reminderDao.insertReminder(entity1)
+        reminderDao.insertReminder(entity2)
 
         val reminders = reminderDao.getAllReminders().first()
 
         assertEquals(2, reminders.size)
-        assertEquals(id2, reminders[0].id)
         assertEquals("Ciśnienie", reminders[0].title)
-        assertEquals(id1, reminders[1].id)
         assertEquals("Aspiryna", reminders[1].title)
     }
 
     @Test
-    fun updateTaskCompletion_updatesIsDoneField() = runTest {
+    fun getReminderById_returnsCorrectEntity() = runTest {
+        val entity = ReminderEntity(
+            title = "Leki",
+            categoryName = "MEDICATION",
+            timeLabel = "09:00",
+            date = "2025-05-10"
+        )
+        val id = reminderDao.insertReminder(entity)
+
+        val fetched = reminderDao.getReminderById(id)
+        assertNotNull(fetched)
+        assertEquals("Leki", fetched?.title)
+
+        val nonExistent = reminderDao.getReminderById(999L)
+        assertNull(nonExistent)
+    }
+
+    @Test
+    fun updateTaskCompletion_updatesIsDoneAndSetsIsSyncedToFalse() = runTest {
         val entity = ReminderEntity(
             title = "Leki",
             categoryName = "MEDICATION",
             timeLabel = "09:00",
             date = "2025-05-10",
-            rule = null,
-            isDone = false
+            isDone = false,
+            isSynced = true
         )
         val id = reminderDao.insertReminder(entity)
 
-        var reminders = reminderDao.getAllReminders().first()
-        assertFalse(reminders[0].isDone)
-
         reminderDao.updateTaskCompletion(id, true)
 
-        reminders = reminderDao.getAllReminders().first()
-        assertTrue(reminders[0].isDone)
+        val updated = reminderDao.getReminderById(id)
+        assertNotNull(updated)
+        assertTrue(updated!!.isDone)
+        assertFalse(updated.isSynced)
     }
 
     @Test
-    fun deleteReminder_removesEntityFromDatabase() = runTest {
+    fun markForDelete_setsPendingDeleteTrueAndHidesFromGetAll() = runTest {
         val entity = ReminderEntity(
             title = "Pomiar",
             categoryName = "MEASUREMENT",
             timeLabel = "18:00",
-            date = "2025-05-10",
-            rule = null
+            date = "2025-05-10"
         )
         val id = reminderDao.insertReminder(entity)
 
-        var reminders = reminderDao.getAllReminders().first()
-        assertEquals(1, reminders.size)
+        reminderDao.markForDelete(id)
 
-        reminderDao.deleteReminder(id)
-
-        reminders = reminderDao.getAllReminders().first()
+        val reminders = reminderDao.getAllReminders().first()
         assertTrue(reminders.isEmpty())
+
+        val pending = reminderDao.getPendingDeleteReminders()
+        assertEquals(1, pending.size)
+        assertEquals(id, pending[0].id)
+    }
+
+    @Test
+    fun deleteReminderDirectly_removesEntityFromDatabase() = runTest {
+        val entity = ReminderEntity(
+            title = "Pomiar",
+            categoryName = "MEASUREMENT",
+            timeLabel = "18:00",
+            date = "2025-05-10"
+        )
+        val id = reminderDao.insertReminder(entity)
+
+        reminderDao.deleteReminderDirectly(id)
+
+        val reminders = reminderDao.getAllReminders().first()
+        assertTrue(reminders.isEmpty())
+    }
+
+    @Test
+    fun replaceRemindersForRange_deletesSyncedAndInsertsNew() = runTest {
+        val syncedOld = ReminderEntity(
+            title = "Old Synced",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-10",
+            isSynced = true
+        )
+        val unsyncedLocal = ReminderEntity(
+            title = "Local Unsynced",
+            categoryName = "MEDICATION",
+            timeLabel = "09:00",
+            date = "2025-05-10",
+            isSynced = false
+        )
+        reminderDao.insertReminder(syncedOld)
+        reminderDao.insertReminder(unsyncedLocal)
+
+        val newRemote = listOf(
+            ReminderEntity(
+                remoteId = "uuid-1",
+                title = "New Remote",
+                categoryName = "MEDICATION",
+                timeLabel = "10:00",
+                date = "2025-05-10",
+                isSynced = true
+            )
+        )
+
+        reminderDao.replaceRemindersForRange("2025-05-01", "2025-05-15", newRemote)
+
+        val reminders = reminderDao.getAllReminders().first()
+        assertEquals(2, reminders.size)
+        assertTrue(reminders.any { it.title == "Local Unsynced" })
+        assertTrue(reminders.any { it.title == "New Remote" })
+        assertFalse(reminders.any { it.title == "Old Synced" })
+    }
+
+    @Test
+    fun getUnsyncedReminders_returnsOnlyUnsyncedNotPendingDelete() = runTest {
+        val unsynced = ReminderEntity(
+            title = "A",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-10",
+            isSynced = false,
+            pendingDelete = false
+        )
+        val synced = ReminderEntity(
+            title = "B",
+            categoryName = "MEDICATION",
+            timeLabel = "09:00",
+            date = "2025-05-10",
+            isSynced = true,
+            pendingDelete = false
+        )
+        val pendingDelete = ReminderEntity(
+            title = "C",
+            categoryName = "MEDICATION",
+            timeLabel = "10:00",
+            date = "2025-05-10",
+            isSynced = false,
+            pendingDelete = true
+        )
+
+        reminderDao.insertReminder(unsynced)
+        reminderDao.insertReminder(synced)
+        reminderDao.insertReminder(pendingDelete)
+
+        val list = reminderDao.getUnsyncedReminders()
+        assertEquals(1, list.size)
+        assertEquals("A", list[0].title)
     }
 }

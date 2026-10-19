@@ -3,6 +3,7 @@ from typing import AsyncGenerator
 from uuid import UUID
 
 import pytest
+from firebase_admin import auth as firebase_auth_module
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -88,6 +89,7 @@ def sign_in():
                 "email": "anna.nowak@example.com",
                 "name": "Anna Nowak",
                 "email_verified": True,
+                "auth_time": datetime.now(timezone.utc),
                 **claims,
             }
         )
@@ -95,6 +97,28 @@ def sign_in():
         return user
 
     return _sign_in
+
+
+class FakeFirebaseAuth:
+    """Stands in for the Firebase Admin user management calls."""
+
+    def __init__(self) -> None:
+        self.deleted_uids: list[str] = []
+        # Set to an exception instance to make the next calls raise it
+        self.error: Exception | None = None
+
+    def delete_user(self, uid: str) -> None:
+        if self.error is not None:
+            raise self.error
+        self.deleted_uids.append(uid)
+
+
+@pytest.fixture(autouse=True)
+def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
+    """Keep every test away from the real Firebase project."""
+    fake = FakeFirebaseAuth()
+    monkeypatch.setattr(firebase_auth_module, "delete_user", fake.delete_user)
+    return fake
 
 
 @pytest.fixture

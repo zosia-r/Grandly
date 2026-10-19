@@ -1,11 +1,17 @@
 import logging
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from firebase_admin import auth, exceptions
+from sqlalchemy import func, select
 
 from app.core import security
 from app.core.config import ROOT_DIR, Settings, settings
+from app.models import Caregiver
 
 # Any endpoint protected by get_firebase_user works here; this one needs no other data
 PROTECTED_URL = "/api/v1/caregivers/"
@@ -16,6 +22,7 @@ VALID_CLAIMS = {
     "email": "anna.nowak@example.com",
     "name": "Anna Nowak",
     "email_verified": True,
+    "auth_time": int(time.time()),
     "firebase": {"sign_in_provider": "google.com"},
 }
 
@@ -161,6 +168,105 @@ async def test_sign_in_provider_other_than_google_returns_403(client, verify_id_
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Sign-in method not allowed"
+
+
+# ============================================================
+# RECENT SIGN-IN (auth_time claim)
+# ============================================================
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {key: value for key, value in VALID_CLAIMS.items() if key != "auth_time"},
+        {**VALID_CLAIMS, "auth_time": None},
+        {**VALID_CLAIMS, "auth_time": "1760000000"},
+        {**VALID_CLAIMS, "auth_time": True},
+        {**VALID_CLAIMS, "auth_time": float("nan")},
+        {**VALID_CLAIMS, "auth_time": 10**20},
+    ],
+    ids=["missing", "null", "string", "bool", "nan", "out-of-range"],
+)
+async def test_unusable_auth_time_returns_401(client, db, verify_id_token, claims):
+    # Checked for every endpoint, not only the ones that need a recent sign-in
+    verify_id_token.result = claims
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid token"
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert await db.scalar(select(func.count()).select_from(Caregiver)) == 0
+
+
+async def test_auth_time_is_checked_before_the_403_claims(client, verify_id_token):
+    # A malformed token is a 401 even if it would also fail the email or provider check
+    claims = {key: value for key, value in VALID_CLAIMS.items() if key != "auth_time"}
+    verify_id_token.result = {**claims, "email_verified": False}
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 401
+
+
+async def test_float_auth_time_is_accepted(client, verify_id_token):
+    verify_id_token.result = {**VALID_CLAIMS, "auth_time": time.time()}
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("signed_in_seconds_ago", "expected_status"),
+    [(60, 404), (30 * 60, 401)],
+    ids=["recent", "old"],
+)
+async def test_recent_sign_in_is_read_from_auth_time_claim(
+    client, verify_id_token, signed_in_seconds_ago, expected_status
+):
+    # auth_time is the original sign-in, kept in tokens refreshed later
+    verify_id_token.result = {**VALID_CLAIMS, "auth_time": int(time.time()) - signed_in_seconds_ago}
+
+    # A missing caregiver: 404 means the recent sign-in check let the request through
+    response = await client.delete(f"{PROTECTED_URL}{uuid4()}", headers=AUTH_HEADER)
+
+    assert response.status_code == expected_status
+
+
+# The limit is RECENT_SIGN_IN plus CLOCK_SKEW_SECONDS; the cases keep a margin of
+# 10 s from it so a slow test run cannot flip them
+RECENT_SIGN_IN_LIMIT = security.RECENT_SIGN_IN + timedelta(seconds=security.CLOCK_SKEW_SECONDS)
+
+
+@pytest.mark.parametrize(
+    ("signed_in_ago", "accepted"),
+    [
+        (timedelta(0), True),
+        (RECENT_SIGN_IN_LIMIT - timedelta(seconds=10), True),
+        (RECENT_SIGN_IN_LIMIT + timedelta(seconds=10), False),
+        (timedelta(days=30), False),
+        # The token issuer's clock may be slightly ahead of ours
+        (-timedelta(seconds=30), True),
+    ],
+    ids=["just-now", "just-inside-limit", "just-past-limit", "month-old", "slightly-in-future"],
+)
+async def test_get_recently_signed_in_user_limit(signed_in_ago, accepted):
+    user = security.FirebaseUser(
+        uid="firebase-uid",
+        email="anna.nowak@example.com",
+        name="Anna Nowak",
+        email_verified=True,
+        auth_time=datetime.now(timezone.utc) - signed_in_ago,
+    )
+
+    if accepted:
+        assert await security.get_recently_signed_in_user(user) is user
+    else:
+        with pytest.raises(HTTPException) as exc_info:
+            await security.get_recently_signed_in_user(user)
+        assert exc_info.value.status_code == 401
+        assert exc_info.value.detail == "Recent login required"
+        assert exc_info.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
 # ============================================================

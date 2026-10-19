@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import FirebaseUser, get_firebase_user
+from app.core.security import FirebaseUser, get_firebase_user, get_recently_signed_in_user
 from app.db.session import get_db
 from app.schemas.caregiver import (
     CaregiverPage,
@@ -90,7 +90,12 @@ async def update_caregiver_endpoint(
 )
 async def delete_caregiver_endpoint(
     caregiver_id: UUID,
+    firebase_user: FirebaseUser = Depends(get_recently_signed_in_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    await delete_caregiver(db, caregiver_id)
+    """Delete the logged-in caregiver's account: their data, their seniors (cascade)
+    and the Firebase account. Needs a sign-in from the last few minutes; someone else's
+    id gets 404.
+    """
+    await delete_caregiver(db, caregiver_id, firebase_user.uid)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

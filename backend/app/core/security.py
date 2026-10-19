@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
@@ -14,6 +15,9 @@ CLOCK_SKEW_SECONDS = 60
 # Caregivers sign in with Google only
 ALLOWED_SIGN_IN_PROVIDERS = {"google.com"}
 
+# Irreversible actions (deleting the account) need a sign-in at most this old
+RECENT_SIGN_IN = timedelta(minutes=5)
+
 # auto_error=False lets us always answer 401 with WWW-Authenticate
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -26,6 +30,8 @@ class FirebaseUser:
     email: str | None
     name: str | None
     email_verified: bool
+    # When the user actually signed in; refreshed ID tokens keep the original time
+    auth_time: datetime
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -34,6 +40,18 @@ def _unauthorized(detail: str) -> HTTPException:
         detail=detail,
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def _parse_auth_time(value: object) -> datetime | None:
+    """Turn the auth_time claim (seconds since the epoch) into a datetime, None if unusable."""
+    # bool is an int subclass, but True is not a timestamp
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+
+    try:
+        return datetime.fromtimestamp(value, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 async def get_firebase_user(
@@ -72,6 +90,12 @@ async def get_firebase_user(
             detail="Authentication service unavailable",
         ) from None
 
+    auth_time = _parse_auth_time(claims.get("auth_time"))
+    if auth_time is None:
+        # Firebase always sets it; without it we cannot tell how old the sign-in is
+        logger.warning("Rejected Firebase ID token: missing or invalid auth_time")
+        raise _unauthorized("Invalid token")
+
     if not claims.get("email_verified", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -89,4 +113,20 @@ async def get_firebase_user(
         email=claims.get("email"),
         name=claims.get("name"),
         email_verified=True,
+        auth_time=auth_time,
     )
+
+
+async def get_recently_signed_in_user(
+    firebase_user: FirebaseUser = Depends(get_firebase_user),
+) -> FirebaseUser:
+    """Like get_firebase_user, but only for a sign-in from the last few minutes.
+
+    The refresh token keeps a session alive indefinitely, so a valid token does not mean
+    the user is at the keyboard. The client should sign in again and retry on this 401.
+    """
+    signed_in_for = datetime.now(timezone.utc) - firebase_user.auth_time
+    if signed_in_for > RECENT_SIGN_IN + timedelta(seconds=CLOCK_SKEW_SECONDS):
+        raise _unauthorized("Recent login required")
+
+    return firebase_user

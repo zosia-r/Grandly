@@ -1,6 +1,9 @@
+import logging
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from fastapi.concurrency import run_in_threadpool
+from firebase_admin import auth, exceptions
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,23 +14,7 @@ from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
 from app.schemas.caregiver import CaregiverUpdate
 
-
-async def get_caregiver_or_404(
-    db: AsyncSession,
-    caregiver_id: UUID,
-) -> Caregiver:
-    result = await db.execute(
-        select(Caregiver).where(Caregiver.id == caregiver_id)
-    )
-    caregiver = result.scalar_one_or_none()
-
-    if caregiver is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Caregiver not found",
-        )
-
-    return caregiver
+logger = logging.getLogger(__name__)
 
 
 async def get_own_caregiver(
@@ -220,12 +207,19 @@ async def update_caregiver(
 async def delete_caregiver(
     db: AsyncSession,
     caregiver_id: UUID,
+    firebase_uid: str,
 ) -> None:
-    caregiver = await get_caregiver_or_404(db, caregiver_id)
+    """Delete the logged-in caregiver with their seniors (cascade) and their Firebase account.
+
+    The database and Firebase share no transaction, so the order keeps a failure harmless:
+    the delete is flushed first (database errors show up before Firebase is touched),
+    then the Firebase account goes, and only then is the delete committed.
+    """
+    caregiver = await get_own_caregiver(db, caregiver_id, firebase_uid)
 
     try:
         await db.delete(caregiver)
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(
@@ -234,4 +228,31 @@ async def delete_caregiver(
         ) from None
     except SQLAlchemyError:
         await db.rollback()
+        raise
+
+    try:
+        # delete_user is blocking (an HTTP call to Firebase), so keep it off the event loop
+        await run_in_threadpool(auth.delete_user, firebase_uid)
+    except auth.UserNotFoundError:
+        # Already gone, which is what we want
+        pass
+    except exceptions.FirebaseError as exc:
+        await db.rollback()
+        logger.error("Could not delete Firebase user: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service unavailable",
+        ) from None
+
+    try:
+        await db.commit()
+    except SQLAlchemyError:
+        await db.rollback()
+        # The Firebase account is gone, so nobody can sign in to this data any more,
+        # but it has to be removed by hand
+        logger.error(
+            "Firebase user deleted but caregiver %s (uid %s) is still in the database",
+            caregiver_id,
+            firebase_uid,
+        )
         raise

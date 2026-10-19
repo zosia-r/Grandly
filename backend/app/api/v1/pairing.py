@@ -10,7 +10,7 @@ router = APIRouter(
     tags=["Pairing"],
 )
 
-
+# TODO: implement rate limit to prevent brute force attacks
 @router.post("/claim", response_model=PairingClaimResponse)
 async def claim_pairing_code_endpoint(
     data: PairingClaim,

@@ -48,7 +48,7 @@ async def create_pairing_code(
     expires_at = datetime.now(timezone.utc) + PAIRING_CODE_TTL
     values = {"code_hash": hash_pairing_code(code), "expires_at": expires_at}
 
-    # One code per senior: an new code replaces the previous one
+    # One code per senior: new code replaces the previous one
     statement = (
         insert(SeniorPairingCode)
         .values(senior_id=senior_id, **values)

@@ -266,3 +266,4 @@ async def delete_caregiver(
             firebase_uid,
         )
         raise
+    

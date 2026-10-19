@@ -150,14 +150,14 @@ async def get_firebase_user(
     """A caregiver's identity: Google sign-in with a verified email address."""
     claims = token.claims
 
+    if token.sign_in_provider not in ALLOWED_SIGN_IN_PROVIDERS:
+        raise _sign_in_method_not_allowed()
+    
     if not claims.get("email_verified", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email address is not verified",
         )
-
-    if token.sign_in_provider not in ALLOWED_SIGN_IN_PROVIDERS:
-        raise _sign_in_method_not_allowed()
 
     return FirebaseUser(
         uid=token.uid,

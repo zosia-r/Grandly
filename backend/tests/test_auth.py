@@ -359,6 +359,9 @@ async def test_senior_token_is_refused_by_caregiver_endpoints(client, verify_id_
     assert create_response.status_code == 403
     # A senior cannot become a caregiver either
     assert register_response.status_code == 403
+    # The sign-in method is checked first, so the senior is not told about an email
+    assert create_response.json()["detail"] == "Sign-in method not allowed"
+    assert register_response.json()["detail"] == "Sign-in method not allowed"
 
 
 @pytest.mark.parametrize(
@@ -369,9 +372,9 @@ async def test_senior_token_is_refused_by_caregiver_endpoints(client, verify_id_
             403,
             "Sign-in method not allowed",
         ),
-        # Not a senior's token, so the caregiver checks apply (and fail on the email first)
-        ({"firebase": {"sign_in_provider": "anonymous"}}, 403, "Email address is not verified"),
-        ({"firebase": {}}, 403, "Email address is not verified"),
+        # Not a senior's token, so the caregiver checks apply (and fail on the sign-in method)
+        ({"firebase": {"sign_in_provider": "anonymous"}}, 403, "Sign-in method not allowed"),
+        ({"firebase": {}}, 403, "Sign-in method not allowed"),
         ({"auth_time": None}, 401, "Invalid token"),
     ],
     ids=["password", "anonymous", "no-provider", "no-auth-time"],

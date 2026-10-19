@@ -1,10 +1,14 @@
 import hashlib
+import logging
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from firebase_admin import auth, exceptions
+from sqlalchemy import select, update
 
+from app.core.security import get_firebase_user
+from app.main import app
 from app.models import SeniorPairingCode
 from app.services import pairing_service
 from app.services.pairing_service import PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH, PAIRING_CODE_TTL
@@ -210,3 +214,179 @@ async def test_same_code_twice_for_one_senior_is_fine(client, db, monkeypatch, s
     assert (first.status_code, second.status_code) == (201, 201)
     [stored] = await stored_codes(db)
     assert stored.code_hash == pairing_service.hash_pairing_code("SAMECODE")
+
+
+# ============================================================
+# CLAIM PAIRING CODE
+# ============================================================
+
+CLAIM_URL = "/api/v1/pairing/claim"
+
+
+async def new_code(client, senior: dict) -> str:
+    response = await client.post(pairing_code_url(senior["id"]))
+    assert response.status_code == 201, response.text
+    return response.json()["code"]
+
+
+def phone_uid(senior: dict) -> str:
+    return f"senior:{senior['id']}"
+
+
+async def test_claim_pairing_code(client, db, firebase_auth, senior):
+    code = await new_code(client, senior)
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "custom_token": f"custom-token-for-{phone_uid(senior)}",
+        "senior_id": senior["id"],
+    }
+    assert response.headers["Cache-Control"] == "no-store"
+    assert firebase_auth.custom_token_uids == [phone_uid(senior)]
+    # The phone paired before (if any) is signed out
+    assert firebase_auth.revoked_uids == [phone_uid(senior)]
+    assert await stored_codes(db) == []
+
+
+async def test_claim_needs_no_bearer_token(client, senior):
+    code = await new_code(client, senior)
+    app.dependency_overrides.pop(get_firebase_user)
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 200
+
+
+async def test_claim_gives_the_senior_of_the_code(client, firebase_auth, caregiver, make_senior):
+    first = await make_senior(caregiver["id"])
+    second = await make_senior(caregiver["id"])
+    await new_code(client, first)
+    second_code = await new_code(client, second)
+
+    response = await client.post(CLAIM_URL, json={"code": second_code})
+
+    assert response.json()["senior_id"] == second["id"]
+    assert firebase_auth.custom_token_uids == [phone_uid(second)]
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [str.lower, lambda code: f"{code[:4]}-{code[4:]}", lambda code: f"  {code[:4]} {code[4:]} "],
+    ids=["lower-case", "dash", "spaces"],
+)
+async def test_claim_accepts_code_typed_by_hand(client, senior, typed):
+    code = await new_code(client, senior)
+
+    response = await client.post(CLAIM_URL, json={"code": typed(code)})
+
+    assert response.status_code == 200
+
+
+async def test_claim_with_the_same_code_twice_returns_400(client, firebase_auth, senior):
+    code = await new_code(client, senior)
+    await client.post(CLAIM_URL, json={"code": code})
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid or expired code"
+    assert firebase_auth.custom_token_uids == [phone_uid(senior)]
+
+
+async def test_claim_with_wrong_code_returns_400(client, db, firebase_auth, senior):
+    code = await new_code(client, senior)
+    wrong = "AAAAAAAA" if code != "AAAAAAAA" else "BBBBBBBB"
+
+    response = await client.post(CLAIM_URL, json={"code": wrong})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid or expired code"
+    assert firebase_auth.revoked_uids == firebase_auth.custom_token_uids == []
+    # The real code still works
+    assert len(await stored_codes(db)) == 1
+
+
+async def test_claim_with_expired_code_returns_400(client, db, firebase_auth, senior):
+    code = await new_code(client, senior)
+    await db.execute(
+        update(SeniorPairingCode).values(
+            expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)
+        )
+    )
+    await db.commit()
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid or expired code"
+    assert firebase_auth.revoked_uids == firebase_auth.custom_token_uids == []
+
+
+async def test_claim_with_replaced_code_returns_400(client, senior):
+    old_code = await new_code(client, senior)
+    new = await new_code(client, senior)
+
+    assert (await client.post(CLAIM_URL, json={"code": old_code})).status_code == 400
+    assert (await client.post(CLAIM_URL, json={"code": new})).status_code == 200
+
+
+async def test_claim_code_of_deleted_senior_returns_400(client, senior):
+    code = await new_code(client, senior)
+    await client.delete(f"/api/v1/seniors/{senior['id']}")
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"code": ""}, {"code": "A" * 33}, {"code": None}, {"code": "ABCDEFGH", "senior_id": str(uuid4())}],
+    ids=["missing", "empty", "too-long", "null", "extra-field"],
+)
+async def test_claim_invalid_payload_returns_422(client, firebase_auth, payload):
+    response = await client.post(CLAIM_URL, json=payload)
+
+    assert response.status_code == 422
+    assert firebase_auth.custom_token_uids == []
+
+
+async def test_first_pairing_with_no_firebase_user_yet(client, firebase_auth, senior):
+    # The Firebase user is created only when the phone signs in, so there is nothing to revoke
+    code = await new_code(client, senior)
+    firebase_auth.errors["revoke_refresh_tokens"] = auth.UserNotFoundError("No user record found")
+
+    response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 200
+    assert firebase_auth.custom_token_uids == [phone_uid(senior)]
+
+
+@pytest.mark.parametrize(
+    "call, error",
+    [
+        ("revoke_refresh_tokens", exceptions.UnavailableError("Firebase is down: secret-detail")),
+        ("create_custom_token", auth.TokenSignError("Failed to sign: secret-detail", None)),
+    ],
+    ids=["revoke", "sign"],
+)
+async def test_claim_when_firebase_fails_keeps_the_code(
+    client, db, firebase_auth, caplog, senior, call, error
+):
+    code = await new_code(client, senior)
+    firebase_auth.errors[call] = error
+
+    with caplog.at_level(logging.ERROR):
+        response = await client.post(CLAIM_URL, json={"code": code})
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Authentication service unavailable"
+    assert type(error).__name__ in caplog.text
+    assert "secret-detail" not in caplog.text
+    assert len(await stored_codes(db)) == 1
+
+    # Scanning the same code again works once Firebase is back
+    firebase_auth.errors.clear()
+    assert (await client.post(CLAIM_URL, json={"code": code})).status_code == 200

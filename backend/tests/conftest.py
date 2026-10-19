@@ -104,20 +104,40 @@ class FakeFirebaseAuth:
 
     def __init__(self) -> None:
         self.deleted_uids: list[str] = []
+        self.revoked_uids: list[str] = []
+        self.custom_token_uids: list[str] = []
         # Set to an exception instance to make the next calls raise it
         self.error: Exception | None = None
+        # The same for one call only, by name, e.g. errors["revoke_refresh_tokens"]
+        self.errors: dict[str, Exception] = {}
 
-    def delete_user(self, uid: str) -> None:
+    def _raise_if_failing(self, call: str) -> None:
         if self.error is not None:
             raise self.error
+        if call in self.errors:
+            raise self.errors[call]
+
+    def delete_user(self, uid: str) -> None:
+        self._raise_if_failing("delete_user")
         self.deleted_uids.append(uid)
+
+    def revoke_refresh_tokens(self, uid: str) -> None:
+        self._raise_if_failing("revoke_refresh_tokens")
+        self.revoked_uids.append(uid)
+
+    def create_custom_token(self, uid: str) -> bytes:
+        self._raise_if_failing("create_custom_token")
+        self.custom_token_uids.append(uid)
+        # The real one returns a signed JWT as bytes
+        return f"custom-token-for-{uid}".encode()
 
 
 @pytest.fixture(autouse=True)
 def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
     """Keep every test away from the real Firebase project."""
     fake = FakeFirebaseAuth()
-    monkeypatch.setattr(firebase_auth_module, "delete_user", fake.delete_user)
+    for call in ("delete_user", "revoke_refresh_tokens", "create_custom_token"):
+        monkeypatch.setattr(firebase_auth_module, call, getattr(fake, call))
     return fake
 
 

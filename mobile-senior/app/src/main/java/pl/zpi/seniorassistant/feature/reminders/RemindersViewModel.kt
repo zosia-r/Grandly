@@ -37,10 +37,7 @@ class RemindersViewModel @Inject constructor(
             val todayStr = LocalDate.now().toString()
             val sortedList = entities
                 .filter { it.date == todayStr }
-                .filter { entity ->
-                    val category = ReminderCategory.fromName(entity.categoryName)
-                    category != ReminderCategory.DOCTOR && category != ReminderCategory.BIRTHDAY
-                }.map { entity ->
+                .map { entity ->
                     ReminderItem(
                         id = entity.id,
                         title = entity.title,

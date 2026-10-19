@@ -41,6 +41,7 @@ fun CalendarScreen(
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
+
     val events by viewModel.events.collectAsState()
 
     var currentMonday by remember {
@@ -55,6 +56,10 @@ fun CalendarScreen(
 
     val monthYearFormatter = remember {
         DateTimeFormatter.ofPattern("LLLL yyyy", Locale("pl", "PL"))
+    }
+
+    LaunchedEffect(currentMonday) {
+        viewModel.loadEventsForWeek(currentMonday)
     }
 
     Column(

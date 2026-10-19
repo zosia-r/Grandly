@@ -16,7 +16,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import pl.zpi.seniorassistant.data.database.ReminderEntity
@@ -44,11 +43,11 @@ class CalendarViewModelTest {
     @Test
     fun eventsFlow_filtersDoctorAndBirthday_parsesDates_sortsAndGroupsByDate() = runTest(dispatcher) {
         val entities = listOf(
-            ReminderEntity(1L, "Wizyta 2", "DOCTOR", "14:00", "2025-05-10", null, false),
-            ReminderEntity(2L, "Leki", "MEDICATION", "08:00", "2025-05-10", null, false),
-            ReminderEntity(3L, "Wizyta 1", "DOCTOR", "09:00", "2025-05-10", null, false),
-            ReminderEntity(4L, "Urodziny", "BIRTHDAY", "12:00", "2025-05-12", null, false),
-            ReminderEntity(5L, "Bledna data", "DOCTOR", "10:00", "INVALID_DATE", null, false)
+            ReminderEntity(id = 1L, title = "Wizyta 2", categoryName = "DOCTOR", timeLabel = "14:00", date = "2025-05-10", rule = null, isDone = false),
+            ReminderEntity(id = 2L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10", rule = null, isDone = false),
+            ReminderEntity(id = 3L, title = "Wizyta 1", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10", rule = null, isDone = false),
+            ReminderEntity(id = 4L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "12:00", date = "2025-05-12", rule = null, isDone = false),
+            ReminderEntity(id = 5L, title = "Bledna data", categoryName = "DOCTOR", timeLabel = "10:00", date = "INVALID_DATE", rule = null, isDone = false)
         )
 
         every { repository.getAllReminders() } returns flowOf(entities)
@@ -76,6 +75,24 @@ class CalendarViewModelTest {
         assertEquals("Urodziny", date2Events[0].title)
 
         job.cancel()
+    }
+
+    @Test
+    fun loadEventsForWeek_invokesRepositoryWithWeekStartAndEnd() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+
+        val vm = CalendarViewModel(repository)
+        val monday = LocalDate.of(2025, 5, 12)
+
+        vm.loadEventsForWeek(monday)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            repository.fetchAndSyncRemindersForRange(
+                LocalDate.of(2025, 5, 12),
+                LocalDate.of(2025, 5, 18)
+            )
+        }
     }
 
     @Test

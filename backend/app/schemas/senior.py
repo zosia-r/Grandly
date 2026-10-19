@@ -55,7 +55,7 @@ class SeniorUpdate(BaseModel):
     timezone: str | None = None
     wake_up_alert_time: time | None = None
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     @field_validator("timezone")
     @classmethod

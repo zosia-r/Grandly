@@ -141,13 +141,21 @@ async def create_senior(
 # Fields that can be cleared with null in PATCH (null = feature turned off)
 NULLABLE_FIELDS = {"wake_up_alert_time"}
 
+# What the senior's phone may change; wake_up_alert_time is the caregiver's alert setting
+SENIOR_EDITABLE_FIELDS = {"first_name", "last_name", "timezone"}
+
 
 async def update_senior(
     db: AsyncSession,
     senior_id: UUID,
+    principal: Caregiver | Senior,
     data: SeniorUpdate,
 ) -> Senior:
-    senior = await get_senior_or_404(db, senior_id)
+    """Edit a senior: by its caregiver, or by the senior's own phone (only some fields).
+
+    Anyone else gets 404.
+    """
+    senior = await get_accessible_senior(db, senior_id, principal)
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
@@ -155,6 +163,14 @@ async def update_senior(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="At least one field must be provided",
         )
+
+    if isinstance(principal, Senior):
+        not_allowed = sorted(changes.keys() - SENIOR_EDITABLE_FIELDS)
+        if not_allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Only the caregiver can change: {', '.join(not_allowed)}",
+            )
 
     for field, value in changes.items():
         if value is None and field not in NULLABLE_FIELDS:

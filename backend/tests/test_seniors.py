@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
@@ -445,8 +445,8 @@ async def test_list_seniors_invalid_pagination_returns_422(client, caregiver, pa
 # UPDATE
 # ============================================================
 
-async def test_update_senior_changes_only_sent_fields(client, db, make_senior):
-    senior = await make_senior(first_name="Jan", last_name="Kowalski")
+async def test_update_senior_changes_only_sent_fields(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"], first_name="Jan", last_name="Kowalski")
 
     response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
 
@@ -460,8 +460,8 @@ async def test_update_senior_changes_only_sent_fields(client, db, make_senior):
     assert (await load_senior(db, senior["id"]))["first_name"] == "Piotr"
 
 
-async def test_update_senior_strips_names(client, make_senior):
-    senior = await make_senior()
+async def test_update_senior_strips_names(client, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
 
     response = await client.patch(f"{URL}{senior['id']}", json={"last_name": "  Nowak "})
 
@@ -469,8 +469,8 @@ async def test_update_senior_strips_names(client, make_senior):
     assert response.json()["last_name"] == "Nowak"
 
 
-async def test_update_senior_timezone(client, make_senior):
-    senior = await make_senior()
+async def test_update_senior_timezone(client, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
 
     response = await client.patch(f"{URL}{senior['id']}", json={"timezone": "Europe/London"})
 
@@ -479,8 +479,8 @@ async def test_update_senior_timezone(client, make_senior):
     assert response.json()["first_name"] == senior["first_name"]
 
 
-async def test_update_senior_wake_up_alert_time(client, make_senior):
-    senior = await make_senior()
+async def test_update_senior_wake_up_alert_time(client, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
 
     response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": "09:30"})
 
@@ -488,8 +488,10 @@ async def test_update_senior_wake_up_alert_time(client, make_senior):
     assert response.json()["wake_up_alert_time"] == "09:30:00"
 
 
-async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, db, make_senior):
-    senior = await make_senior(wake_up_alert_time="09:30")
+async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(
+    client, db, caregiver, make_senior
+):
+    senior = await make_senior(caregiver["id"], wake_up_alert_time="09:30")
 
     response = await client.patch(f"{URL}{senior['id']}", json={"wake_up_alert_time": None})
 
@@ -523,8 +525,8 @@ async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(client, 
         "invalid-wake-up-alert-time",
     ],
 )
-async def test_update_senior_invalid_payload_returns_422(client, db, make_senior, payload):
-    senior = await make_senior()
+async def test_update_senior_invalid_payload_returns_422(client, db, caregiver, make_senior, payload):
+    senior = await make_senior(caregiver["id"])
 
     response = await client.patch(f"{URL}{senior['id']}", json=payload)
 
@@ -532,10 +534,148 @@ async def test_update_senior_invalid_payload_returns_422(client, db, make_senior
     assert await load_senior(db, senior["id"]) == senior
 
 
-async def test_update_senior_not_found_returns_404(client):
+@pytest.mark.parametrize("whose", ["other", "unknown", "invalid"])
+async def test_update_senior_cannot_move_senior_to_another_caregiver(
+    client, db, caregiver, make_caregiver, make_senior, whose
+):
+    senior = await make_senior(caregiver["id"])
+    other_caregiver = await make_caregiver()
+    caregiver_id = {"other": other_caregiver["id"], "unknown": str(uuid4()), "invalid": "not-a-uuid"}[whose]
+
+    response = await client.patch(
+        f"{URL}{senior['id']}", json={"first_name": "Piotr", "caregiver_id": caregiver_id}
+    )
+
+    assert response.status_code == 422
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_update_senior_not_found_returns_404(client, caregiver):
     response = await client.patch(f"{URL}{uuid4()}", json={"first_name": "Piotr"})
 
     assert response.status_code == 404
+
+
+async def test_update_senior_without_token_returns_401(client, db, make_senior):
+    senior = await make_senior()
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 401
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_update_someone_elses_senior_returns_404(client, db, caregiver, make_senior):
+    other_senior = await make_senior()
+
+    response = await client.patch(f"{URL}{other_senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+    assert await load_senior(db, other_senior["id"]) == other_senior
+
+
+async def test_update_senior_without_caregiver_account_returns_403(client, db, sign_in, make_senior):
+    senior = await make_senior()
+    sign_in(uid="not-registered")
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Caregiver not registered"
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_senior_updates_own_names_and_timezone(client, db, make_senior, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.patch(
+        f"{URL}{senior['id']}",
+        json={"first_name": " Piotr ", "last_name": "Nowak", "timezone": "Europe/London"},
+    )
+
+    assert response.status_code == 200
+    expected = {**senior, "first_name": "Piotr", "last_name": "Nowak", "timezone": "Europe/London"}
+    assert response.json() == expected
+    assert await load_senior(db, senior["id"]) == expected
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"wake_up_alert_time": "11:00"},
+        {"wake_up_alert_time": None},
+        # Nothing is changed, not even the allowed field
+        {"first_name": "Piotr", "wake_up_alert_time": "11:00"},
+    ],
+    ids=["set-alert", "turn-alert-off", "with-allowed-field"],
+)
+async def test_senior_cannot_change_wake_up_alert_time(
+    client, db, make_senior, sign_in_senior, payload
+):
+    # The alert tells the caregiver the senior did not check in, so only the caregiver sets it
+    senior = await make_senior(wake_up_alert_time="09:30")
+    sign_in_senior(senior["id"])
+
+    response = await client.patch(f"{URL}{senior['id']}", json=payload)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only the caregiver can change: wake_up_alert_time"
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_senior_cannot_update_another_senior(
+    client, db, caregiver, make_senior, sign_in_senior
+):
+    # Even a senior of the same caregiver
+    senior = await make_senior(caregiver["id"])
+    other_senior = await make_senior(caregiver["id"])
+    sign_in_senior(senior["id"])
+
+    response = await client.patch(f"{URL}{other_senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+    assert await load_senior(db, other_senior["id"]) == other_senior
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{}, {"first_name": ""}, {"timezone": "Warsaw"}, {"caregiver_id": str(uuid4())}],
+    ids=["empty-body", "empty-first-name", "invalid-timezone", "caregiver-id"],
+)
+async def test_senior_update_invalid_payload_returns_422(
+    client, db, make_senior, sign_in_senior, payload
+):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.patch(f"{URL}{senior['id']}", json=payload)
+
+    assert response.status_code == 422
+    assert await load_senior(db, senior["id"]) == senior
+
+
+async def test_deleted_senior_phone_cannot_update(client, db, make_senior, sign_in_senior):
+    senior = await make_senior()
+    await db.delete(await db.get(Senior, UUID(senior["id"])))
+    await db.commit()
+    sign_in_senior(senior["id"])
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 401
+
+
+async def test_update_senior_does_not_need_recent_sign_in(client, sign_in, make_caregiver, make_senior):
+    user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(days=30))
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    senior = await make_senior(caregiver["id"])
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"first_name": "Piotr"})
+
+    assert response.status_code == 200
 
 
 # ============================================================

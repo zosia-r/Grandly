@@ -133,9 +133,13 @@ async def get_senior_endpoint(
 async def update_senior_endpoint(
     senior_id: UUID,
     data: SeniorUpdate,
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await update_senior(db, senior_id, data)
+    """Edit a senior: its caregiver may change everything, the senior's own phone only
+    the names and the timezone (other fields get 403). Anyone else gets 404.
+    """
+    return await update_senior(db, senior_id, principal, data)
 
 
 @router.delete(

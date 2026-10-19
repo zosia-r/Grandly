@@ -51,7 +51,8 @@ async def create_caregiver_endpoint(
 
     return caregiver
 
-
+# TODO: DELETE DUE TO SECURITY REASONS
+# for now, it stays just for easy testing
 @router.get("/", response_model=CaregiverPage)
 async def list_caregivers_endpoint(
     page: int = Query(default=1, ge=1),

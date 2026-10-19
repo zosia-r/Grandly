@@ -3,8 +3,9 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-from app.models import Senior, WakeUp
+from app.models import Senior, SeniorPairingCode, WakeUp
 
 URL = "/api/v1/seniors/"
 
@@ -509,6 +510,33 @@ async def test_delete_senior_also_deletes_wake_ups(client, db, make_senior):
     assert response.status_code == 204
     remaining = (await db.scalars(select(WakeUp.senior_id))).all()
     assert remaining == [UUID(other_senior["id"])]
+
+
+async def test_delete_senior_also_deletes_pairing_code(client, db, make_senior):
+    senior = await make_senior()
+    other_senior = await make_senior()
+    expires_at = datetime(2026, 10, 19, 12, 10, tzinfo=timezone.utc)
+    for s, code_hash in ((senior, "a" * 64), (other_senior, "b" * 64)):
+        db.add(SeniorPairingCode(senior_id=UUID(s["id"]), code_hash=code_hash, expires_at=expires_at))
+    await db.commit()
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    remaining = (await db.scalars(select(SeniorPairingCode.senior_id))).all()
+    assert remaining == [UUID(other_senior["id"])]
+
+
+async def test_pairing_code_hash_is_unique(db, make_senior):
+    first, second = await make_senior(), await make_senior()
+    expires_at = datetime(2026, 10, 19, 12, 10, tzinfo=timezone.utc)
+    db.add(SeniorPairingCode(senior_id=UUID(first["id"]), code_hash="a" * 64, expires_at=expires_at))
+    await db.commit()
+
+    db.add(SeniorPairingCode(senior_id=UUID(second["id"]), code_hash="a" * 64, expires_at=expires_at))
+    with pytest.raises(IntegrityError):
+        await db.commit()
+    await db.rollback()
 
 
 async def test_delete_senior_not_found_returns_404(client):

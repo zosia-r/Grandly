@@ -76,14 +76,15 @@ async def create_pairing_code_endpoint(
 async def list_seniors_endpoint(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
-    caregiver_id: UUID | None = Query(default=None),
+    caregiver: Caregiver = Depends(get_current_caregiver),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorPage:
+    """The logged-in caregiver's seniors; the caregiver comes from the token, not a parameter."""
     return await list_seniors(
         db,
+        caregiver.id,
         page=page,
         limit=limit,
-        caregiver_id=caregiver_id,
     )
 
 

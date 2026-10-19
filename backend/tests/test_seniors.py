@@ -321,7 +321,10 @@ async def test_get_senior_invalid_id_returns_422(client, caregiver):
 # LIST
 # ============================================================
 
-async def test_list_seniors_empty(client):
+async def test_list_seniors_empty(client, caregiver, make_senior):
+    # Seniors of other caregivers do not count
+    await make_senior()
+
     response = await client.get(URL)
 
     assert response.status_code == 200
@@ -334,8 +337,68 @@ async def test_list_seniors_empty(client):
     }
 
 
-async def test_list_seniors_sorted_by_last_then_first_name(client, make_caregiver, make_senior):
-    caregiver_id = (await make_caregiver())["id"]
+async def test_list_seniors_returns_only_own_seniors(client, caregiver, make_caregiver, make_senior):
+    other_caregiver = await make_caregiver()
+    await make_senior(caregiver["id"], last_name="Kowalski")
+    await make_senior(other_caregiver["id"], last_name="Zielinski")
+    await make_senior(caregiver["id"], last_name="Wisniewski")
+
+    response = await client.get(URL)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [s["last_name"] for s in body["items"]] == ["Kowalski", "Wisniewski"]
+    assert all(s["caregiver_id"] == caregiver["id"] for s in body["items"])
+    assert body["total"] == 2
+    assert body["total_pages"] == 1
+
+
+@pytest.mark.parametrize("whose", ["other", "unknown", "invalid"])
+async def test_list_seniors_ignores_caregiver_id_parameter(
+    client, caregiver, make_caregiver, make_senior, whose
+):
+    # The old filter must not give access to someone else's seniors
+    other_caregiver = await make_caregiver()
+    await make_senior(caregiver["id"], last_name="Kowalski")
+    await make_senior(other_caregiver["id"], last_name="Zielinski")
+    caregiver_id = {"other": other_caregiver["id"], "unknown": str(uuid4()), "invalid": "not-a-uuid"}[whose]
+
+    response = await client.get(URL, params={"caregiver_id": caregiver_id})
+
+    assert response.status_code == 200
+    assert [s["last_name"] for s in response.json()["items"]] == ["Kowalski"]
+
+
+async def test_list_seniors_without_token_returns_401(client, make_senior):
+    await make_senior()
+
+    response = await client.get(URL)
+
+    assert response.status_code == 401
+
+
+async def test_list_seniors_without_caregiver_account_returns_403(client, sign_in, make_senior):
+    await make_senior()
+    sign_in(uid="not-registered")
+
+    response = await client.get(URL)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Caregiver not registered"
+
+
+async def test_list_seniors_refuses_senior_token(client, make_senior, sign_in_senior):
+    # The phone reads its own senior with GET /seniors/{id}, the list is for caregivers
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.get(URL)
+
+    assert response.status_code == 403
+
+
+async def test_list_seniors_sorted_by_last_then_first_name(client, caregiver, make_senior):
+    caregiver_id = caregiver["id"]
     await make_senior(caregiver_id, first_name="Zenon", last_name="Nowak")
     await make_senior(caregiver_id, first_name="Adam", last_name="Nowak")
     await make_senior(caregiver_id, first_name="Ewa", last_name="Kowalska")
@@ -347,10 +410,12 @@ async def test_list_seniors_sorted_by_last_then_first_name(client, make_caregive
     assert names == [("Kowalska", "Ewa"), ("Nowak", "Adam"), ("Nowak", "Zenon")]
 
 
-async def test_list_seniors_pagination(client, make_caregiver, make_senior):
-    caregiver_id = (await make_caregiver())["id"]
+async def test_list_seniors_pagination(client, caregiver, make_caregiver, make_senior):
+    caregiver_id = caregiver["id"]
     for last_name in ["A", "B", "C"]:
         await make_senior(caregiver_id, last_name=last_name)
+    # Another caregiver's senior would land on the pages if it were not filtered out
+    await make_senior((await make_caregiver())["id"], last_name="AA")
 
     first_page = (await client.get(URL, params={"page": 1, "limit": 2})).json()
     second_page = (await client.get(URL, params={"page": 2, "limit": 2})).json()
@@ -370,72 +435,8 @@ async def test_list_seniors_pagination(client, make_caregiver, make_senior):
     [{"page": 0}, {"limit": 0}, {"limit": 101}],
     ids=["page-zero", "limit-zero", "limit-too-high"],
 )
-async def test_list_seniors_invalid_pagination_returns_422(client, params):
+async def test_list_seniors_invalid_pagination_returns_422(client, caregiver, params):
     response = await client.get(URL, params=params)
-
-    assert response.status_code == 422
-
-
-# ============================================================
-# LIST - caregiver filter
-# ============================================================
-
-async def test_list_seniors_filtered_by_caregiver(client, make_caregiver, make_senior):
-    first_caregiver = (await make_caregiver())["id"]
-    second_caregiver = (await make_caregiver())["id"]
-    await make_senior(first_caregiver, last_name="Kowalski")
-    await make_senior(first_caregiver, last_name="Wisniewski")
-    await make_senior(second_caregiver, last_name="Zielinski")
-
-    response = await client.get(URL, params={"caregiver_id": first_caregiver})
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["total"] == 2
-    assert body["total_pages"] == 1
-    assert [s["last_name"] for s in body["items"]] == ["Kowalski", "Wisniewski"]
-    assert all(s["caregiver_id"] == first_caregiver for s in body["items"])
-
-
-async def test_list_seniors_filter_with_pagination(client, make_caregiver, make_senior):
-    first_caregiver = (await make_caregiver())["id"]
-    second_caregiver = (await make_caregiver())["id"]
-    for last_name in ["A", "B", "C"]:
-        await make_senior(first_caregiver, last_name=last_name)
-    await make_senior(second_caregiver, last_name="D")
-
-    response = await client.get(
-        URL, params={"caregiver_id": first_caregiver, "page": 2, "limit": 2}
-    )
-
-    body = response.json()
-    assert [s["last_name"] for s in body["items"]] == ["C"]
-    assert body["total"] == 3
-    assert body["total_pages"] == 2
-
-
-async def test_list_seniors_without_filter_returns_all(client, make_senior):
-    await make_senior()
-    await make_senior()
-
-    response = await client.get(URL)
-
-    assert response.status_code == 200
-    assert response.json()["total"] == 2
-
-
-async def test_list_seniors_unknown_caregiver_returns_empty_page(client, make_senior):
-    await make_senior()
-
-    response = await client.get(URL, params={"caregiver_id": str(uuid4())})
-
-    assert response.status_code == 200
-    assert response.json()["items"] == []
-    assert response.json()["total"] == 0
-
-
-async def test_list_seniors_invalid_caregiver_id_returns_422(client):
-    response = await client.get(URL, params={"caregiver_id": "not-a-uuid"})
 
     assert response.status_code == 422
 

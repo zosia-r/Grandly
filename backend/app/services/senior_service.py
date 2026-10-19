@@ -78,14 +78,12 @@ async def get_accessible_senior(
 
 async def list_seniors(
     db: AsyncSession,
+    caregiver_id: UUID,
     page: int = 1,
     limit: int = 20,
-    caregiver_id: UUID | None = None,
 ) -> dict:
-    query = select(Senior)
-
-    if caregiver_id is not None:
-        query = query.where(Senior.caregiver_id == caregiver_id)
+    """A page of the logged-in caregiver's seniors."""
+    query = select(Senior).where(Senior.caregiver_id == caregiver_id)
 
     count_result = await db.execute(
         select(func.count()).select_from(query.subquery())

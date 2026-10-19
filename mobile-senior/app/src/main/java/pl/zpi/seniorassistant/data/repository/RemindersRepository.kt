@@ -1,7 +1,11 @@
 package pl.zpi.seniorassistant.data.repository
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 import pl.zpi.seniorassistant.core.network.*
+import pl.zpi.seniorassistant.core.notifications.ReminderScheduler
 import pl.zpi.seniorassistant.data.database.ReminderDao
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 import java.time.DayOfWeek
@@ -13,10 +17,13 @@ import javax.inject.Singleton
 @Singleton
 class RemindersRepository @Inject constructor(
     private val apiService: BackendApiService,
-    private val reminderDao: ReminderDao
+    private val reminderDao: ReminderDao,
+    @ApplicationContext private val context: Context
 ) {
     fun getAllReminders(): Flow<List<ReminderEntity>> {
-        return reminderDao.getAllReminders()
+        return reminderDao.getAllReminders().onEach { reminders ->
+            ReminderScheduler.scheduleAllUpcomingNotifications(context, reminders)
+        }
     }
 
     suspend fun fetchAndSyncRemindersForRange(startDate: LocalDate, endDate: LocalDate) {
@@ -109,6 +116,10 @@ class RemindersRepository @Inject constructor(
     suspend fun toggleTaskCompletion(id: Long, isDone: Boolean) {
         reminderDao.updateTaskCompletion(id, isDone)
 
+        if (isDone) {
+            ReminderScheduler.cancelNotification(context, id)
+        }
+
         val unsyncedList = reminderDao.getUnsyncedReminders()
         val entity = unsyncedList.find { it.id == id } ?: return
 
@@ -132,11 +143,13 @@ class RemindersRepository @Inject constructor(
         if (entity != null) {
             deleteReminder(id, entity)
         } else {
+            ReminderScheduler.cancelNotification(context, id)
             reminderDao.deleteReminderDirectly(id)
         }
     }
 
     suspend fun deleteReminder(id: Long, entity: ReminderEntity) {
+        ReminderScheduler.cancelNotification(context, id)
         if (entity.remoteId == null) {
             reminderDao.deleteReminderDirectly(id)
         } else {

@@ -149,19 +149,30 @@ def make_caregiver(db):
 
 
 @pytest.fixture
-def make_senior(client, make_caregiver):
-    """Create a senior through the API (with a new caregiver unless one is given)."""
+def make_senior(client, db, sign_in, make_caregiver):
+    """Create a senior through the API (with a new caregiver unless one is given).
+
+    The request is sent as that caregiver; the test's own sign-in is restored afterwards.
+    """
 
     async def _make(caregiver_id: str | None = None, **overrides) -> dict:
         if caregiver_id is None:
             caregiver_id = (await make_caregiver())["id"]
-        payload = {
-            "first_name": "Jan",
-            "last_name": "Kowalski",
-            "caregiver_id": caregiver_id,
-            **overrides,
-        }
-        response = await client.post("/api/v1/seniors/", json=payload)
+        firebase_uid = await db.scalar(
+            select(Caregiver.firebase_uid).where(Caregiver.id == UUID(caregiver_id))
+        )
+        payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
+
+        previous_sign_in = app.dependency_overrides.get(get_firebase_user)
+        sign_in(uid=firebase_uid)
+        try:
+            response = await client.post("/api/v1/seniors/", json=payload)
+        finally:
+            if previous_sign_in is None:
+                app.dependency_overrides.pop(get_firebase_user, None)
+            else:
+                app.dependency_overrides[get_firebase_user] = previous_sign_in
+
         assert response.status_code == 201, response.text
         return response.json()
 

@@ -2,24 +2,30 @@ from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.models import WakeUp
+from app.models import Senior, WakeUp
 
 URL = "/api/v1/seniors/"
+
+
+@pytest.fixture
+async def caregiver(sign_in, make_caregiver) -> dict:
+    """The registered caregiver the test's requests are sent as."""
+    user = sign_in()
+    return await make_caregiver(firebase_uid=user.uid)
+
+
+async def count_seniors(db) -> int:
+    return await db.scalar(select(func.count()).select_from(Senior))
 
 
 # ============================================================
 # CREATE
 # ============================================================
 
-async def test_create_senior(client, make_caregiver):
-    caregiver = await make_caregiver()
-
-    response = await client.post(
-        URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "caregiver_id": caregiver["id"]},
-    )
+async def test_create_senior(client, db, caregiver):
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
 
     assert response.status_code == 201
     body = response.json()
@@ -30,18 +36,71 @@ async def test_create_senior(client, make_caregiver):
     assert body["wake_up_alert_time"] is None
     assert "id" in body
 
+    stored = await db.get(Senior, UUID(body["id"]))
+    assert str(stored.caregiver_id) == caregiver["id"]
 
-async def test_create_senior_with_wake_up_alert_time(client, make_caregiver):
-    caregiver = await make_caregiver()
+
+async def test_create_senior_without_token_returns_401(client, db, make_caregiver):
+    await make_caregiver()
+
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+
+    assert response.status_code == 401
+    assert await count_seniors(db) == 0
+
+
+async def test_create_senior_without_caregiver_account_returns_403(client, db, sign_in, make_caregiver):
+    # Signed in to Firebase, but POST /caregivers/ was never called for this user
+    await make_caregiver(firebase_uid="someone-else")
+    sign_in(uid="not-registered")
+
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Caregiver not registered"
+    assert await count_seniors(db) == 0
+
+
+async def test_create_senior_is_added_to_the_signed_in_caregiver(
+    client, db, sign_in, make_caregiver
+):
+    first = await make_caregiver(firebase_uid="first-uid")
+    second = await make_caregiver(firebase_uid="second-uid")
+
+    sign_in(uid="second-uid")
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+
+    assert response.status_code == 201
+    assert response.json()["caregiver_id"] == second["id"]
+    assert response.json()["caregiver_id"] != first["id"]
+
+
+@pytest.mark.parametrize("whose", ["own", "other", "unknown", "invalid"])
+async def test_create_senior_with_caregiver_id_in_body_returns_422(
+    client, db, caregiver, make_caregiver, whose
+):
+    # The caregiver comes only from the token, so nobody can add a senior to someone else
+    other = await make_caregiver()
+    caregiver_id = {
+        "own": caregiver["id"],
+        "other": other["id"],
+        "unknown": str(uuid4()),
+        "invalid": "not-a-uuid",
+    }[whose]
 
     response = await client.post(
         URL,
-        json={
-            "first_name": "Jan",
-            "last_name": "Kowalski",
-            "caregiver_id": caregiver["id"],
-            "wake_up_alert_time": "10:00",
-        },
+        json={"first_name": "Jan", "last_name": "Kowalski", "caregiver_id": caregiver_id},
+    )
+
+    assert response.status_code == 422
+    assert await count_seniors(db) == 0
+
+
+async def test_create_senior_with_wake_up_alert_time(client, caregiver):
+    response = await client.post(
+        URL,
+        json={"first_name": "Jan", "last_name": "Kowalski", "wake_up_alert_time": "10:00"},
     )
 
     assert response.status_code == 201
@@ -50,16 +109,13 @@ async def test_create_senior_with_wake_up_alert_time(client, make_caregiver):
 
 @pytest.mark.parametrize("wake_up_alert_time", ["25:00", "10am", "tomorrow"])
 async def test_create_senior_invalid_wake_up_alert_time_returns_422(
-    client, make_caregiver, wake_up_alert_time
+    client, caregiver, wake_up_alert_time
 ):
-    caregiver = await make_caregiver()
-
     response = await client.post(
         URL,
         json={
             "first_name": "Jan",
             "last_name": "Kowalski",
-            "caregiver_id": caregiver["id"],
             "wake_up_alert_time": wake_up_alert_time,
         },
     )
@@ -67,17 +123,10 @@ async def test_create_senior_invalid_wake_up_alert_time_returns_422(
     assert response.status_code == 422
 
 
-async def test_create_senior_with_timezone(client, make_caregiver):
-    caregiver = await make_caregiver()
-
+async def test_create_senior_with_timezone(client, caregiver):
     response = await client.post(
         URL,
-        json={
-            "first_name": "Jan",
-            "last_name": "Kowalski",
-            "caregiver_id": caregiver["id"],
-            "timezone": "America/New_York",
-        },
+        json={"first_name": "Jan", "last_name": "Kowalski", "timezone": "America/New_York"},
     )
 
     assert response.status_code == 201
@@ -89,43 +138,21 @@ async def test_create_senior_with_timezone(client, make_caregiver):
     ["Warsaw", "Mars/Olympus", "", "../etc/passwd"],
     ids=["city-only", "unknown", "empty", "path"],
 )
-async def test_create_senior_invalid_timezone_returns_422(client, make_caregiver, timezone):
-    caregiver = await make_caregiver()
-
+async def test_create_senior_invalid_timezone_returns_422(client, caregiver, timezone):
     response = await client.post(
         URL,
-        json={
-            "first_name": "Jan",
-            "last_name": "Kowalski",
-            "caregiver_id": caregiver["id"],
-            "timezone": timezone,
-        },
+        json={"first_name": "Jan", "last_name": "Kowalski", "timezone": timezone},
     )
 
     assert response.status_code == 422
 
 
-async def test_create_senior_strips_names(client, make_caregiver):
-    caregiver = await make_caregiver()
-
-    response = await client.post(
-        URL,
-        json={"first_name": "  Jan ", "last_name": " Kowalski  ", "caregiver_id": caregiver["id"]},
-    )
+async def test_create_senior_strips_names(client, caregiver):
+    response = await client.post(URL, json={"first_name": "  Jan ", "last_name": " Kowalski  "})
 
     assert response.status_code == 201
     assert response.json()["first_name"] == "Jan"
     assert response.json()["last_name"] == "Kowalski"
-
-
-async def test_create_senior_unknown_caregiver_returns_404(client):
-    response = await client.post(
-        URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "caregiver_id": str(uuid4())},
-    )
-
-    assert response.status_code == 404
-    assert (await client.get(URL)).json()["total"] == 0
 
 
 @pytest.mark.parametrize(
@@ -149,27 +176,11 @@ async def test_create_senior_unknown_caregiver_returns_404(client):
         "missing-last-name",
     ],
 )
-async def test_create_senior_invalid_payload_returns_422(client, make_caregiver, payload):
-    caregiver = await make_caregiver()
-
-    response = await client.post(URL, json={**payload, "caregiver_id": caregiver["id"]})
-
-    assert response.status_code == 422
-
-
-@pytest.mark.parametrize(
-    "caregiver_id",
-    [None, "not-a-uuid"],
-    ids=["missing-caregiver-id", "invalid-caregiver-id"],
-)
-async def test_create_senior_invalid_caregiver_id_returns_422(client, caregiver_id):
-    payload = {"first_name": "Jan", "last_name": "Kowalski"}
-    if caregiver_id is not None:
-        payload["caregiver_id"] = caregiver_id
-
+async def test_create_senior_invalid_payload_returns_422(client, db, caregiver, payload):
     response = await client.post(URL, json=payload)
 
     assert response.status_code == 422
+    assert await count_seniors(db) == 0
 
 
 # ============================================================

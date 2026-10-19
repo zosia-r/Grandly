@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import get_current_caregiver
 from app.db.session import get_db
+from app.models.caregiver import Caregiver
 from app.schemas.occurrence import OccurrenceResponse
 from app.schemas.reminder import ReminderPage
 from app.schemas.senior import (
@@ -36,9 +38,11 @@ router = APIRouter(
 )
 async def create_senior_endpoint(
     data: SeniorCreate,
+    caregiver: Caregiver = Depends(get_current_caregiver),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await create_senior(db, data)
+    """Add a senior to the logged-in caregiver."""
+    return await create_senior(db, caregiver.id, data)
 
 
 @router.get("/", response_model=SeniorPage)

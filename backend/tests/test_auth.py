@@ -270,6 +270,54 @@ async def test_get_recently_signed_in_user_limit(signed_in_ago, accepted):
 
 
 # ============================================================
+# CAREGIVER ACCOUNT (get_current_caregiver)
+# ============================================================
+
+CAREGIVER_ONLY_URL = "/api/v1/seniors/"
+SENIOR_PAYLOAD = {"first_name": "Jan", "last_name": "Kowalski"}
+
+
+async def test_caregiver_is_found_by_uid_from_token(client, verify_id_token):
+    caregiver = (await client.post(PROTECTED_URL, headers=AUTH_HEADER)).json()
+
+    response = await client.post(CAREGIVER_ONLY_URL, headers=AUTH_HEADER, json=SENIOR_PAYLOAD)
+
+    assert response.status_code == 201
+    assert response.json()["caregiver_id"] == caregiver["id"]
+
+
+async def test_valid_token_without_caregiver_account_returns_403(client, db, verify_id_token):
+    await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+    verify_id_token.result = {**VALID_CLAIMS, "uid": "another-firebase-uid"}
+
+    response = await client.post(CAREGIVER_ONLY_URL, headers=AUTH_HEADER, json=SENIOR_PAYLOAD)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Caregiver not registered"
+
+
+@pytest.mark.parametrize(
+    ("claims", "expected_status"),
+    [
+        ({**VALID_CLAIMS, "firebase": {"sign_in_provider": "custom"}}, 403),
+        ({**VALID_CLAIMS, "email_verified": False}, 403),
+        ({key: value for key, value in VALID_CLAIMS.items() if key != "auth_time"}, 401),
+    ],
+    ids=["custom-token", "unverified-email", "no-auth-time"],
+)
+async def test_caregiver_account_still_needs_valid_google_token(
+    client, verify_id_token, claims, expected_status
+):
+    # Same uid as a registered caregiver, but the token itself is not accepted
+    await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+    verify_id_token.result = claims
+
+    response = await client.post(CAREGIVER_ONLY_URL, headers=AUTH_HEADER, json=SENIOR_PAYLOAD)
+
+    assert response.status_code == expected_status
+
+
+# ============================================================
 # FIREBASE CREDENTIALS PATH
 # ============================================================
 

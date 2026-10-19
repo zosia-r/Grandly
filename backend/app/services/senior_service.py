@@ -5,7 +5,6 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
 
@@ -75,22 +74,11 @@ async def list_seniors(
 
 async def create_senior(
     db: AsyncSession,
+    caregiver_id: UUID,
     data: SeniorCreate,
 ) -> Senior:
-    caregiver_result = await db.execute(
-        select(Caregiver).where(
-            Caregiver.id == data.caregiver_id
-        )
-    )
-    caregiver = caregiver_result.scalar_one_or_none()
-
-    if caregiver is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Caregiver not found",
-        )
-
-    senior = Senior(**data.model_dump())
+    """Add a senior to the logged-in caregiver."""
+    senior = Senior(**data.model_dump(), caregiver_id=caregiver_id)
     db.add(senior)
 
     try:

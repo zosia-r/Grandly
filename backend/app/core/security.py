@@ -6,6 +6,11 @@ from fastapi import Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin import auth, exceptions
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import get_db
+from app.models.caregiver import Caregiver
 
 logger = logging.getLogger(__name__)
 
@@ -130,3 +135,24 @@ async def get_recently_signed_in_user(
         raise _unauthorized("Recent login required")
 
     return firebase_user
+
+
+async def get_current_caregiver(
+    firebase_user: FirebaseUser = Depends(get_firebase_user),
+    db: AsyncSession = Depends(get_db),
+) -> Caregiver:
+    """The caregiver account of the logged-in Firebase user.
+
+    The account is created by POST /caregivers/ on the first login, a user without an account gets 403.
+    """
+    caregiver = await db.scalar(
+        select(Caregiver).where(Caregiver.firebase_uid == firebase_user.uid)
+    )
+
+    if caregiver is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Caregiver not registered",
+        )
+
+    return caregiver

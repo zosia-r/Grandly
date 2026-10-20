@@ -1,0 +1,40 @@
+import { apiFetch } from "./client";
+import type { Senior } from "../features/seniors/seniors-data";
+
+interface SeniorResponse {
+  id: string;
+  first_name: string;
+  last_name: string;
+  caregiver_id: string;
+  timezone: string;
+  wake_up_alert_time: string | null; // "HH:MM:SS"
+}
+
+interface SeniorPage {
+  items: SeniorResponse[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+// The backend's maximum page size
+const PAGE_LIMIT = 100;
+
+const toSenior = (senior: SeniorResponse): Senior => ({
+  id: senior.id,
+  first_name: senior.first_name,
+  last_name: senior.last_name,
+  wake_up_alert_time: senior.wake_up_alert_time?.slice(0, 5) ?? null,
+});
+
+// All seniors of the signed-in caregiver (the backend takes the caregiver from the token)
+export const listSeniors = async (): Promise<Senior[]> => {
+  const seniors: Senior[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const result = await apiFetch<SeniorPage>(`/api/v1/seniors/?page=${page}&limit=${PAGE_LIMIT}`);
+    seniors.push(...result.items.map(toSenior));
+    if (page >= result.total_pages) return seniors;
+  }
+};

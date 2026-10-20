@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, UserPlus } from 'lucide-react';
+import { listSeniors } from '../api/seniors';
 import {
-  MOCK_SENIORS,
   getSeniorFullName,
   getSeniorInitials,
   type Senior,
@@ -10,15 +10,41 @@ import {
 import { AddSeniorModal } from './AddSeniorModal';
 import { PairingQrModal } from './PairingQrModal';
 export const SeniorSwitcher = () => {
-  // MOCK
-  const [seniors, setSeniors] = useState<Senior[]>(MOCK_SENIORS);
-  const [selectedId, setSelectedId] = useState<string | null>(MOCK_SENIORS[0]?.id ?? null);
+  const [seniors, setSeniors] = useState<Senior[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [pairingSenior, setPairingSenior] = useState<Senior | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selected = seniors.find((senior) => senior.id === selectedId) ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    listSeniors()
+      .then((loaded) => {
+        if (cancelled) return;
+        setSeniors(loaded);
+        setSelectedId((current) => current ?? loaded[0]?.id ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const placeholderLabel = isLoading
+    ? 'Ładowanie…'
+    : loadFailed
+      ? 'Nie udało się pobrać podopiecznych'
+      : 'Brak podopiecznych';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,7 +99,7 @@ export const SeniorSwitcher = () => {
         <div className="min-w-0 flex-1">
           <p className="text-[11px] uppercase tracking-wide text-gray-300">Podopieczny</p>
           <p className="font-semibold text-sm leading-snug wrap-break-word">
-            {selected ? getSeniorFullName(selected) : 'Brak podopiecznych'}
+            {selected ? getSeniorFullName(selected) : placeholderLabel}
           </p>
         </div>
         <ChevronDown

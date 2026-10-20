@@ -10,6 +10,7 @@ import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
 import { AlertsProvider } from './features/alerts/AlertsProvider';
 import { CalendarProvider } from './features/calendar/CalendarProvider';
+import { SeniorsProvider } from './features/seniors/SeniorsProvider';
 import { ROUTES } from './routes';
 
 function App() {
@@ -24,7 +25,13 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route
+              element={
+                <SeniorsProvider>
+                  <Layout />
+                </SeniorsProvider>
+              }
+            >
               <Route path={ROUTES.dashboard} element={<Dashboard />} />
               <Route path={ROUTES.alerts} element={<Alerts />} />
               <Route path={ROUTES.calendar} element={<Calendar />} />

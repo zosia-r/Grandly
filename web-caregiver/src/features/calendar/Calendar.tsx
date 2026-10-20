@@ -14,6 +14,8 @@ import {
 } from './calendar-data';
 import { useCalendar } from './calendar-context';
 import { CalendarAddModal } from './CalendarAddModal';
+import { useSeniors } from '../seniors/seniors-context';
+import { getSeniorFullName } from '../seniors/seniors-data';
 
 const PLAN_ICONS: Record<PlanItemType, React.ReactNode> = {
   MEASUREMENT: <Activity size={18} />,
@@ -27,6 +29,7 @@ type CalendarValue = Date | null | [Date | null, Date | null];
 
 export const Calendar: React.FC = () => {
   const { eventsByDate, getDailyPlan } = useCalendar();
+  const { selectedSenior } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isAddOpen, setIsAddOpen] = useState(false);
 
@@ -50,6 +53,9 @@ export const Calendar: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Kalendarz</h1>
+          {selectedSenior && (
+            <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
+          )}
           <p className="text-gray-500 mt-1">Kalendarz i szczegółowy plan dnia</p>
         </div>
         <PrimaryButton icon={<Plus size={16} />} onClick={() => setIsAddOpen(true)}>

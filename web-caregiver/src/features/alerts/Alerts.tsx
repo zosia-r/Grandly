@@ -4,9 +4,12 @@ import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, fil
 import { MOCK_TODAY } from './alerts-mock';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
+import { useSeniors } from '../seniors/seniors-context';
+import { getSeniorFullName } from '../seniors/seniors-data';
 
 export const Alerts = () => {
   const { alerts, markAllAsRead } = useAlerts();
+  const { selectedSenior } = useSeniors();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
 
@@ -20,6 +23,9 @@ export const Alerts = () => {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Powiadomienia</h1>
+          {selectedSenior && (
+            <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
+          )}
           <p className="text-gray-500 mt-1">
             {unreadCount} {pluralizePl(unreadCount, 'nieprzeczytane', 'nieprzeczytane', 'nieprzeczytanych')}
           </p>

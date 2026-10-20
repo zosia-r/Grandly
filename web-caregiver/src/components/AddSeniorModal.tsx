@@ -38,13 +38,15 @@ export const AddSeniorModal = ({
   onSubmit,
 }: {
   onClose: () => void;
-  onSubmit: (data: SeniorFormData) => void;
+  onSubmit: (data: SeniorFormData) => Promise<void>;
 }) => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [hasWakeUpAlert, setHasWakeUpAlert] = useState(false);
   const [wakeUpTime, setWakeUpTime] = useState('09:00');
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -57,8 +59,9 @@ export const AddSeniorModal = ({
   const previewName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
   const previewInitials = `${firstName.trim()[0] ?? ''}${lastName.trim()[0] ?? ''}`.toUpperCase();
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const data: SeniorFormData = {
       first_name: firstName.trim(),
       last_name: lastName.trim(),
@@ -67,7 +70,16 @@ export const AddSeniorModal = ({
     const fieldErrors = validate(data);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) return;
-    onSubmit(data);
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      // On success the parent closes the modal, so the state is not reset here
+      await onSubmit(data);
+    } catch {
+      setSubmitError('Nie udało się dodać podopiecznego. Spróbuj ponownie.');
+      setIsSubmitting(false);
+    }
   };
 
   const clearError = (field: keyof FieldErrors) =>
@@ -235,6 +247,12 @@ export const AddSeniorModal = ({
                 </div>
               </div>
             </div>
+
+            {submitError && (
+              <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700">
+                {submitError}
+              </p>
+            )}
           </div>
 
           <div className="mt-8 flex flex-col-reverse gap-2 border-t border-[#EFEBF6] bg-[#FAF9FC] px-7 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
@@ -247,9 +265,10 @@ export const AddSeniorModal = ({
             </button>
             <button
               type="submit"
-              className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
+              disabled={isSubmitting}
+              className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0 disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0"
             >
-              Dodaj podopiecznego
+              {isSubmitting ? 'Dodawanie…' : 'Dodaj podopiecznego'}
             </button>
           </div>
         </form>

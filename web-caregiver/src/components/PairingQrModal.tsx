@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { X } from 'lucide-react';
-import logoLight from '../assets/logo_light.svg';
-import { getSeniorFullName, MOCK_PAIRING_CODE, PAIRING_CODE_TTL_MS, type Senior } from '../features/seniors/seniors-data';
+import { LoaderCircle, TimerOff, X } from 'lucide-react';
+import logoDark from '../assets/logo_dark.svg';
+import { createPairingCode } from '../api/seniors';
+import { getSeniorFullName, type Senior } from '../features/seniors/seniors-data';
+
+type PairingState =
+  | { status: 'loading' }
+  // ttlMs: the code's lifetime as seen at receipt, the base of the progress bar
+  | { status: 'ready'; code: string; expiresAt: number; ttlMs: number }
+  | { status: 'expired' }
+  | { status: 'error' };
 
 const modalKeyframes = `
 @keyframes senior-modal-backdrop { from { opacity: 0; } to { opacity: 1; } }
@@ -24,6 +32,9 @@ const formatRemaining = (ms: number) => {
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
 };
 
+// "K7MPQ2XA" -> "K7MP-Q2XA", easier to type in; the backend ignores the dash
+const formatCode = (code: string) => code.replace(/^(.{4})(?=.)/, '$1-');
+
 export const PairingQrModal = ({
   senior,
   onClose,
@@ -31,18 +42,45 @@ export const PairingQrModal = ({
   senior: Senior;
   onClose: () => void;
 }) => {
-  const [remainingMs, setRemainingMs] = useState(PAIRING_CODE_TTL_MS);
+  const [pairing, setPairing] = useState<PairingState>({ status: 'loading' });
+  const [remainingMs, setRemainingMs] = useState(0);
+  // Bumped to request a new code
+  const [attempt, setAttempt] = useState(0);
 
-  // The code is no longer valid after the TTL, so the window closes itself
   useEffect(() => {
-    const expiresAt = Date.now() + PAIRING_CODE_TTL_MS;
+    let cancelled = false;
+    createPairingCode(senior.id)
+      .then(({ code, expires_at }) => {
+        if (cancelled) return;
+        const expiresAt = new Date(expires_at).getTime();
+        const ttlMs = Math.max(0, expiresAt - Date.now());
+        setRemainingMs(ttlMs);
+        setPairing({ status: 'ready', code, expiresAt, ttlMs });
+      })
+      .catch(() => {
+        if (!cancelled) setPairing({ status: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [senior.id, attempt]);
+
+  // Once the code expires the phone can no longer use it
+  const readyExpiresAt = pairing.status === 'ready' ? pairing.expiresAt : null;
+  useEffect(() => {
+    if (readyExpiresAt === null) return;
     const timer = setInterval(() => {
-      const left = Math.max(0, expiresAt - Date.now());
+      const left = Math.max(0, readyExpiresAt - Date.now());
       setRemainingMs(left);
-      if (left === 0) onClose();
+      if (left === 0) setPairing({ status: 'expired' });
     }, 250);
     return () => clearInterval(timer);
-  }, [onClose]);
+  }, [readyExpiresAt]);
+
+  const requestNewCode = () => {
+    setPairing({ status: 'loading' });
+    setAttempt((current) => current + 1);
+  };
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -53,10 +91,7 @@ export const PairingQrModal = ({
   }, [onClose]);
 
   const isExpiringSoon = remainingMs <= EXPIRING_SOON_MS;
-  const progress = remainingMs / PAIRING_CODE_TTL_MS;
-
-  // MOCK
-  const qrValue = `https://www.youtube.com/watch?v=dQw4w9WgXcQ`;
+  const progress = pairing.status === 'ready' && pairing.ttlMs > 0 ? remainingMs / pairing.ttlMs : 0;
 
   // No close on backdrop click
   return createPortal(
@@ -77,56 +112,102 @@ export const PairingQrModal = ({
           <X size={18} />
         </button>
 
-        <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
-          <h2 id="pairing-title" className="text-[22px] font-bold tracking-tight text-[#2A1045]">
-            Połącz telefon seniora
-          </h2>
-          <p className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            Zeskanuj kod w aplikacji Grandly na telefonie, z którego korzysta{' '}
-            <span className="font-medium text-[#2A1045] wrap-break-word">{getSeniorFullName(senior)}</span>.
-          </p>
-
-          <div className="mx-auto mt-6 w-fit rounded-2xl border border-[#E3DEF0] bg-white p-4 shadow-[0_12px_32px_rgba(58,26,92,0.08)]">
-            <div className="relative">
-              {/* Level H tolerates ~30% damage, which covers the area cut out of the middle.
-                  The cut-out uses a blank image; the logo sits in its own badge on top, because
-                  the heart tapers down and left the bottom of a bare cut-out looking empty */}
-              <QRCodeSVG
-                value={qrValue}
-                size={192}
-                level="H"
-                fgColor="#3A1A5C"
-                bgColor="#FFFFFF"
-                imageSettings={{ src: BLANK_IMAGE, height: 52, width: 52, excavate: true }}
-              />
-              <div className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white shadow-[0_0_0_1px_#E3DEF0]">
-                {/* Nudged down: the heart's visual centre sits above its geometric one */}
-                <img src={logoLight} alt="" className="h-8 w-8 translate-y-px" />
-              </div>
+        {pairing.status === 'expired' || pairing.status === 'error' ? (
+          <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
+            <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+              <TimerOff size={26} strokeWidth={1.75} />
             </div>
-          </div>
-
-          <p className="mt-5 text-[13px] text-slate-500">Lub wpisz kod ręcznie</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.3em] text-[#2A1045]">{MOCK_PAIRING_CODE}</p>
-
-          <div className="mx-auto mt-6 max-w-[240px]">
-            <div className="h-1 overflow-hidden rounded-full bg-[#EFEBF6]">
-              <div
-                className={`h-full rounded-full transition-[width,background-color] duration-300 ease-linear ${
-                  isExpiringSoon ? 'bg-rose-400' : 'bg-[#8873AD]'
-                }`}
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
-            <p
-              role="timer"
-              aria-live="off"
-              className={`mt-2 text-[13px] tabular-nums ${isExpiringSoon ? 'text-rose-600' : 'text-slate-500'}`}
-            >
-              Kod wygaśnie za <span className="font-semibold">{formatRemaining(remainingMs)}</span>
+            <h2 id="pairing-title" className="mt-4 text-[22px] font-bold tracking-tight text-[#2A1045]">
+              {pairing.status === 'expired' ? 'Kod wygasł' : 'Nie udało się wygenerować kodu'}
+            </h2>
+            <p role="alert" className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
+              {pairing.status === 'expired'
+                ? 'Kod nie jest już ważny. Jeśli telefon seniora nie został połączony, wygeneruj nowy kod.'
+                : 'Sprawdź połączenie z internetem i spróbuj ponownie.'}
             </p>
+            <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-11 rounded-xl px-5 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-[#F0EBF7] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+              >
+                Zamknij
+              </button>
+              <button
+                type="button"
+                onClick={requestNewCode}
+                className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
+              >
+                Wygeneruj nowy kod
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
+            <h2 id="pairing-title" className="text-[22px] font-bold tracking-tight text-[#2A1045]">
+              Połącz telefon seniora
+            </h2>
+            <p className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
+              Zeskanuj kod w aplikacji Grandly na telefonie, z którego korzysta{' '}
+              <span className="font-medium text-[#2A1045] wrap-break-word">{getSeniorFullName(senior)}</span>.
+            </p>
+
+            <div className="mx-auto mt-6 w-fit rounded-2xl border border-[#E3DEF0] bg-white p-4 shadow-[0_12px_32px_rgba(58,26,92,0.08)]">
+              {pairing.status === 'ready' ? (
+                <div className="relative">
+                  {/* Level H tolerates ~30% damage, which covers the area cut out of the middle.
+                      The cut-out uses a blank image; the logo sits in its own badge on top, because
+                      the heart tapers down and left the bottom of a bare cut-out looking empty */}
+                  <QRCodeSVG
+                    value={pairing.code}
+                    size={192}
+                    level="H"
+                    fgColor="#3A1A5C"
+                    bgColor="#FFFFFF"
+                    imageSettings={{ src: BLANK_IMAGE, height: 52, width: 52, excavate: true }}
+                  />
+                  <div className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white shadow-[0_0_0_1px_#E3DEF0]">
+                    {/* Nudged down: the heart's visual centre sits above its geometric one */}
+                    <img src={logoDark} alt="" className="h-8 w-8 translate-y-px" />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex h-48 w-48 items-center justify-center text-[#8873AD]" aria-label="Generowanie kodu">
+                  <LoaderCircle size={28} className="animate-spin" />
+                </div>
+              )}
+            </div>
+
+            <p className="mt-5 text-[13px] text-slate-500">Lub wpisz kod ręcznie</p>
+            <p className="mt-1 h-8 font-mono text-2xl font-semibold tracking-[0.2em] text-[#2A1045]">
+              {pairing.status === 'ready' ? formatCode(pairing.code) : ''}
+            </p>
+
+            <div className="mx-auto mt-6 max-w-[240px]">
+              <div className="h-1 overflow-hidden rounded-full bg-[#EFEBF6]">
+                <div
+                  className={`h-full rounded-full transition-[width,background-color] duration-300 ease-linear ${
+                    isExpiringSoon ? 'bg-rose-400' : 'bg-[#8873AD]'
+                  }`}
+                  style={{ width: `${progress * 100}%` }}
+                />
+              </div>
+              <p
+                role="timer"
+                aria-live="off"
+                className={`mt-2 text-[13px] tabular-nums ${isExpiringSoon ? 'text-rose-600' : 'text-slate-500'}`}
+              >
+                {pairing.status === 'ready' ? (
+                  <>
+                    Kod wygaśnie za <span className="font-semibold">{formatRemaining(remainingMs)}</span>
+                  </>
+                ) : (
+                  'Generowanie kodu…'
+                )}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

@@ -1,6 +1,3 @@
-// ============================================================
-// MOCK DATA
-// ============================================================
 
 export interface Senior {
   id: string;
@@ -17,11 +14,6 @@ export interface SeniorFormData {
 }
 
 export const SENIOR_NAME_MAX_LENGTH = 100;
-
-export const PAIRING_CODE_TTL_MS = 2 * 60 * 1000;
-
-// MOCK: the backend will issue the code
-export const MOCK_PAIRING_CODE = '2137';
 
 export const getSeniorFullName = (senior: Senior): string =>
   `${senior.first_name} ${senior.last_name}`;

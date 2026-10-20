@@ -18,6 +18,11 @@ interface SeniorPage {
   total_pages: number;
 }
 
+export interface PairingCode {
+  code: string;
+  expires_at: string; // ISO date-time, UTC
+}
+
 // The backend's maximum page size
 const PAGE_LIMIT = 100;
 
@@ -47,3 +52,7 @@ export const createSenior = async (data: SeniorFormData): Promise<Senior> =>
       body: JSON.stringify(data),
     }),
   );
+
+// One-time code that signs in the senior's phone; a new code replaces the previous one
+export const createPairingCode = (seniorId: string): Promise<PairingCode> =>
+  apiFetch<PairingCode>(`/api/v1/seniors/${encodeURIComponent(seniorId)}/pairing-code`, { method: "POST" });

@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { Senior } from "../features/seniors/seniors-data";
+import type { Senior, SeniorFormData } from "../features/seniors/seniors-data";
 
 interface SeniorResponse {
   id: string;
@@ -38,3 +38,12 @@ export const listSeniors = async (): Promise<Senior[]> => {
     if (page >= result.total_pages) return seniors;
   }
 };
+
+// Adds a senior to the signed-in caregiver; the timezone is left to the backend default
+export const createSenior = async (data: SeniorFormData): Promise<Senior> =>
+  toSenior(
+    await apiFetch<SeniorResponse>("/api/v1/seniors/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, UserPlus } from 'lucide-react';
-import { listSeniors } from '../api/seniors';
+import { createSenior, listSeniors } from '../api/seniors';
 import {
   getSeniorFullName,
   getSeniorInitials,
@@ -75,9 +75,9 @@ export const SeniorSwitcher = () => {
   const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
   const closePairingModal = useCallback(() => setPairingSenior(null), []);
 
-  // MOCK: the new senior lives only in local state until POST /seniors is wired up
-  const handleAddSeniorSubmit = (data: SeniorFormData) => {
-    const newSenior: Senior = { id: crypto.randomUUID(), ...data };
+  // Errors propagate to AddSeniorModal, which shows them and keeps the form open
+  const handleAddSeniorSubmit = async (data: SeniorFormData) => {
+    const newSenior = await createSenior(data);
     setSeniors((current) => [...current, newSenior]);
     setSelectedId(newSenior.id);
     setIsAddModalOpen(false);

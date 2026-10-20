@@ -138,7 +138,6 @@ fun ReminderConfirmationScreen(
                 }
             }
 
-            // 2. USUŃ TO ZADANIE
             ElevatedButton(
                 onClick = {
                     viewModel.deleteReminder(reminderId)
@@ -162,7 +161,6 @@ fun ReminderConfirmationScreen(
                 )
             }
 
-            // 3. ANULUJ
             ElevatedButton(
                 onClick = onBackClick,
                 modifier = Modifier

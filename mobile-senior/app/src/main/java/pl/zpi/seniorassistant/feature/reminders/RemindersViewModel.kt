@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 
 @HiltViewModel
@@ -17,20 +19,33 @@ class RemindersViewModel @Inject constructor(
     private val repository: RemindersRepository
 ): ViewModel() {
 
+    init {
+        refreshCurrentWeek()
+    }
+
+    fun refreshCurrentWeek() {
+        viewModelScope.launch {
+            val today = LocalDate.now()
+            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val sunday = monday.plusDays(6)
+            repository.fetchAndSyncRemindersForRange(monday, sunday)
+        }
+    }
+
     val reminders: StateFlow<List<ReminderItem>> = repository.getAllReminders()
         .map { entities ->
-            val sortedList = entities.filter { entity ->
-                val category = ReminderCategory.fromName(entity.categoryName)
-                category != ReminderCategory.DOCTOR && category != ReminderCategory.BIRTHDAY
-            }.map { entity ->
-                ReminderItem(
-                    id = entity.id,
-                    title = entity.title,
-                    timeStr = entity.timeLabel,
-                    category = ReminderCategory.fromName(entity.categoryName),
-                    isDone = entity.isDone
-                )
-            }.sortedBy { it.timeStr }
+            val todayStr = LocalDate.now().toString()
+            val sortedList = entities
+                .filter { it.date == todayStr }
+                .map { entity ->
+                    ReminderItem(
+                        id = entity.id,
+                        title = entity.title,
+                        timeStr = entity.timeLabel,
+                        category = ReminderCategory.fromName(entity.categoryName),
+                        isDone = entity.isDone
+                    )
+                }.sortedBy { it.timeStr }
 
             val firstUndoneIndex = sortedList.indexOfFirst { !it.isDone }
 

@@ -18,8 +18,16 @@ import javax.inject.Inject
 class CalendarViewModel @Inject constructor(
     private val repository: RemindersRepository
 ) : ViewModel() {
+
+    fun loadEventsForWeek(monday: LocalDate) {
+        val sunday = monday.plusDays(6)
+        viewModelScope.launch {
+            repository.fetchAndSyncRemindersForRange(monday, sunday)
+        }
+    }
+
     val events: StateFlow<Map<LocalDate, List<CalendarEvent>>> = repository.getAllReminders()
-        .map {entities ->
+        .map { entities ->
             entities.filter { entity ->
                 val category = ReminderCategory.fromName(entity.categoryName)
                 category == ReminderCategory.DOCTOR || category == ReminderCategory.BIRTHDAY
@@ -36,7 +44,7 @@ class CalendarViewModel @Inject constructor(
                     null
                 }
             }.sortedBy { it.timeStr }
-             .groupBy { it.date }
+                .groupBy { it.date }
         }
         .stateIn(
             scope = viewModelScope,

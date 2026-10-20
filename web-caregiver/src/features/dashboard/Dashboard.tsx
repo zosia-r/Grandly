@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
+import { useSeniors } from '../seniors/seniors-context';
+import { getSeniorFullName } from '../seniors/seniors-data';
 import { mockDashboardSummary, reminderIcon, TrendIcon, trendLabel, formatTime} from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
 import { ROUTES } from '../../routes';
@@ -11,6 +13,7 @@ export const Dashboard = () => {
   const data = mockDashboardSummary;
 
   const { alerts } = useAlerts();
+  const { selectedSenior } = useSeniors();
   const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
 
@@ -21,6 +24,9 @@ export const Dashboard = () => {
       {/* HEADING */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, Opiekunie</h1>
+        {selectedSenior && (
+          <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
+        )}
         <p className="text-gray-600 mt-1">Przegląd stanu</p>
       </div>
 

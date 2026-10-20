@@ -1,44 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, UserPlus } from 'lucide-react';
-import { createSenior, listSeniors } from '../api/seniors';
+import { Check, ChevronDown, RotateCw, UserPlus } from 'lucide-react';
 import {
   getSeniorFullName,
   getSeniorInitials,
   type Senior,
   type SeniorFormData,
 } from '../features/seniors/seniors-data';
+import { useSeniors } from '../features/seniors/seniors-context';
 import { AddSeniorModal } from './AddSeniorModal';
 import { PairingQrModal } from './PairingQrModal';
 export const SeniorSwitcher = () => {
-  const [seniors, setSeniors] = useState<Senior[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const { seniors, selectedSenior: selected, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior } =
+    useSeniors();
   const [isOpen, setIsOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [pairingSenior, setPairingSenior] = useState<Senior | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const selected = seniors.find((senior) => senior.id === selectedId) ?? null;
-
-  useEffect(() => {
-    let cancelled = false;
-    listSeniors()
-      .then((loaded) => {
-        if (cancelled) return;
-        setSeniors(loaded);
-        setSelectedId((current) => current ?? loaded[0]?.id ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const selectedId = selected?.id ?? null;
 
   const placeholderLabel = isLoading
     ? 'Ładowanie…'
@@ -63,7 +42,7 @@ export const SeniorSwitcher = () => {
   }, [isOpen]);
 
   const handleSelect = (id: string) => {
-    setSelectedId(id);
+    selectSenior(id);
     setIsOpen(false);
   };
 
@@ -77,9 +56,7 @@ export const SeniorSwitcher = () => {
 
   // Errors propagate to AddSeniorModal, which shows them and keeps the form open
   const handleAddSeniorSubmit = async (data: SeniorFormData) => {
-    const newSenior = await createSenior(data);
-    setSeniors((current) => [...current, newSenior]);
-    setSelectedId(newSenior.id);
+    const newSenior = await addSenior(data);
     setIsAddModalOpen(false);
     setPairingSenior(newSenior);
   };
@@ -107,6 +84,17 @@ export const SeniorSwitcher = () => {
           className={`text-gray-300 flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
+
+      {loadFailed && (
+        <button
+          type="button"
+          onClick={reloadSeniors}
+          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-300 cursor-pointer transition-colors hover:bg-[#4A2470] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <RotateCw size={14} />
+          Spróbuj ponownie
+        </button>
+      )}
 
       {isOpen && (
         <div className="absolute left-0 right-0 mt-2 z-40 bg-white text-gray-800 rounded-xl shadow-lg ring-1 ring-black/5 overflow-hidden">

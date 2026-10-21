@@ -96,6 +96,10 @@ After `requirements.txt` changes, run `pip install -r requirements.txt` again.
   - `sign_in` - send requests as a logged-in Firebase user without a real ID token, e.g. `sign_in(uid="abc", name="Anna Nowak")`
   - `make_reminder_with_history` - insert a reminder with a missed occurrence and its alert for a senior
 
+### Tests on GitHub
+
+Every pull request that changes `backend/` (and every such push to `main`) runs the `Backend Tests` workflow (`.github/workflows/backend-tests.yml`). It starts its own Postgres, applies all migrations to an empty database, runs `alembic check` to make sure no migration is missing for a model change, and then runs `pytest`. No secrets are needed: the tests never use the real Firebase key.
+
 ## Database migrations
 
 Migrations are managed with Alembic. After changing models, generate a migration from the `backend` folder (virtualenv activated, Postgres running):

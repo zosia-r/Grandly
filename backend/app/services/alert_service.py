@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from math import ceil
 from uuid import UUID
 
@@ -8,11 +8,56 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.alert import Alert
+from app.models.alert import Alert, AlertType
 from app.models.occurrence import Occurrence
 from app.models.senior import Senior
 from app.schemas.alert import AlertOccurrence, AlertResponse, AlertSenior
 from app.services.senior_service import get_own_senior
+
+# Pressing SOS again within this time returns the unread alert instead of a new one
+SOS_REPEAT_WINDOW = timedelta(minutes=5)
+
+
+async def create_sos_alert(
+    db: AsyncSession,
+    senior: Senior,
+) -> tuple[AlertResponse, bool]:
+    """Raise an SOS alert for the senior's caregiver.
+
+    A frightened senior may press the button many times, so an unread SOS from the last
+    few minutes is returned instead of creating another one. Returns the alert and
+    whether it was created now.
+    """
+    now = datetime.now(timezone.utc)
+
+    recent = await db.scalar(
+        select(Alert)
+        .where(
+            Alert.senior_id == senior.id,
+            Alert.type == AlertType.SOS,
+            Alert.read_at.is_(None),
+            Alert.created_at >= now - SOS_REPEAT_WINDOW,
+        )
+        .order_by(Alert.created_at.desc())
+        .limit(1)
+        .options(selectinload(Alert.senior), selectinload(Alert.occurrence))
+    )
+
+    if recent is not None:
+        return _to_response(recent), False
+
+    alert = Alert(senior=senior, occurrence=None, type=AlertType.SOS)
+    db.add(alert)
+
+    try:
+        await db.commit()
+        # Only the column filled in by the database, the relationships are already set
+        await db.refresh(alert, ["created_at"])
+    except SQLAlchemyError:
+        await db.rollback()
+        raise
+
+    return _to_response(alert), True
 
 
 async def list_alerts(

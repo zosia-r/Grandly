@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.security import get_verified_token
 from app.main import app
@@ -27,7 +27,9 @@ async def senior(caregiver, make_senior) -> dict:
 
 @pytest.fixture
 def make_alert(db):
-    """Insert an alert directly in the database; created_at goes back a minute per alert."""
+    """Insert an alert directly in the database; created_at goes back a minute per alert
+    unless given.
+    """
     counter = 0
 
     async def _make(
@@ -35,6 +37,7 @@ def make_alert(db):
         type: AlertType = AlertType.SOS,
         occurrence_id: UUID | None = None,
         read_at: datetime | None = None,
+        created_at: datetime | None = None,
     ) -> str:
         nonlocal counter
         counter += 1
@@ -42,7 +45,7 @@ def make_alert(db):
             senior_id=UUID(senior_id),
             type=type,
             occurrence_id=occurrence_id,
-            created_at=NOW - timedelta(minutes=counter),
+            created_at=created_at or NOW - timedelta(minutes=counter),
             read_at=read_at,
         )
         db.add(alert)
@@ -269,6 +272,128 @@ async def test_list_alerts_from_senior_phone_returns_403(client, senior, sign_in
     response = await client.get(URL)
 
     assert response.status_code == 403
+
+
+# ============================================================
+# SOS
+# ============================================================
+
+SOS_URL = f"{URL}sos"
+
+
+async def count_alerts(db) -> int:
+    return await db.scalar(select(func.count()).select_from(Alert))
+
+
+async def test_sos_creates_alert(client, db, senior, sign_in_senior):
+    sign_in_senior(senior["id"])
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["type"] == "SOS"
+    assert body["read_at"] is None
+    assert body["occurrence"] is None
+    assert body["senior"] == {"id": senior["id"], "first_name": "Jan", "last_name": "Kowalski"}
+    stored = await db.get(Alert, UUID(body["id"]))
+    assert str(stored.senior_id) == senior["id"]
+
+
+async def test_sos_shows_up_in_caregivers_alerts(client, senior, sign_in, sign_in_senior):
+    sign_in_senior(senior["id"])
+    alert_id = (await client.post(SOS_URL)).json()["id"]
+
+    sign_in()
+    response = await client.get(URL)
+
+    body = response.json()
+    assert [item["id"] for item in body["items"]] == [alert_id]
+    assert body["unread_count"] == 1
+
+
+async def test_sos_pressed_again_returns_the_same_alert(client, db, senior, sign_in_senior):
+    sign_in_senior(senior["id"])
+    first = await client.post(SOS_URL)
+
+    second = await client.post(SOS_URL)
+
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert await count_alerts(db) == 1
+
+
+async def test_sos_after_repeat_window_creates_new_alert(client, db, senior, make_alert, sign_in_senior):
+    old = await make_alert(
+        senior["id"], created_at=datetime.now(timezone.utc) - timedelta(minutes=6)
+    )
+    sign_in_senior(senior["id"])
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 201
+    assert response.json()["id"] != old
+    assert await count_alerts(db) == 2
+
+
+async def test_sos_after_caregiver_read_it_creates_new_alert(client, db, senior, make_alert, sign_in_senior):
+    now = datetime.now(timezone.utc)
+    read = await make_alert(senior["id"], created_at=now - timedelta(minutes=1), read_at=now)
+    sign_in_senior(senior["id"])
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 201
+    assert response.json()["id"] != read
+
+
+async def test_sos_ignores_recent_alerts_of_other_types(client, db, senior, make_alert, sign_in_senior):
+    await make_alert(
+        senior["id"],
+        type=AlertType.NO_WAKE_UP,
+        created_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+    )
+    sign_in_senior(senior["id"])
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 201
+    assert response.json()["type"] == "SOS"
+
+
+async def test_sos_ignores_recent_sos_of_other_seniors(client, db, caregiver, make_senior, make_alert, sign_in_senior):
+    first = await make_senior(caregiver["id"])
+    second = await make_senior(caregiver["id"])
+    await make_alert(second["id"], created_at=datetime.now(timezone.utc) - timedelta(minutes=1))
+    sign_in_senior(first["id"])
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 201
+    assert response.json()["senior"]["id"] == first["id"]
+
+
+async def test_sos_from_caregiver_returns_403(client, db, caregiver):
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 403
+    assert await count_alerts(db) == 0
+
+
+async def test_sos_without_token_returns_401(client, db):
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 401
+    assert await count_alerts(db) == 0
+
+
+async def test_sos_of_deleted_senior_returns_401(client, db, sign_in_senior):
+    sign_in_senior(str(uuid4()))
+
+    response = await client.post(SOS_URL)
+
+    assert response.status_code == 401
+    assert await count_alerts(db) == 0
 
 
 # ============================================================

@@ -1,0 +1,150 @@
+from datetime import datetime, timezone
+from math import ceil
+from uuid import UUID
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.alert import Alert
+from app.models.occurrence import Occurrence
+from app.models.senior import Senior
+from app.schemas.alert import AlertOccurrence, AlertResponse, AlertSenior
+from app.services.senior_service import get_own_senior
+
+
+async def list_alerts(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    senior_id: UUID | None = None,
+    unread_only: bool = False,
+    page: int = 1,
+    limit: int = 20,
+) -> dict:
+    """A page of alerts about the caregiver's seniors, newest first."""
+    seniors = await _own_senior_ids(db, caregiver_id, senior_id)
+    query = select(Alert).where(Alert.senior_id.in_(seniors))
+
+    unread_count = await db.scalar(
+        select(func.count()).select_from(query.where(Alert.read_at.is_(None)).subquery())
+    )
+
+    if unread_only:
+        query = query.where(Alert.read_at.is_(None))
+
+    total = await db.scalar(select(func.count()).select_from(query.subquery()))
+
+    alerts = await db.scalars(
+        query
+        .options(
+            selectinload(Alert.senior),
+            selectinload(Alert.occurrence).selectinload(Occurrence.reminder),
+        )
+        .order_by(Alert.created_at.desc(), Alert.id)
+        .limit(limit)
+        .offset((page - 1) * limit)
+    )
+
+    return {
+        "items": [_to_response(alert) for alert in alerts],
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": ceil(total / limit) if total > 0 else 0,
+        "unread_count": unread_count,
+    }
+
+
+async def mark_alert_read(
+    db: AsyncSession,
+    alert_id: UUID,
+    caregiver_id: UUID,
+) -> AlertResponse:
+    """Mark one alert as read; reading it again keeps the first read time.
+
+    An alert about someone else's senior gets the same 404 as a missing one.
+    """
+    alert = await db.scalar(
+        select(Alert)
+        .join(Senior, Senior.id == Alert.senior_id)
+        .where(Alert.id == alert_id, Senior.caregiver_id == caregiver_id)
+        .options(
+            selectinload(Alert.senior),
+            selectinload(Alert.occurrence).selectinload(Occurrence.reminder),
+        )
+    )
+
+    if alert is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Alert not found",
+        )
+
+    if alert.read_at is None:
+        alert.read_at = datetime.now(timezone.utc)
+
+        try:
+            await db.commit()
+        except SQLAlchemyError:
+            await db.rollback()
+            raise
+
+    return _to_response(alert)
+
+
+async def mark_all_alerts_read(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    senior_id: UUID | None = None,
+) -> None:
+    """Mark every unread alert of the caregiver's seniors (or of one senior) as read."""
+    seniors = await _own_senior_ids(db, caregiver_id, senior_id)
+
+    try:
+        await db.execute(
+            update(Alert)
+            .where(Alert.senior_id.in_(seniors), Alert.read_at.is_(None))
+            .values(read_at=datetime.now(timezone.utc))
+        )
+        await db.commit()
+    except SQLAlchemyError:
+        await db.rollback()
+        raise
+
+
+async def _own_senior_ids(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    senior_id: UUID | None,
+):
+    """Subquery of the seniors whose alerts the caregiver asked for.
+
+    A senior_id of someone else's senior gets 404, like a missing one.
+    """
+    if senior_id is not None:
+        await get_own_senior(db, senior_id, caregiver_id)
+        return select(Senior.id).where(Senior.id == senior_id)
+
+    return select(Senior.id).where(Senior.caregiver_id == caregiver_id)
+
+
+def _to_response(alert: Alert) -> AlertResponse:
+    occurrence = alert.occurrence
+
+    return AlertResponse(
+        id=alert.id,
+        type=alert.type,
+        created_at=alert.created_at,
+        read_at=alert.read_at,
+        senior=AlertSenior.model_validate(alert.senior),
+        occurrence=AlertOccurrence(
+            id=occurrence.id,
+            reminder_id=occurrence.reminder_id,
+            title=occurrence.reminder.title,
+            scheduled_at=occurrence.scheduled_at,
+            status=occurrence.status,
+            completed_at=occurrence.completed_at,
+        ) if occurrence else None,
+    )

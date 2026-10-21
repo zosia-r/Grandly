@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import ReactCalendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import './Calendar.css'
-import { Activity, Pill as PillIcon, Footprints, Stethoscope, CheckCircle2, Circle, CalendarDays, CalendarX, Plus } from 'lucide-react';
+import { CheckCircle2, Circle, CalendarX, Plus } from 'lucide-react';
 import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PrimaryButton, EmptyState, getTone } from '../../components/ui';
+import { CategoryIcon } from '../../components/CategoryIcon';
 
 import {
   type EventType,
-  type PlanItemType,
   EVENT_TONE,
   EVENT_LABEL,
   formatDateKey,
@@ -17,19 +17,12 @@ import { CalendarAddModal } from './CalendarAddModal';
 import { useSeniors } from '../seniors/seniors-context';
 import { getSeniorFullName } from '../seniors/seniors-data';
 
-const PLAN_ICONS: Record<PlanItemType, React.ReactNode> = {
-  MEASUREMENT: <Activity size={18} />,
-  MEDICATION: <PillIcon size={18} />,
-  MEDICAL_VISIT: <Stethoscope size={18} />,
-  ACTIVITY: <Footprints size={18} />,
-  EVENT: <CalendarDays size={18} />,
-};
-
 type CalendarValue = Date | null | [Date | null, Date | null];
 
 export const Calendar: React.FC = () => {
-  const { eventsByDate, getDailyPlan } = useCalendar();
-  const { selectedSenior } = useSeniors();
+  const { eventsByDate, getDailyPlan, setVisibleMonth, loading, error, reload } = useCalendar();
+  // Loading errors and the empty list are shown by the senior switcher in the layout
+  const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isAddOpen, setIsAddOpen] = useState(false);
 
@@ -63,6 +56,8 @@ export const Calendar: React.FC = () => {
         </PrimaryButton>
       </div>
 
+      {error && <ErrorBanner message={error} onRetry={reload} />}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* CALENDAR VIEW */}
         <div className="lg:col-span-2 flex flex-col gap-6">
@@ -73,6 +68,9 @@ export const Calendar: React.FC = () => {
                 locale="pl-PL"
                 value={selectedDate}
                 onChange={handleDateChange}
+                onActiveStartDateChange={({ activeStartDate }) => {
+                  if (activeStartDate) setVisibleMonth(activeStartDate);
+                }}
                 tileContent={({ date, view }) => {
                   if (view !== 'month') return null;
                   const key = formatDateKey(date);
@@ -116,7 +114,9 @@ export const Calendar: React.FC = () => {
               }
             />
 
-            {dayPlanData.dailyPlan.length === 0 ? (
+            {(loading || seniorLoading) && dayPlanData.dailyPlan.length === 0 ? (
+              <p className="text-sm text-gray-400 py-6 text-center">Ładowanie planu…</p>
+            ) : dayPlanData.dailyPlan.length === 0 ? (
               <EmptyState icon={<CalendarX size={32} />} text="Brak zaplanowanych czynności na ten dzień" />
             ) : (
               <div className="flex flex-col gap-1.5 mb-2">
@@ -132,7 +132,7 @@ export const Calendar: React.FC = () => {
                     >
                       {!isReminder && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(eventTone).solidBg}`} />}
                       <IconTile tone={isReminder ? (item.isCompleted ? 'darkPurple' : 'gray') : eventTone}>
-                        {PLAN_ICONS[item.type]}
+                        <CategoryIcon code={item.categoryCode} />
                       </IconTile>
                       <div className="flex-1 min-w-0">
                         <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : item.isCompleted ? 'text-gray-900' : 'text-gray-700'}`}>
@@ -164,3 +164,12 @@ export const Calendar: React.FC = () => {
     </PageContainer>
   );
 };
+
+const ErrorBanner = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <span>{message}</span>
+    <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+      Spróbuj ponownie
+    </button>
+  </div>
+);

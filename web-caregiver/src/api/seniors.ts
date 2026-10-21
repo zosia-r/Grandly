@@ -31,6 +31,7 @@ const toSenior = (senior: SeniorResponse): Senior => ({
   id: senior.id,
   first_name: senior.first_name,
   last_name: senior.last_name,
+  timezone: senior.timezone,
   wake_up_alert_time: senior.wake_up_alert_time?.slice(0, 5) ?? null,
 });
 

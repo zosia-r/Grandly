@@ -17,7 +17,6 @@ function App() {
   return (
     <AuthProvider>
     <AlertsProvider>
-    <CalendarProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<GuestRoute />}>
@@ -28,7 +27,10 @@ function App() {
             <Route
               element={
                 <SeniorsProvider>
-                  <Layout />
+                  {/* Inside SeniorsProvider, because the calendar shows the selected senior's reminders */}
+                  <CalendarProvider>
+                    <Layout />
+                  </CalendarProvider>
                 </SeniorsProvider>
               }
             >
@@ -42,7 +44,6 @@ function App() {
           <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
         </Routes>
       </BrowserRouter>
-    </CalendarProvider>
     </AlertsProvider>
     </AuthProvider>
   );

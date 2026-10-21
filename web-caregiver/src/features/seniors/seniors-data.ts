@@ -3,6 +3,8 @@ export interface Senior {
   id: string;
   first_name: string;
   last_name: string;
+  // IANA name, e.g. "Europe/Warsaw"; reminder times are local to this zone
+  timezone: string;
   wake_up_alert_time: string | null; // "HH:MM", local time of the senior
 }
 

@@ -250,6 +250,28 @@ async def test_claim_pairing_code(client, db, firebase_auth, senior):
     assert await stored_codes(db) == []
 
 
+async def test_claim_sets_paired_at(client, senior):
+    assert senior["paired_at"] is None
+    code = await new_code(client, senior)
+    before = datetime.now(timezone.utc)
+
+    await client.post(CLAIM_URL, json={"code": code})
+
+    after = datetime.now(timezone.utc)
+    body = (await client.get(f"/api/v1/seniors/{senior['id']}")).json()
+    assert before <= datetime.fromisoformat(body["paired_at"]) <= after
+
+
+async def test_failed_claim_keeps_paired_at(client, firebase_auth, senior):
+    code = await new_code(client, senior)
+    firebase_auth.errors["create_custom_token"] = auth.TokenSignError("Failed to sign", None)
+
+    await client.post(CLAIM_URL, json={"code": code})
+
+    body = (await client.get(f"/api/v1/seniors/{senior['id']}")).json()
+    assert body["paired_at"] is None
+
+
 async def test_claim_needs_no_bearer_token(client, senior):
     code = await new_code(client, senior)
     app.dependency_overrides.pop(get_verified_token)

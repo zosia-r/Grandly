@@ -8,6 +8,7 @@ interface SeniorResponse {
   caregiver_id: string;
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM:SS"
+  paired_at: string | null; // ISO date-time, UTC; when a phone last claimed a pairing code
 }
 
 interface SeniorPage {
@@ -56,3 +57,7 @@ export const createSenior = async (data: SeniorFormData): Promise<Senior> =>
 // One-time code that signs in the senior's phone; a new code replaces the previous one
 export const createPairingCode = (seniorId: string): Promise<PairingCode> =>
   apiFetch<PairingCode>(`/api/v1/seniors/${encodeURIComponent(seniorId)}/pairing-code`, { method: "POST" });
+
+// When the senior's phone was last paired, null if never
+export const getSeniorPairedAt = async (seniorId: string): Promise<string | null> =>
+  (await apiFetch<SeniorResponse>(`/api/v1/seniors/${encodeURIComponent(seniorId)}`)).paired_at;

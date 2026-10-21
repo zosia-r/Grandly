@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import datetime, time
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -86,6 +86,7 @@ class SeniorResponse(BaseModel):
     caregiver_id: UUID
     timezone: str
     wake_up_alert_time: time | None
+    paired_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
 

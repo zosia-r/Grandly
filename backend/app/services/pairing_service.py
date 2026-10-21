@@ -7,12 +7,13 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from firebase_admin import auth, exceptions
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import senior_firebase_uid
+from app.models.senior import Senior
 from app.models.senior_pairing_code import SeniorPairingCode
 from app.services.senior_service import get_own_senior
 
@@ -104,6 +105,18 @@ async def claim_pairing_code(db: AsyncSession, code: str) -> tuple[str, UUID]:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired code",
         )
+
+    # In the same transaction as the code, so a Firebase failure rolls it back too
+    try:
+        await db.execute(
+            update(Senior)
+            .where(Senior.id == senior_id)
+            .values(paired_at=datetime.now(timezone.utc))
+            .execution_options(synchronize_session=False)
+        )
+    except SQLAlchemyError:
+        await db.rollback()
+        raise
 
     uid = senior_firebase_uid(senior_id)
 

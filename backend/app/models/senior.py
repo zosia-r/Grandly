@@ -1,9 +1,9 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 import uuid
-from datetime import time
+from datetime import datetime, time
 
-from sqlalchemy import String, Text, Time, ForeignKey
+from sqlalchemy import DateTime, String, Text, Time, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.db.session import Base
@@ -34,6 +34,7 @@ class Senior(Base):
     # Local time by which the senior should check in, otherwise the caregiver gets
     # a NO_WAKE_UP alert. NULL = no alert
     wake_up_alert_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    paired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     caregiver: Mapped[Caregiver] = relationship("Caregiver", back_populates="seniors")
     reminders: Mapped[list[Reminder]] = relationship("Reminder", back_populates="senior", cascade="all, delete-orphan")

@@ -2,51 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-// ============================================================
-// BRAND
-// ============================================================
-export const brand = {
-  dark: '#3A1A5C',
-  mid: '#6B4D8C',
-  accent: '#8873AD',
-  soft: '#F2F0F8',
-  softBorder: '#E3DEF0',
-};
-
-export type Tone = 'red' | 'amber' | 'green' | 'blue' | 'purple' | 'pink' | 'gray' | 'darkPurple' | 'lightPurple' | 'mauve' | 'periwinkle';
-
-const toneMap: Record<
-  Tone,
-  { dot: string; solidBg: string; solidText: string; softBg: string; softText: string; softBorder: string }> = {
-  red: { dot: 'bg-rose-500', solidBg: 'bg-rose-500', solidText: 'text-white', softBg: 'bg-rose-50', softText: 'text-rose-600', softBorder: 'border-rose-100' },
-  amber: { dot: 'bg-amber-500', solidBg: 'bg-amber-500', solidText: 'text-white', softBg: 'bg-amber-50', softText: 'text-amber-600', softBorder: 'border-amber-100' },
-  green: { dot: 'bg-emerald-500', solidBg: 'bg-emerald-500', solidText: 'text-white', softBg: 'bg-emerald-50', softText: 'text-emerald-600', softBorder: 'border-emerald-100' },
-  blue: { dot: 'bg-sky-500', solidBg: 'bg-sky-500', solidText: 'text-white', softBg: 'bg-sky-50', softText: 'text-sky-600', softBorder: 'border-sky-100' },
-  pink: { dot: 'bg-pink-500', solidBg: 'bg-pink-500', solidText: 'text-white', softBg: 'bg-pink-50', softText: 'text-pink-600', softBorder: 'border-pink-100' },
-  purple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#6B4D8C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
-  gray: { dot: 'bg-gray-400', solidBg: 'bg-gray-400', solidText: 'text-white', softBg: 'bg-gray-100', softText: 'text-gray-500', softBorder: 'border-gray-200' },
-  darkPurple: { dot: 'bg-[#3A1A5C]', solidBg: 'bg-[#3A1A5C]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#3A1A5C]', softBorder: 'border-[#E3DEF0]' },
-  lightPurple: { dot: 'bg-[#8873AD]', solidBg: 'bg-[#8873AD]', solidText: 'text-white', softBg: 'bg-[#F2F0F8]', softText: 'text-[#8873AD]', softBorder: 'border-[#E3DEF0]' },
-  mauve: { dot: 'bg-[#D1799F]', solidBg: 'bg-[#D1799F]', solidText: 'text-white', softBg: 'bg-[#FBEAF2]', softText: 'text-[#B84E7E]', softBorder: 'border-[#F5D5E3]' },
-  periwinkle: { dot: 'bg-[#7A8CE0]', solidBg: 'bg-[#7A8CE0]', solidText: 'text-white', softBg: 'bg-[#ECF0FD]', softText: 'text-[#4F63C4]', softBorder: 'border-[#D5DCF7]' },
-};
-
-export const getTone = (tone: Tone) => toneMap[tone];
-
-export const toneHex: Record<Tone, string> = {
-  red: '#F43F5E',
-  amber: '#F59E0B',
-  green: '#10B981',
-  blue: '#0EA5E9',
-  purple: '#6B4D8C',
-  pink: '#EC4899',
-  gray: '#9CA3AF',
-  darkPurple: '#3A1A5C',
-  lightPurple: '#8873AD',
-  mauve: '#D1799F',
-  periwinkle: '#7A8CE0',
-};
+import { useDismiss } from '../hooks/useDismiss';
+import { getTone, type Tone } from './tone';
 
 // ============================================================
 // BASE LAYOUT
@@ -54,6 +11,28 @@ export const toneHex: Record<Tone, string> = {
 
 export const PageContainer = ({ children }: { children: React.ReactNode }) => (
   <div className="max-w-[1600px] mx-auto flex flex-col gap-6">{children}</div>
+);
+
+// Page title with the selected senior's name; `children` are the actions on the right
+export const PageHeader = ({
+  title,
+  seniorName,
+  subtitle,
+  children,
+}: {
+  title: React.ReactNode;
+  seniorName?: string;
+  subtitle?: React.ReactNode;
+  children?: React.ReactNode;
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 className="text-2xl font-bold text-gray-800">{title}</h1>
+      {seniorName && <p className="text-[#6B4D8C] font-medium mt-1">{seniorName}</p>}
+      {subtitle && <p className="text-gray-500 mt-1">{subtitle}</p>}
+    </div>
+    {children && <div className="ml-auto flex flex-wrap items-center justify-end gap-3">{children}</div>}
+  </div>
 );
 
 export const Card = ({ children, className = '' }: {
@@ -151,6 +130,9 @@ export const SecondaryButton = ({
 // FORM CONTROLS
 // ============================================================
 
+export type Option<T extends string> = { value: T; label: string };
+export type IconOption<T extends string> = Option<T> & { icon: React.ReactNode };
+
 export const inputClass =
   'w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 transition-colors hover:border-gray-300 focus:outline-none focus:border-[#8873AD] focus:ring-2 focus:ring-[#8873AD]/20';
 
@@ -234,7 +216,7 @@ export const SegmentedControl = <T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string }[];
+  options: Option<T>[];
 }) => (
   <div role="tablist" className="flex bg-[#F2F0F8] rounded-xl p-1">
     {options.map((o) => {
@@ -265,7 +247,7 @@ export const OptionCardGroup = <T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string; icon: React.ReactNode }[];
+  options: IconOption<T>[];
   className?: string;
 }) => (
   <div role="radiogroup" className={`grid gap-3 ${className}`}>
@@ -299,6 +281,8 @@ export const OptionCardGroup = <T extends string>({
   </div>
 );
 
+const LIST_MAX_HEIGHT = 240;
+
 export const Dropdown = <T extends string>({
   value,
   onChange,
@@ -310,27 +294,42 @@ export const Dropdown = <T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string }[];
+  options: Option<T>[];
   className?: string;
   minWidth?: string;
   placeholder?: string;
   invalid?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useDismiss([ref, listRef], open, setOpen);
 
   useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
+    if (!open) return;
+    const close = (e: Event) => !listRef.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
     return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
     };
-  }, []);
+  }, [open]);
+
+  const toggle = () => {
+    if (!open && ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      const fitsBelow = window.innerHeight - rect.bottom >= LIST_MAX_HEIGHT + 16;
+      setPosition({
+        right: window.innerWidth - rect.right,
+        width: rect.width,
+        ...(fitsBelow ? { top: rect.bottom + 8 } : { bottom: window.innerHeight - rect.top + 8 }),
+      });
+    }
+    setOpen((o) => !o);
+  };
 
   const selected = options.find((o) => o.value === value);
 
@@ -338,7 +337,7 @@ export const Dropdown = <T extends string>({
     <div ref={ref} className={`relative ${className}`}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
@@ -349,11 +348,14 @@ export const Dropdown = <T extends string>({
         <ChevronDown size={16} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
-      {open && (
-        <ul
-          role="listbox"
-          className={`absolute right-0 z-20 mt-2 w-full ${minWidth} max-h-60 overflow-y-auto bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-1.5`}
+      {open && createPortal(
+        // overflow-hidden on the rounded box, scrolling on the inner list, so the scrollbar doesn't cut the corners
+        <div
+          ref={listRef}
+          style={position}
+          className={`fixed z-[60] ${minWidth} overflow-hidden bg-white border border-[#E3DEF0] rounded-xl shadow-lg`}
         >
+        <ul role="listbox" className="max-h-60 overflow-y-auto p-1.5">
           {options.map((o) => {
             const active = o.value === value;
             return (
@@ -377,6 +379,8 @@ export const Dropdown = <T extends string>({
             );
           })}
         </ul>
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -386,16 +390,28 @@ export const Dropdown = <T extends string>({
 // MODAL
 // ============================================================
 
+const modalKeyframes = `
+@keyframes modal-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-panel {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+`;
+
 export const Modal = ({
   onClose,
   children,
   maxWidth = 'max-w-md',
-  cardClassName = 'pr-14',
+  contentClassName = 'p-6 pr-14',
+  closeOnBackdrop = true,
+  labelledBy,
 }: {
   onClose: () => void;
   children: React.ReactNode;
   maxWidth?: string;
-  cardClassName?: string;
+  contentClassName?: string;
+  closeOnBackdrop?: boolean;
+  labelledBy?: string;
 }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -405,21 +421,25 @@ export const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0B2E]/45 p-4 backdrop-blur-[3px] animate-[modal-backdrop_180ms_ease-out] motion-reduce:animate-none"
+      onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" className={`w-full ${maxWidth}`}>
-        <Card className={`relative max-h-[calc(100vh-2rem)] overflow-y-auto ${cardClassName}`}>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Zamknij"
-            className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-[#F2F0F8] transition-colors"
-          >
-            <X size={18} />
-          </button>
-          {children}
-        </Card>
+      <style>{modalKeyframes}</style>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        className={`relative flex w-full ${maxWidth} max-h-full flex-col overflow-hidden rounded-3xl border border-[#E3DEF0] bg-white shadow-[0_32px_80px_rgba(26,11,46,0.28)] animate-[modal-panel_220ms_cubic-bezier(0.16,1,0.3,1)] motion-reduce:animate-none`}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Zamknij"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 cursor-pointer transition-colors hover:bg-[#F3EFFA] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+        >
+          <X size={18} />
+        </button>
+        <div className={`overflow-y-auto ${contentClassName}`}>{children}</div>
       </div>
     </div>,
     document.body
@@ -427,8 +447,21 @@ export const Modal = ({
 };
 
 // ============================================================
-// EMPTY STATE
+// EMPTY, LOADING AND ERROR STATES
 // ============================================================
+
+export const LoadingState = ({ text }: { text: string }) => (
+  <p className="text-sm text-gray-400 py-6 text-center">{text}</p>
+);
+
+export const ErrorBanner = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <span>{message}</span>
+    <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+      Spróbuj ponownie
+    </button>
+  </div>
+);
 
 export const EmptyState = ({ icon, text }: { icon: React.ReactNode; text: string }) => (
   <div className="flex flex-col items-center justify-center py-8 text-center">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dropdown, PrimaryButton, PageContainer, Pill } from '../../components/ui';
+import { Dropdown, PrimaryButton, PageContainer, PageHeader, Pill } from '../../components/ui';
 import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, filterAlerts, groupAlertsByDate, pluralizePl } from './alerts-data';
 import { MOCK_TODAY } from './alerts-mock';
 import { AlertList } from './AlertList';
@@ -20,23 +20,15 @@ export const Alerts = () => {
   return (
     <PageContainer>
       {/* HEADING */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Powiadomienia</h1>
-          {selectedSenior && (
-            <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
-          )}
-          <p className="text-gray-500 mt-1">
-            {unreadCount} {pluralizePl(unreadCount, 'nieprzeczytane', 'nieprzeczytane', 'nieprzeczytanych')}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
-          <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
-          <PrimaryButton onClick={markAllAsRead}>Oznacz jako przeczytane</PrimaryButton>
-        </div>
-      </div>
+      <PageHeader
+        title="Powiadomienia"
+        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
+        subtitle={`${unreadCount} ${pluralizePl(unreadCount, 'nieprzeczytane', 'nieprzeczytane', 'nieprzeczytanych')}`}
+      >
+        <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
+        <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
+        <PrimaryButton onClick={markAllAsRead}>Oznacz jako przeczytane</PrimaryButton>
+      </PageHeader>
 
       {/* LISTA */}
       <div className="flex flex-col gap-6">

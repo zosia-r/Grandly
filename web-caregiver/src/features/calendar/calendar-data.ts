@@ -1,4 +1,4 @@
-import type { Tone } from '../../components/ui';
+import type { Tone } from '../../components/tone';
 import type { CategoryCode } from '../../api/categories';
 import type { Occurrence, OccurrenceStatus } from '../../api/reminders';
 import { timeInZone } from '../seniors/senior-time';
@@ -45,13 +45,6 @@ export interface CalendarEntry extends NewEntryInput {
 export const computeProgress = (items: DailyPlanItem[]) => {
   const reminders = items.filter((item) => item.requiresConfirmation);
   return { completed: reminders.filter((item) => item.isCompleted).length, total: reminders.length };
-};
-
-export const formatDateKey = (date: Date): string => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 };
 
 // Maps one occurrence from the API to a row of the daily plan

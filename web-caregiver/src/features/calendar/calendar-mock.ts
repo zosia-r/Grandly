@@ -1,6 +1,7 @@
 // MOCK DATA for testing the calendar without the backend.
 // Not used by the app by default; import these to render the calendar with fixed data.
-import { computeProgress, formatDateKey, type CalendarDayResponse, type DailyPlanItem, type EventType } from './calendar-data';
+import { formatDateKey } from './calendar-utils';
+import { computeProgress, type CalendarDayResponse, type DailyPlanItem, type EventType } from './calendar-data';
 
 const today = new Date();
 const todayKey = formatDateKey(today);

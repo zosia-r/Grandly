@@ -1,5 +1,6 @@
 import React from 'react';
-import { Card, Dot, type Tone, getTone, toneHex } from '../../components/ui';
+import { Card, Dot } from '../../components/ui';
+import { type Tone, getTone, toneHex } from '../../components/tone';
 
 // ============================================================
 // KARTA METRYKI

@@ -10,6 +10,8 @@ import {
   OptionCardGroup,
   PrimaryButton,
   SecondaryButton,
+  type IconOption,
+  type Option,
 } from '../../components/ui';
 import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
@@ -21,18 +23,18 @@ import {
   type ReminderType,
 } from './calendar-data';
 
-const kindOptions: { value: EntryKind; label: string }[] = [
+const kindOptions: Option<EntryKind>[] = [
   { value: 'EVENT', label: 'Wydarzenie' },
   { value: 'REMINDER', label: 'Przypomnienie' },
 ];
 
-const eventTypeOptions: { value: EventType; label: string; icon: React.ReactNode }[] = [
+const eventTypeOptions: IconOption<EventType>[] = [
   { value: 'DOCTOR', label: EVENT_TYPE_LABEL.DOCTOR, icon: <Stethoscope size={24} /> },
   { value: 'BIRTHDAY', label: EVENT_TYPE_LABEL.BIRTHDAY, icon: <Gift size={24} /> },
   { value: 'OTHER', label: EVENT_TYPE_LABEL.OTHER, icon: <MoreHorizontal size={24} /> },
 ];
 
-const reminderTypeOptions: { value: ReminderType; label: string; icon: React.ReactNode }[] = [
+const reminderTypeOptions: IconOption<ReminderType>[] = [
   { value: 'MEASUREMENT', label: REMINDER_TYPE_LABEL.MEASUREMENT, icon: <Activity size={24} /> },
   { value: 'MEDICATION', label: REMINDER_TYPE_LABEL.MEDICATION, icon: <PillIcon size={24} /> },
   { value: 'OTHER', label: REMINDER_TYPE_LABEL.OTHER, icon: <Footprints size={24} /> },
@@ -63,7 +65,7 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   };
 
   return (
-    <Modal onClose={onClose} maxWidth="max-w-2xl" cardClassName="p-8">
+    <Modal onClose={onClose} maxWidth="max-w-2xl" contentClassName="p-8">
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-[#3A1A5C]">Dodaj do kalendarza</h2>

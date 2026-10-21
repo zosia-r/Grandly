@@ -1,27 +1,31 @@
 import { Link } from 'react-router-dom';
-import { Check, AlertTriangle, BellOff, CalendarX } from 'lucide-react';
+import { Check, AlertTriangle, BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
-import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink, PrimaryButton } from '../../components/ui';
+import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
 import { useAuth } from '../../auth/AuthContext';
 import { useSeniors } from '../seniors/seniors-context';
 import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
-import { todayKeyInZone } from '../seniors/senior-time';
+import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
 import { mockDashboardSummary } from './dashboard-mock';
-import { trendLabel, TrendIcon, formatTime } from './dashboard-data.tsx';
-import { getListPreview } from './dashboard-utils.tsx';
+import { trendLabel, type Trend } from './dashboard-data';
+import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
-import { AlertList } from '../alerts/AlertList.tsx';
+import { AlertList } from '../alerts/AlertList';
+
+const TrendIcon = ({ trend }: { trend: Trend }) => {
+  if (trend === 'UP') return <ArrowUp size={14} className="text-purple-900" />;
+  if (trend === 'DOWN') return <ArrowDown size={14} className="text-rose-500" />;
+  return <ArrowRight size={14} className="text-gray-400" />;
+};
 
 export const Dashboard = () => {
   const data = mockDashboardSummary;
 
   const { caregiver } = useAuth();
-  // Loading errors and the empty list are shown by the senior switcher in the layout
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
 
-  // "Today" is the senior's day, so the reminders match what the senior sees on the phone
   const timeZone = selectedSenior?.timezone ?? null;
   const todayKey = timeZone ? todayKeyInZone(timeZone) : '';
   const { occurrences, loading: remindersLoading, error: remindersError, reload } = useSeniorOccurrences(
@@ -39,13 +43,11 @@ export const Dashboard = () => {
   return (
     <PageContainer>
       {/* HEADING */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, {caregiver?.first_name ?? 'Opiekunie'}</h1>
-        {selectedSenior && (
-          <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
-        )}
-        <p className="text-gray-600 mt-1">Przegląd stanu</p>
-      </div>
+      <PageHeader
+        title={`Dzień dobry, ${caregiver?.first_name ?? 'Opiekunie'}`}
+        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
+        subtitle="Przegląd stanu"
+      />
 
       {/* MAIN GRID */}
       <div className="grid grid-cols-1 min-[1100px]:grid-cols-3 gap-6">
@@ -84,7 +86,7 @@ export const Dashboard = () => {
             {data.behavioralAnalysis.metrics.map((metric) => (
               <div key={metric.label} className="flex items-center justify-between">
                 <span className="text-sm text-gray-700">{metric.label}</span>
-                <span className={`flex items-center gap-1 text-sm font-semibold text-gray-500${metric.trend}`}>
+                <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
                   {trendLabel[metric.trend]}
                   <TrendIcon trend={metric.trend} />
                 </span>
@@ -120,14 +122,11 @@ export const Dashboard = () => {
             badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}
           />
           {remindersError ? (
-            <div className="flex flex-col items-start gap-3 text-sm text-rose-700">
-              <span>{remindersError}</span>
-              <PrimaryButton onClick={reload}>Spróbuj ponownie</PrimaryButton>
-            </div>
+            <ErrorBanner message={remindersError} onRetry={reload} />
           ) : !selectedSenior && !seniorLoading ? (
             <EmptyState icon={<CalendarX size={32} />} text="Wybierz lub dodaj podopiecznego" />
           ) : remindersLoading || seniorLoading ? (
-            <p className="text-sm text-gray-400 py-6 text-center">Ładowanie przypomnień…</p>
+            <LoadingState text="Ładowanie przypomnień…" />
           ) : todayReminders.length === 0 ? (
             <EmptyState icon={<CalendarX size={32} />} text="Brak przypomnień na dziś" />
           ) : (
@@ -137,7 +136,7 @@ export const Dashboard = () => {
                   <IconTile tone="purple"><CategoryIcon code={reminder.category.code} /></IconTile>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm text-gray-800 truncate">{reminder.title}</p>
-                    <p className="text-xs text-gray-500">{formatTime(reminder.scheduled_at, timeZone ?? 'UTC')}</p>
+                    <p className="text-xs text-gray-500">{timeInZone(reminder.scheduled_at, timeZone ?? 'UTC')}</p>
                   </div>
                 </div>
               ))}

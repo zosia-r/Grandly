@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSeniorOccurrences, type Occurrence } from "../../api/reminders";
 import { describeApiError } from "../../api/errors";
-import { useSenior } from "./senior-context";
+import { useSeniors } from "./seniors-context";
 import { addDaysToKey, zonedDateTimeToIso } from "./senior-time";
 
 const LOAD_ERROR = "Nie udało się pobrać przypomnień. Spróbuj ponownie.";
 
 // Occurrences of the selected senior between two calendar days in the senior's time zone (both inclusive)
 export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
-  const { senior } = useSenior();
+  const { selectedSenior: senior } = useSeniors();
   const timeZone = senior?.timezone ?? null;
   const seniorId = senior?.id ?? null;
 

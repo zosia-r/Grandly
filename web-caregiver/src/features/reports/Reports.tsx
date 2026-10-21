@@ -2,6 +2,8 @@ import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tool
 import { MessageSquareText, Brain, Cpu, AlertTriangle, AlertCircle } from 'lucide-react';
 import { Card, Dropdown, Dot, type Tone, PageContainer, toneHex} from '../../components/ui';
 import { MetricCard, InlineAlert, GaugeChart, } from './reports-ui';
+import { useSeniors } from '../seniors/seniors-context';
+import { getSeniorFullName } from '../seniors/seniors-data';
 import { mlReportsSummary, nlpAlertMessage, telemetryAlertMessage, nlpTrendData, nlpAxisTickDates, nlpThreshold, reactionTimeThreshold,
   reactionTimeData, typingSpeedThreshold, typingSpeedData, stabilityDetails, formatShortDate, type SummaryStatus} from './ml-reports-data';
 
@@ -34,6 +36,7 @@ const nlpTickFormatter = (date: string) => (nlpAxisTickDates.includes(date) ? fo
 export const Reports = () => {
   const { nlpScore, behavioralDeviation, modelConfidence, weeklyAnomalies } = mlReportsSummary;
   const anomTrend = anomalyTrendMap[weeklyAnomalies.trend];
+  const { selectedSenior } = useSeniors();
 
   return (
     <PageContainer>
@@ -43,6 +46,9 @@ export const Reports = () => {
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-gray-800">Raporty AI — Wczesne Wykrywanie Zaburzeń Poznawczych</h1>
           </div>
+          {selectedSenior && (
+            <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
+          )}
           <p className="text-gray-500 mt-1">
             Analiza behawioralna i akustyczna
           </p>

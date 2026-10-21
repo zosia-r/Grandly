@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { useSenior } from '../senior/senior-context';
-import { useSeniorOccurrences } from '../senior/useSeniorOccurrences';
-import { addDaysToKey, dateKeyInZone } from '../senior/senior-time';
+import { useSeniors } from '../seniors/seniors-context';
+import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
+import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
 import { CalendarContext } from './calendar-context';
 import {
   computeProgress,
@@ -36,7 +36,7 @@ const monthRange = (date: Date) => {
 };
 
 export const CalendarProvider = ({ children }: { children: ReactNode }) => {
-  const { senior } = useSenior();
+  const { selectedSenior: senior } = useSeniors();
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
   const [range, setRange] = useState(() => monthRange(new Date()));
   const { occurrences, loading, error, reload } = useSeniorOccurrences(range.from, range.to);

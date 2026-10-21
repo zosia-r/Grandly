@@ -10,15 +10,13 @@ import { Alerts } from './features/alerts/Alerts';
 import { Reports } from './features/reports/Reports';
 import { AlertsProvider } from './features/alerts/AlertsProvider';
 import { CalendarProvider } from './features/calendar/CalendarProvider';
-import { SeniorProvider } from './features/senior/SeniorProvider';
+import { SeniorsProvider } from './features/seniors/SeniorsProvider';
 import { ROUTES } from './routes';
 
 function App() {
   return (
     <AuthProvider>
-    <SeniorProvider>
     <AlertsProvider>
-    <CalendarProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<GuestRoute />}>
@@ -26,7 +24,16 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
+            <Route
+              element={
+                <SeniorsProvider>
+                  {/* Inside SeniorsProvider, because the calendar shows the selected senior's reminders */}
+                  <CalendarProvider>
+                    <Layout />
+                  </CalendarProvider>
+                </SeniorsProvider>
+              }
+            >
               <Route path={ROUTES.dashboard} element={<Dashboard />} />
               <Route path={ROUTES.alerts} element={<Alerts />} />
               <Route path={ROUTES.calendar} element={<Calendar />} />
@@ -37,9 +44,7 @@ function App() {
           <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
         </Routes>
       </BrowserRouter>
-    </CalendarProvider>
     </AlertsProvider>
-    </SeniorProvider>
     </AuthProvider>
   );
 }

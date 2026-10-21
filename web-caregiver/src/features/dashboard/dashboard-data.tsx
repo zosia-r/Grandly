@@ -1,5 +1,5 @@
 import { ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
-import { timeInZone } from '../senior/senior-time';
+import { timeInZone } from '../seniors/senior-time';
 
 // ============================================================
 // TYPES

@@ -1,7 +1,7 @@
 import type { Tone } from '../../components/ui';
 import type { CategoryCode } from '../../api/categories';
 import type { Occurrence, OccurrenceStatus } from '../../api/reminders';
-import { timeInZone } from '../senior/senior-time';
+import { timeInZone } from '../seniors/senior-time';
 
 // TYPES
 export type EventType = Extract<CategoryCode, 'DOCTOR' | 'BIRTHDAY' | 'OTHER'>;

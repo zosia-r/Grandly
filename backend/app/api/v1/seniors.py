@@ -4,8 +4,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import (
+    get_current_caregiver,
+    get_principal,
+    get_principal_for_irreversible_action,
+)
 from app.db.session import get_db
+from app.models.caregiver import Caregiver
+from app.models.senior import Senior
 from app.schemas.occurrence import OccurrenceResponse
+from app.schemas.pairing import PairingCodeResponse
 from app.schemas.reminder import ReminderPage
 from app.schemas.senior import (
     SeniorCreate,
@@ -14,11 +22,12 @@ from app.schemas.senior import (
     SeniorUpdate,
 )
 from app.services.occurrence_service import list_occurrences_for_senior
+from app.services.pairing_service import create_pairing_code
 from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
     delete_senior,
-    get_senior_or_404,
+    get_accessible_senior,
     list_seniors,
     update_senior,
 )
@@ -36,23 +45,50 @@ router = APIRouter(
 )
 async def create_senior_endpoint(
     data: SeniorCreate,
+    caregiver: Caregiver = Depends(get_current_caregiver),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await create_senior(db, data)
+    """Add a senior to the logged-in caregiver."""
+    return await create_senior(db, caregiver.id, data)
+
+
+@router.post(
+    "/{senior_id}/pairing-code",
+    response_model=PairingCodeResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_pairing_code_endpoint(
+    senior_id: UUID,
+    response: Response,
+    caregiver: Caregiver = Depends(get_current_caregiver),
+    db: AsyncSession = Depends(get_db),
+) -> PairingCodeResponse:
+    """Create a one-time code (valid for 10 minutes) that signs in the senior's phone.
+
+    Only for the caregiver's own senior, someone else's id gets 404. A new code replaces
+    the previous one.
+    """
+    code, expires_at = await create_pairing_code(db, senior_id, caregiver.id)
+
+    # The code works as a password until it expires, so it must not be cached
+    response.headers["Cache-Control"] = "no-store"
+
+    return PairingCodeResponse(code=code, expires_at=expires_at)
 
 
 @router.get("/", response_model=SeniorPage)
 async def list_seniors_endpoint(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
-    caregiver_id: UUID | None = Query(default=None),
+    caregiver: Caregiver = Depends(get_current_caregiver),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorPage:
+    """The logged-in caregiver's seniors; the caregiver comes from the token, not a parameter."""
     return await list_seniors(
         db,
+        caregiver.id,
         page=page,
         limit=limit,
-        caregiver_id=caregiver_id,
     )
 
 
@@ -87,9 +123,11 @@ async def list_senior_occurrences_endpoint(
 @router.get("/{senior_id}", response_model=SeniorResponse)
 async def get_senior_endpoint(
     senior_id: UUID,
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await get_senior_or_404(db, senior_id)
+    """For the senior's caregiver and for the senior's own phone; anyone else gets 404."""
+    return await get_accessible_senior(db, senior_id, principal)
 
 
 @router.patch(
@@ -99,9 +137,13 @@ async def get_senior_endpoint(
 async def update_senior_endpoint(
     senior_id: UUID,
     data: SeniorUpdate,
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> SeniorResponse:
-    return await update_senior(db, senior_id, data)
+    """Edit a senior: its caregiver may change everything, the senior's own phone only
+    the names and the timezone (other fields get 403). Anyone else gets 404.
+    """
+    return await update_senior(db, senior_id, principal, data)
 
 
 @router.delete(
@@ -110,7 +152,13 @@ async def update_senior_endpoint(
 )
 async def delete_senior_endpoint(
     senior_id: UUID,
+    principal: Caregiver | Senior = Depends(get_principal_for_irreversible_action),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    await delete_senior(db, senior_id)
+    """Delete a senior with all their data and sign out their phone.
+
+    Allowed for the senior's caregiver (needs a sign-in from the last few minutes) and for
+    the senior's own phone. Anyone else gets 404.
+    """
+    await delete_senior(db, senior_id, principal)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

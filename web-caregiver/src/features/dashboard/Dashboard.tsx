@@ -4,9 +4,10 @@ import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, EmptyState, ShowAllLink, PrimaryButton } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
 import { useAuth } from '../../auth/AuthContext';
-import { useSenior } from '../senior/senior-context';
-import { useSeniorOccurrences } from '../senior/useSeniorOccurrences';
-import { todayKeyInZone } from '../senior/senior-time';
+import { useSeniors } from '../seniors/seniors-context';
+import { getSeniorFullName } from '../seniors/seniors-data';
+import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
+import { todayKeyInZone } from '../seniors/senior-time';
 import { mockDashboardSummary } from './dashboard-mock';
 import { trendLabel, TrendIcon, formatTime } from './dashboard-data.tsx';
 import { getListPreview } from './dashboard-utils.tsx';
@@ -17,10 +18,11 @@ export const Dashboard = () => {
   const data = mockDashboardSummary;
 
   const { caregiver } = useAuth();
-  const { senior, loading: seniorLoading, error: seniorError, retry: retrySenior } = useSenior();
+  // Loading errors and the empty list are shown by the senior switcher in the layout
+  const { selectedSenior, isLoading: seniorLoading } = useSeniors();
 
   // "Today" is the senior's day, so the reminders match what the senior sees on the phone
-  const timeZone = senior?.timezone ?? null;
+  const timeZone = selectedSenior?.timezone ?? null;
   const todayKey = timeZone ? todayKeyInZone(timeZone) : '';
   const { occurrences, loading: remindersLoading, error: remindersError, reload } = useSeniorOccurrences(
     todayKey,
@@ -39,17 +41,11 @@ export const Dashboard = () => {
       {/* HEADING */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Dzień dobry, {caregiver?.first_name ?? 'Opiekunie'}</h1>
+        {selectedSenior && (
+          <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
+        )}
         <p className="text-gray-600 mt-1">Przegląd stanu</p>
       </div>
-
-      {seniorError && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          <span>{seniorError}</span>
-          <button type="button" onClick={retrySenior} className="font-semibold underline underline-offset-2">
-            Spróbuj ponownie
-          </button>
-        </div>
-      )}
 
       {/* MAIN GRID */}
       <div className="grid grid-cols-1 min-[1100px]:grid-cols-3 gap-6">
@@ -128,8 +124,8 @@ export const Dashboard = () => {
               <span>{remindersError}</span>
               <PrimaryButton onClick={reload}>Spróbuj ponownie</PrimaryButton>
             </div>
-          ) : !senior && !seniorLoading ? (
-            <EmptyState icon={<CalendarX size={32} />} text="Brak podopiecznego przypisanego do tego konta" />
+          ) : !selectedSenior && !seniorLoading ? (
+            <EmptyState icon={<CalendarX size={32} />} text="Wybierz lub dodaj podopiecznego" />
           ) : remindersLoading || seniorLoading ? (
             <p className="text-sm text-gray-400 py-6 text-center">Ładowanie przypomnień…</p>
           ) : todayReminders.length === 0 ? (

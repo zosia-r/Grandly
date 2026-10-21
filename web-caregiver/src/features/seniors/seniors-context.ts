@@ -1,0 +1,20 @@
+import { createContext, useContext } from 'react';
+import type { Senior, SeniorFormData } from './seniors-data';
+
+interface SeniorsContextValue {
+  seniors: Senior[];
+  selectedSenior: Senior | null;
+  isLoading: boolean;
+  loadFailed: boolean;
+  reloadSeniors: () => void;
+  selectSenior: (id: string) => void;
+  addSenior: (data: SeniorFormData) => Promise<Senior>;
+}
+
+export const SeniorsContext = createContext<SeniorsContextValue | null>(null);
+
+export const useSeniors = () => {
+  const ctx = useContext(SeniorsContext);
+  if (!ctx) throw new Error('useSeniors must be used within SeniorsProvider');
+  return ctx;
+};

@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import AsyncGenerator
 from uuid import UUID
 
 import pytest
+from firebase_admin import auth as firebase_auth_module
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -10,7 +12,7 @@ from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401  (registers all models on Base.metadata)
 from app.core.config import settings
-from app.core.security import FirebaseUser, get_firebase_user
+from app.core.security import FirebaseUser, VerifiedToken, get_verified_token, senior_firebase_uid
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
@@ -73,12 +75,21 @@ async def client(db) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides.clear()
 
 
+def _accept_token(claims: dict, auth_time: datetime) -> None:
+    """Make the API accept a token with these claims, without a real ID token.
+
+    Only the Firebase verification is skipped: who the token belongs to (caregiver or senior)
+    is still decided by the real code. The `client` fixture removes the override after the test.
+    """
+    token = VerifiedToken(claims=claims, auth_time=auth_time)
+    app.dependency_overrides[get_verified_token] = lambda: token
+
+
 @pytest.fixture
 def sign_in():
-    """Make the API treat requests as sent by a Firebase user, without a real ID token.
+    """Make the API treat requests as sent by a caregiver signed in with Google.
 
     Call it with the claims to change, e.g. `sign_in(uid="other", name="Maria Lis")`.
-    The override is removed by the `client` fixture after the test.
     """
 
     def _sign_in(**claims) -> FirebaseUser:
@@ -88,13 +99,95 @@ def sign_in():
                 "email": "anna.nowak@example.com",
                 "name": "Anna Nowak",
                 "email_verified": True,
+                "auth_time": datetime.now(timezone.utc),
                 **claims,
             }
         )
-        app.dependency_overrides[get_firebase_user] = lambda: user
+        _accept_token(
+            {
+                "uid": user.uid,
+                "email": user.email,
+                "name": user.name,
+                "email_verified": user.email_verified,
+                "firebase": {"sign_in_provider": "google.com"},
+            },
+            user.auth_time,
+        )
         return user
 
     return _sign_in
+
+
+@pytest.fixture
+def sign_in_senior():
+    """Make the API treat requests as sent by the paired phone of this senior (by id)."""
+
+    def _sign_in_senior(senior_id: str, uid: str | None = None) -> None:
+        _accept_token(
+            {
+                "uid": uid if uid is not None else senior_firebase_uid(UUID(senior_id)),
+                "firebase": {"sign_in_provider": "custom"},
+            },
+            datetime.now(timezone.utc),
+        )
+
+    return _sign_in_senior
+
+
+class FakeFirebaseAuth:
+    """Stands in for the Firebase Admin user management calls."""
+
+    def __init__(self) -> None:
+        self.deleted_uids: list[str] = []
+        self.delete_users_calls: list[list[str]] = []
+        # delete_users reports these as failed
+        self.undeletable_uids: set[str] = set()
+        self.revoked_uids: list[str] = []
+        self.custom_token_uids: list[str] = []
+        # Set to an exception instance to make the next calls raise it
+        self.error: Exception | None = None
+        # The same for one call only, by name, e.g. errors["revoke_refresh_tokens"]
+        self.errors: dict[str, Exception] = {}
+
+    def _raise_if_failing(self, call: str) -> None:
+        if self.error is not None:
+            raise self.error
+        if call in self.errors:
+            raise self.errors[call]
+
+    def delete_user(self, uid: str) -> None:
+        self._raise_if_failing("delete_user")
+        self.deleted_uids.append(uid)
+
+    def delete_users(self, uids: list[str]) -> SimpleNamespace:
+        self._raise_if_failing("delete_users")
+        assert 0 < len(uids) <= 1000, "the real call allows 1 to 1000 uids"
+        self.delete_users_calls.append(list(uids))
+        # Like the real one: failures are in the result, missing users count as deleted
+        failed = [uid for uid in uids if uid in self.undeletable_uids]
+        self.deleted_uids.extend(uid for uid in uids if uid not in failed)
+        return SimpleNamespace(
+            success_count=len(uids) - len(failed), failure_count=len(failed), errors=[]
+        )
+
+    def revoke_refresh_tokens(self, uid: str) -> None:
+        self._raise_if_failing("revoke_refresh_tokens")
+        self.revoked_uids.append(uid)
+
+    def create_custom_token(self, uid: str) -> bytes:
+        self._raise_if_failing("create_custom_token")
+        self.custom_token_uids.append(uid)
+        # The real one returns a signed JWT as bytes
+        return f"custom-token-for-{uid}".encode()
+
+
+@pytest.fixture(autouse=True)
+def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
+    """Keep every test away from the real Firebase project."""
+    fake = FakeFirebaseAuth()
+    for call in ("delete_user", "delete_users", "revoke_refresh_tokens", "create_custom_token"):
+        monkeypatch.setattr(firebase_auth_module, call, getattr(fake, call))
+    return fake
 
 
 @pytest.fixture
@@ -125,19 +218,30 @@ def make_caregiver(db):
 
 
 @pytest.fixture
-def make_senior(client, make_caregiver):
-    """Create a senior through the API (with a new caregiver unless one is given)."""
+def make_senior(client, db, sign_in, make_caregiver):
+    """Create a senior through the API (with a new caregiver unless one is given).
+
+    The request is sent as that caregiver; the test's own sign-in is restored afterwards.
+    """
 
     async def _make(caregiver_id: str | None = None, **overrides) -> dict:
         if caregiver_id is None:
             caregiver_id = (await make_caregiver())["id"]
-        payload = {
-            "first_name": "Jan",
-            "last_name": "Kowalski",
-            "caregiver_id": caregiver_id,
-            **overrides,
-        }
-        response = await client.post("/api/v1/seniors/", json=payload)
+        firebase_uid = await db.scalar(
+            select(Caregiver.firebase_uid).where(Caregiver.id == UUID(caregiver_id))
+        )
+        payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
+
+        previous_sign_in = app.dependency_overrides.get(get_verified_token)
+        sign_in(uid=firebase_uid)
+        try:
+            response = await client.post("/api/v1/seniors/", json=payload)
+        finally:
+            if previous_sign_in is None:
+                app.dependency_overrides.pop(get_verified_token, None)
+            else:
+                app.dependency_overrides[get_verified_token] = previous_sign_in
+
         assert response.status_code == 201, response.text
         return response.json()
 
@@ -200,17 +304,19 @@ def make_reminder_with_history(db):
         alert = Alert(senior_id=UUID(senior_id), occurrence=occurrence, type=AlertType.MISSED_TASK)
         db.add_all([reminder, occurrence, alert])
         await db.commit()
+        # Plain ids: a rollback in the shared session expires the objects themselves
+        reminder_id, occurrence_id, alert_id = reminder.id, occurrence.id, alert.id
 
         async def count_remaining() -> dict[str, int]:
             return {
                 "reminders": await db.scalar(
-                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder.id)
+                    select(func.count()).select_from(Reminder).where(Reminder.id == reminder_id)
                 ),
                 "occurrences": await db.scalar(
-                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence.id)
+                    select(func.count()).select_from(Occurrence).where(Occurrence.id == occurrence_id)
                 ),
                 "alerts": await db.scalar(
-                    select(func.count()).select_from(Alert).where(Alert.id == alert.id)
+                    select(func.count()).select_from(Alert).where(Alert.id == alert_id)
                 ),
             }
 

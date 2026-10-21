@@ -5,6 +5,7 @@ from .reminder import Reminder
 from .occurrence import Occurrence, OccurrenceStatus
 from .alert import Alert, AlertType
 from .wake_up import WakeUp
+from .senior_pairing_code import SeniorPairingCode
 
 __all__ = [
     "Caregiver",
@@ -16,4 +17,5 @@ __all__ = [
     "Alert",
     "AlertType",
     "WakeUp",
+    "SeniorPairingCode",
 ]

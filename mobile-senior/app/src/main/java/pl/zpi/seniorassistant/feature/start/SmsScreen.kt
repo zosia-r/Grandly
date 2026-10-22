@@ -45,7 +45,7 @@ import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
 import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
-import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
+import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.sendDirectSms
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.data.model.SmsMessage

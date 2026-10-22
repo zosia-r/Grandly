@@ -23,7 +23,7 @@ import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.designsystem.SeniorTopBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
-import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
+import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.feature.start.OnboardingScreen
 import pl.zpi.seniorassistant.feature.start.QRScannerScreen
 import androidx.compose.runtime.setValue

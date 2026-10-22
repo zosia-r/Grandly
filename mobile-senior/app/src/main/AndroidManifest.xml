@@ -56,7 +56,7 @@
         </activity>
 
         <receiver
-            android:name=".core.utils.IncomingSmsReceiver"
+            android:name=".core.notifications.IncomingSmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter android:priority="999">
@@ -66,7 +66,7 @@
         </receiver>
 
         <receiver
-            android:name=".core.utils.MmsReceiver"
+            android:name=".core.notifications.MmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_WAP_PUSH">
             <intent-filter>
@@ -76,7 +76,7 @@
         </receiver>
 
         <service
-            android:name=".core.utils.HeadlessSmsSendService"
+            android:name=".core.notifications.HeadlessSmsSendService"
             android:exported="true"
             android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
             <intent-filter>

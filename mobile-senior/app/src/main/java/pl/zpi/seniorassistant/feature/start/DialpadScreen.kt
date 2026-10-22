@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
+import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
 
 @Composable

@@ -31,4 +31,17 @@ interface BackendApiService {
     suspend fun deleteReminder(
         @Path("id") id: String
     ): Response<Unit>
+
+    // Exchange code for a token; no login necessary
+    @POST("api/v1/pairing/claim")
+    suspend fun claimPairingCode(
+        @Body request: PairingClaimRequestDto
+    ): PairingClaimResponseDto
+
+    // Logged-in senior data
+    @GET("api/v1/seniors/{id}")
+    suspend fun getSenior(
+        @Header("Authorization") authorization: String,
+        @Path("id") seniorId: String
+    ): SeniorDto
 }

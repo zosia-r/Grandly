@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.modifier.modifierLocalConsumer
@@ -14,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorActionCard
 
@@ -22,8 +25,11 @@ fun StartScreen(
     onCallClick: () -> Unit,
     onSmsClick: () -> Unit,
     onPhotosClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: StartViewModel = hiltViewModel()
 ) {
+    val seniorName by viewModel.seniorName.collectAsState()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -31,6 +37,16 @@ fun StartScreen(
             .padding(bottom = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(24.dp))
+
+        seniorName?.let { name ->
+            Text(
+                text = name,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF49454F)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
 
         Text(
             text = stringResource(id = R.string.title_communication),

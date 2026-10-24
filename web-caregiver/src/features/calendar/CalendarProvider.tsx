@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { listCategories, type Category } from '../../api/categories';
+import { ApiError } from '../../api/client';
 import { createReminder, deleteReminder, updateReminder, type Reminder, type ReminderUpdate } from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
@@ -22,6 +23,7 @@ import {
 import { applyRemovals, type OccurrenceRemoval } from './local-changes';
 
 const MONTH_PADDING_DAYS = 7;
+const NO_DATES_DETAIL = 'Recurrence rule does not produce any dates';
 
 const monthRange = (date: Date) => {
   const first = formatDateKey(new Date(date.getFullYear(), date.getMonth(), 1));
@@ -149,7 +151,14 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       if (scope === 'ALL' || reminder.rrule === null || isFromStart) {
         await deleteReminder(reminder.id);
       } else {
-        await updateReminder(reminder.id, { rrule: endRruleBefore(reminder.rrule, item.date) });
+        try {
+          await updateReminder(reminder.id, { rrule: endRruleBefore(reminder.rrule, item.date) });
+        } catch (err) {
+          // The start date need not be an occurrence (e.g. weekly on Fridays, started on a Wednesday),
+          // so this can still be the first one
+          if (!(err instanceof ApiError && err.detail === NO_DATES_DETAIL)) throw err;
+          await deleteReminder(reminder.id);
+        }
       }
       reload();
     },

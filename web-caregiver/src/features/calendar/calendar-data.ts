@@ -53,11 +53,13 @@ export interface NewEntryInput {
   rrule: string | null;
 }
 
-export interface CalendarEntry extends NewEntryInput {
-  id: string;
-}
-
 // HELPERS
+// Backend category of a new entry; "Inne" is EVENT for events and OTHER for reminders
+export const entryCategoryCode = (input: Pick<NewEntryInput, 'kind' | 'eventType' | 'reminderType'>): CategoryCode => {
+  if (input.kind === 'EVENT') return input.eventType === 'OTHER' ? 'EVENT' : input.eventType;
+  return input.reminderType;
+};
+
 // UNTIL is the senior's local time without "Z", as the backend requires
 export const buildRrule = (r: RecurrenceInput): string => {
   const parts = [`FREQ=${r.frequency}`];
@@ -86,7 +88,7 @@ export const computeProgress = (items: DailyPlanItem[]) => {
 // Maps one occurrence from the API to a row of the daily plan
 export const occurrenceToPlanItem = (occurrence: Occurrence, timeZone: string): DailyPlanItem => {
   const { category } = occurrence;
-  const requiresConfirmation = category.requires_confirmation;
+  const requiresConfirmation = CATEGORY_EVENT_TYPE[category.code] === undefined;
   return {
     id: `${occurrence.reminder_id}-${occurrence.original_scheduled_at}`,
     categoryCode: category.code,
@@ -100,14 +102,15 @@ export const occurrenceToPlanItem = (occurrence: Occurrence, timeZone: string): 
   };
 };
 
-// Only events have an event type; reminders (medication, measurement) have none
-const CATEGORY_EVENT_TYPE: Record<CategoryCode, EventType | undefined> = {
+// Only events have an event type; reminders (medication, measurement, activity) have none.
+// EVENT is the "other event" category, OTHER is an activity reminder
+export const CATEGORY_EVENT_TYPE: Record<CategoryCode, EventType | undefined> = {
   MEDICATION: undefined,
   MEASUREMENT: undefined,
   DOCTOR: 'DOCTOR',
   BIRTHDAY: 'BIRTHDAY',
   EVENT: 'OTHER',
-  OTHER: 'OTHER',
+  OTHER: undefined,
 };
 
 // CONSTANTS & CONFIG

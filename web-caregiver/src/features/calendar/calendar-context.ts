@@ -4,8 +4,7 @@ import type { CalendarDayResponse, EventType, NewEntryInput } from './calendar-d
 interface CalendarContextValue {
   eventsByDate: Record<string, EventType[]>;
   getDailyPlan: (dateKey: string) => CalendarDayResponse;
-  addEntry: (input: NewEntryInput) => void;
-  // Loads the occurrences around the month shown in the calendar
+  addEntry: (input: NewEntryInput) => Promise<void>;
   setVisibleMonth: (date: Date) => void;
   loading: boolean;
   error: string | null;

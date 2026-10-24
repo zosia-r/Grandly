@@ -17,6 +17,7 @@ import {
   type IconOption,
   type Option,
 } from '../../components/ui';
+import { describeApiError } from '../../api/errors';
 import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
 import {
@@ -86,6 +87,8 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   const [count, setCount] = useState('10');
 
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const intervalNumber = parsePositive(intervalInput);
   const countNumber = parsePositive(count);
@@ -111,23 +114,33 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   const toggleDay = (day: Weekday) =>
     setByDay((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setSubmitted(true);
     if (title.trim() === '' || date === '' || time === '' || hasRecurrenceError) return;
-    addEntry({
-      kind,
-      title: title.trim(),
-      description: description.trim(),
-      date,
-      time,
-      eventType,
-      reminderType,
-      rrule: isRecurring
-        ? buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 })
-        : null,
-    });
-    onClose();
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      await addEntry({
+        kind,
+        title: title.trim(),
+        description: description.trim(),
+        date,
+        time,
+        eventType,
+        reminderType,
+        rrule: isRecurring
+          ? buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 })
+          : null,
+      });
+      onClose();
+    } catch (err) {
+      console.error('Failed to save calendar entry:', err);
+      setSubmitError(describeApiError(err, 'Nie udało się zapisać. Spróbuj ponownie.'));
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -268,9 +281,17 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
           </div>
         </div>
 
+        {submitError && (
+          <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
+            {submitError}
+          </p>
+        )}
+
         <div className="flex justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
           <SecondaryButton onClick={onClose}>Anuluj</SecondaryButton>
-          <PrimaryButton type="submit">Zapisz</PrimaryButton>
+          <PrimaryButton type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
+          </PrimaryButton>
         </div>
       </form>
     </Modal>

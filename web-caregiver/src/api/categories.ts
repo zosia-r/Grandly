@@ -1,3 +1,5 @@
+import { apiFetch } from "./client";
+
 // Stable keys of the categories seeded by the backend (backend/app/db/seed_data.py)
 export type CategoryCode = "MEDICATION" | "MEASUREMENT" | "DOCTOR" | "BIRTHDAY" | "EVENT" | "OTHER";
 
@@ -12,3 +14,5 @@ export interface Category {
   show_in_calendar: boolean;
   notify_minutes_before: number[];
 }
+
+export const listCategories = (): Promise<Category[]> => apiFetch<Category[]>("/api/v1/categories/");

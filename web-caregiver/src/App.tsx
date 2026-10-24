@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { GuestRoute } from './auth/GuestRoute';
-import { LoginPage } from './components/LoginPage';
+import { Login } from './features/login/Login';
 import { Layout } from './components/Layout';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { Calendar } from './features/calendar/Calendar';
@@ -20,14 +20,13 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<GuestRoute />}>
-            <Route path={ROUTES.login} element={<LoginPage />} />
+            <Route path={ROUTES.login} element={<Login />} />
           </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route
               element={
                 <SeniorsProvider>
-                  {/* Inside SeniorsProvider, because the calendar shows the selected senior's reminders */}
                   <CalendarProvider>
                     <Layout />
                   </CalendarProvider>

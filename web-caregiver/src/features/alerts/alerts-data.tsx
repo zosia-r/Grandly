@@ -1,5 +1,6 @@
 import React from 'react';
-import type { Tone } from '../../components/ui';
+import type { Option } from '../../components/ui';
+import type { Tone } from '../../components/tone';
 import { AlertTriangle, Clock, Pill, MapPin, BatteryLow, Smartphone, Activity, Footprints, CheckCircle2 } from 'lucide-react';
 
 // ============================================================
@@ -18,11 +19,6 @@ export type AlertType =
   | 'ROUTINE';
 
 export type Severity = 'CRITICAL' | 'WARNING';
-
-export const severityTone: Record<Severity, Tone> = {
-  CRITICAL: 'red',
-  WARNING: 'amber',
-};
 
 export const alertAccentTone = (severity: Severity): Tone => (severity === 'CRITICAL' ? 'red' : 'purple');
 
@@ -51,13 +47,13 @@ export const alertIcon: Record<AlertType, React.ReactNode> = {
   ROUTINE: <CheckCircle2 size={16} />,
 };
 
-export const severityOptions: { value: SeverityFilter; label: string }[] = [
+export const severityOptions: Option<SeverityFilter>[] = [
   { value: 'ALL', label: 'Wszystkie priorytety' },
   { value: 'CRITICAL', label: 'Pilne' },
   { value: 'WARNING', label: 'Ostrzeżenia' },
 ];
 
-export const dateOptions: { value: DateFilter; label: string }[] = [
+export const dateOptions: Option<DateFilter>[] = [
   { value: 'ALL', label: 'Wszystkie daty' },
   { value: 'TODAY', label: 'Dziś' },
   { value: 'YESTERDAY', label: 'Wczoraj' },

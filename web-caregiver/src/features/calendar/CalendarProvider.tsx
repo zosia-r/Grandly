@@ -3,9 +3,9 @@ import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
 import { CalendarContext } from './calendar-context';
+import { formatDateKey } from './calendar-utils';
 import {
   computeProgress,
-  formatDateKey,
   occurrenceToPlanItem,
   type CalendarDayResponse,
   type CalendarEntry,

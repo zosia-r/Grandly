@@ -17,12 +17,3 @@ export const mockDashboardSummary: DashboardSummary = {
     ],
   },
 };
-
-export const mockDashboardSummaryInactive: DashboardSummary = {
-  ...mockDashboardSummary,
-  status: {
-    isActive: false,
-    message: 'Senior nieaktywny. Brak ruchu w aplikacji od ponad 3 godzin.',
-    lastActivityMinutesAgo: 185,
-  },
-};

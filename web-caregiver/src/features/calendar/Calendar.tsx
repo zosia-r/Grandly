@@ -3,15 +3,12 @@ import ReactCalendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import './Calendar.css'
 import { CheckCircle2, Circle, CalendarX, Plus } from 'lucide-react';
-import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PrimaryButton, EmptyState, getTone } from '../../components/ui';
+import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PageHeader, PrimaryButton, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
+import { getTone } from '../../components/tone';
 import { CategoryIcon } from '../../components/CategoryIcon';
 
-import {
-  type EventType,
-  EVENT_TONE,
-  EVENT_LABEL,
-  formatDateKey,
-} from './calendar-data';
+import { type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
+import { formatDateKey } from './calendar-utils';
 import { useCalendar } from './calendar-context';
 import { CalendarAddModal } from './CalendarAddModal';
 import { useSeniors } from '../seniors/seniors-context';
@@ -43,18 +40,15 @@ export const Calendar: React.FC = () => {
   return (
     <PageContainer>
       {/* HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Kalendarz</h1>
-          {selectedSenior && (
-            <p className="text-[#6B4D8C] font-medium mt-1">{getSeniorFullName(selectedSenior)}</p>
-          )}
-          <p className="text-gray-500 mt-1">Kalendarz i szczegółowy plan dnia</p>
-        </div>
+      <PageHeader
+        title="Kalendarz"
+        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
+        subtitle="Kalendarz i szczegółowy plan dnia"
+      >
         <PrimaryButton icon={<Plus size={16} />} onClick={() => setIsAddOpen(true)}>
           Dodaj do kalendarza
         </PrimaryButton>
-      </div>
+      </PageHeader>
 
       {error && <ErrorBanner message={error} onRetry={reload} />}
 
@@ -115,7 +109,7 @@ export const Calendar: React.FC = () => {
             />
 
             {(loading || seniorLoading) && dayPlanData.dailyPlan.length === 0 ? (
-              <p className="text-sm text-gray-400 py-6 text-center">Ładowanie planu…</p>
+              <LoadingState text="Ładowanie planu…" />
             ) : dayPlanData.dailyPlan.length === 0 ? (
               <EmptyState icon={<CalendarX size={32} />} text="Brak zaplanowanych czynności na ten dzień" />
             ) : (
@@ -164,12 +158,3 @@ export const Calendar: React.FC = () => {
     </PageContainer>
   );
 };
-
-const ErrorBanner = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-    <span>{message}</span>
-    <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
-      Spróbuj ponownie
-    </button>
-  </div>
-);

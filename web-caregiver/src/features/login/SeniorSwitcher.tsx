@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Check, ChevronDown, RotateCw, UserPlus } from 'lucide-react';
 import {
   getSeniorFullName,
   getSeniorInitials,
   type Senior,
   type SeniorFormData,
-} from '../features/seniors/seniors-data';
-import { useSeniors } from '../features/seniors/seniors-context';
+} from '../seniors/seniors-data';
+import { useSeniors } from '../seniors/seniors-context';
+import { useDismiss } from '../../hooks/useDismiss';
 import { AddSeniorModal } from './AddSeniorModal';
 import { PairingQrModal } from './PairingQrModal';
 export const SeniorSwitcher = () => {
@@ -25,21 +26,7 @@ export const SeniorSwitcher = () => {
       ? 'Nie udało się pobrać podopiecznych'
       : 'Brak podopiecznych';
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen]);
+  useDismiss(containerRef, isOpen, setIsOpen);
 
   const handleSelect = (id: string) => {
     selectSenior(id);

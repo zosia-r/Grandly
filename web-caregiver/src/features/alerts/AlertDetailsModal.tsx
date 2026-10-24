@@ -1,4 +1,5 @@
-import { Modal, IconTile, getTone } from '../../components/ui';
+import { Modal, IconTile } from '../../components/ui';
+import { getTone } from '../../components/tone';
 import { alertAccentTone, alertIcon, type AlertItem } from './alerts-data';
 
 export const AlertDetailsModal = ({ alert, onClose }: { alert: AlertItem; onClose: () => void }) => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { IconTile, getTone, type Tone } from '../../components/ui';
+import { IconTile } from '../../components/ui';
+import { getTone, type Tone } from '../../components/tone';
 import { alertAccentTone, alertIcon, formatAlertTime, type AlertItem } from './alerts-data';
 import { useAlerts } from './alerts-context';
 import { AlertDetailsModal } from './AlertDetailsModal';
@@ -9,26 +10,24 @@ const AlertListRow = ({ alert, onClick }: { alert: AlertItem; onClick: () => voi
   const tone: Tone = alert.isRead ? 'gray' : accent;
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={onClick}
-      onKeyDown={(e) => e.key === 'Enter' && onClick()}
-      className="relative flex items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden transition-colors bg-white shadow-sm border border-transparent cursor-pointer hover:border-[#E3DEF0]"
+      className="relative flex w-full items-center gap-4 pl-6 pr-5 py-4 rounded-xl overflow-hidden text-left transition-colors bg-white shadow-sm border border-transparent cursor-pointer hover:border-[#E3DEF0] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
     >
       {!alert.isRead && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(accent).solidBg}`} />}
 
       <IconTile tone={tone}>{alertIcon[alert.type]}</IconTile>
 
-      <div className="flex-1 min-w-0">
+      <span className="flex-1 min-w-0">
         <span className={`text-xs font-semibold tracking-wide ${alert.isRead ? 'text-gray-400' : getTone(tone).softText}`}>
           {alert.categoryLabel}
         </span>
-        <p className="text-sm mt-0.5 text-gray-700 font-medium">{alert.title}</p>
-      </div>
+        <span className="block text-sm mt-0.5 text-gray-700 font-medium">{alert.title}</span>
+      </span>
 
       <span className="text-xs text-gray-400 italic flex-shrink-0">{formatAlertTime(alert.timestamp)}</span>
-    </div>
+    </button>
   );
 };
 

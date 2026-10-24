@@ -6,7 +6,7 @@ import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
 import type { Caregiver } from '../api/caregivers';
-import { SeniorSwitcher } from './SeniorSwitcher';
+import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
 
 // Names may be empty when the Google account has no display name, so the email is the fallback
 const getDisplayName = (caregiver: Caregiver | null): string => {
@@ -105,7 +105,7 @@ export const Layout = () => {
           </button>
         </div>
 
-        <div className="px-6 py-4">
+        <div className="px-4 py-4">
           <SeniorSwitcher />
         </div>
 
@@ -162,14 +162,13 @@ export const Layout = () => {
               disabled={isLoggingOut}
               title="Wyloguj się"
               aria-label="Wyloguj się"
-              className="group flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-2.5 py-2 md:px-3.5 text-sm font-medium text-gray-600 shadow-sm cursor-pointer transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 hover:shadow-[0_6px_16px_rgba(225,29,72,0.12)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-200/60 disabled:cursor-not-allowed disabled:opacity-50"
+              className="group flex items-center justify-center rounded-lg p-1.5 text-gray-400 cursor-pointer transition-colors duration-200 hover:text-[#6B4D8C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoggingOut ? (
                 <LoaderCircle size={18} className="animate-spin" />
               ) : (
                 <LogOut size={18} className="transition-transform duration-200 group-hover:translate-x-0.5" />
               )}
-              <span className="hidden md:inline">Wyloguj</span>
             </button>
           </div>
         </header>

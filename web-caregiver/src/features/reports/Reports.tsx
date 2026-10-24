@@ -1,6 +1,7 @@
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { MessageSquareText, Brain, Cpu, AlertTriangle, AlertCircle } from 'lucide-react';
-import { Card, Dropdown, Dot, type Tone, PageContainer, toneHex} from '../../components/ui';
+import { Card, Dropdown, Dot, PageContainer } from '../../components/ui';
+import { type Tone, toneHex } from '../../components/tone';
 import { MetricCard, InlineAlert, GaugeChart, } from './reports-ui';
 import { useSeniors } from '../seniors/seniors-context';
 import { getSeniorFullName } from '../seniors/seniors-data';

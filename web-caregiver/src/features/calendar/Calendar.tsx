@@ -115,7 +115,9 @@ export const Calendar: React.FC = () => {
             ) : (
               <div className="flex flex-col gap-1.5 mb-2">
                 {dayPlanData.dailyPlan.map((item) => {
-                  const isReminder = item.requiresConfirmation;
+                  const isReminder = !item.eventType;
+                  // Reminders that need no confirmation (e.g. activities) look completed and have no checkbox
+                  const isDone = item.isCompleted || !item.requiresConfirmation;
                   const eventTone = EVENT_TONE[item.eventType ?? 'OTHER'];
                   return (
                     <div
@@ -125,19 +127,19 @@ export const Calendar: React.FC = () => {
                       }`}
                     >
                       {!isReminder && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(eventTone).solidBg}`} />}
-                      <IconTile tone={isReminder ? (item.isCompleted ? 'darkPurple' : 'gray') : eventTone}>
+                      <IconTile tone={isReminder ? (isDone ? 'darkPurple' : 'gray') : eventTone}>
                         <CategoryIcon code={item.categoryCode} />
                       </IconTile>
                       <div className="flex-1 min-w-0">
-                        <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : item.isCompleted ? 'text-gray-900' : 'text-gray-700'}`}>
+                        <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : isDone ? 'text-gray-900' : 'text-gray-700'}`}>
                           {item.title}
                         </p>
                         <p className="text-xs text-gray-400 truncate">{item.description}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                        <span className="text-xs font-medium text-gray-400">{item.scheduledTime}</span>
+                        <span className="text-xs font-medium text-gray-400">{item.allDay ? 'Cały dzień' : item.scheduledTime}</span>
                         <div className="h-[18px]">
-                          {isReminder &&
+                          {item.requiresConfirmation &&
                             (item.isCompleted ? (
                               <CheckCircle2 size={18} className="text-[#3A1A5C]" />
                             ) : (

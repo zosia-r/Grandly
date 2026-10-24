@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { listCategories, type Category } from '../../api/categories';
 import { createReminder } from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
@@ -7,6 +7,7 @@ import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
 import { CalendarContext } from './calendar-context';
 import { formatDateKey } from './calendar-utils';
 import {
+  ALL_DAY_TIME,
   CATEGORY_EVENT_TYPE,
   computeProgress,
   entryCategoryCode,
@@ -28,8 +29,27 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior: senior } = useSeniors();
   const [range, setRange] = useState(() => monthRange(new Date()));
   const { occurrences, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
-  // Categories are fixed, so they are loaded once, on the first save
+  // Categories are fixed, so they are loaded once;
   const categoriesRef = useRef<Promise<Category[]> | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  const loadCategories = useCallback(() => {
+    categoriesRef.current ??= listCategories().then(
+      (loaded) => {
+        setCategories(loaded);
+        return loaded;
+      },
+      (err) => {
+        categoriesRef.current = null;
+        throw err;
+      }
+    );
+    return categoriesRef.current;
+  }, []);
+
+  useEffect(() => {
+    loadCategories().catch((err) => console.error('Failed to load categories:', err));
+  }, [loadCategories]);
 
   const timeZone = senior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const seniorId = senior?.id ?? null;
@@ -63,12 +83,8 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     async (input: NewEntryInput) => {
       if (!seniorId) throw new Error('No senior selected');
 
-      categoriesRef.current ??= listCategories().catch((err) => {
-        categoriesRef.current = null;
-        throw err;
-      });
       const code = entryCategoryCode(input);
-      const category = (await categoriesRef.current).find((c) => c.code === code);
+      const category = (await loadCategories()).find((c) => c.code === code);
       if (!category) throw new Error(`Category ${code} not found`);
 
       await createReminder({
@@ -76,17 +92,17 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
         category_id: category.id,
         title: input.title,
         description: input.description || null,
-        starts_at_local: `${input.date}T${input.time}:00`,
+        starts_at_local: `${input.date}T${category.all_day ? ALL_DAY_TIME : input.time}:00`,
         rrule: input.rrule,
       });
       reload();
     },
-    [seniorId, reload]
+    [seniorId, loadCategories, reload]
   );
 
   const value = useMemo(
-    () => ({ eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload }),
-    [eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload]
+    () => ({ categories, eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload }),
+    [categories, eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload]
   );
 
   return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;

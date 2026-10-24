@@ -178,10 +178,12 @@ export const TimePicker = ({
   value,
   onChange,
   invalid,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
 }) => {
   const [hour = '', minute = ''] = value.split(':');
   return (
@@ -193,6 +195,7 @@ export const TimePicker = ({
         placeholder="GG"
         minWidth="min-w-[84px]"
         invalid={invalid}
+        disabled={disabled}
         className="flex-1"
       />
       <span className="font-semibold text-gray-400">:</span>
@@ -203,6 +206,7 @@ export const TimePicker = ({
         placeholder="MM"
         minWidth="min-w-[84px]"
         invalid={invalid}
+        disabled={disabled}
         className="flex-1"
       />
     </div>
@@ -286,19 +290,22 @@ export const Switch = ({
   onChange,
   labelledBy,
   className = '',
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   labelledBy?: string;
   className?: string;
+  disabled?: boolean;
 }) => (
   <button
     type="button"
     role="switch"
     aria-checked={checked}
     aria-labelledby={labelledBy}
+    disabled={disabled}
     onClick={() => onChange(!checked)}
-    className={`relative h-6 w-11 flex-shrink-0 rounded-full cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${
+    className={`relative h-6 w-11 flex-shrink-0 rounded-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${
       checked ? 'bg-[#6B4D8C]' : 'bg-[#DDD6EA]'
     } ${className}`}
   >
@@ -333,6 +340,7 @@ export const Dropdown = <T extends string>({
   minWidth = 'min-w-[190px]',
   placeholder,
   invalid = false,
+  disabled = false,
 }: {
   value: T;
   onChange: (value: T) => void;
@@ -341,6 +349,7 @@ export const Dropdown = <T extends string>({
   minWidth?: string;
   placeholder?: string;
   invalid?: boolean;
+  disabled?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<React.CSSProperties>({});
@@ -380,9 +389,10 @@ export const Dropdown = <T extends string>({
       <button
         type="button"
         onClick={toggle}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
+        className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
           open ? 'border-[#8873AD] text-[#3A1A5C]' : 'border-gray-200 text-gray-600 hover:border-gray-300'
         } ${invalid && !open ? invalidClass : ''}`}
       >

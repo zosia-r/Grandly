@@ -21,6 +21,7 @@ import { describeApiError } from '../../api/errors';
 import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
 import {
+  ALL_DAY_TIME,
   EVENT_TYPE_LABEL,
   RECURRENCE_COUNT_UNIT,
   RECURRENCE_END_LABEL,
@@ -28,6 +29,7 @@ import {
   REMINDER_TYPE_LABEL,
   WEEKDAY_LABEL,
   buildRrule,
+  entryCategoryCode,
   pluralPl,
   type EntryKind,
   type EventType,
@@ -70,7 +72,7 @@ const parsePositive = (value: string) => {
 };
 
 export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
-  const { addEntry } = useCalendar();
+  const { addEntry, categories } = useCalendar();
   const [kind, setKind] = useState<EntryKind>('EVENT');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -90,6 +92,9 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  // All-day categories (e.g. birthdays) have no time; until categories load, the time is asked for
+  const isAllDay = categories.find((c) => c.code === entryCategoryCode({ kind, eventType, reminderType }))?.all_day ?? false;
+
   const intervalNumber = parsePositive(intervalInput);
   const countNumber = parsePositive(count);
   const unitOptions: Option<RecurrenceFrequency>[] = (Object.keys(RECURRENCE_UNIT) as RecurrenceFrequency[]).map(
@@ -98,7 +103,7 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
 
   const titleError = submitted && title.trim() === '' ? 'Podaj tytuł' : undefined;
   const dateError = submitted && date === '' ? 'Wybierz datę' : undefined;
-  const timeError = submitted && time === '' ? 'Wybierz godzinę' : undefined;
+  const timeError = submitted && !isAllDay && time === '' ? 'Wybierz godzinę' : undefined;
   const recurrenceErrors = {
     interval: intervalNumber === null ? 'Podaj liczbę większą od 0' : undefined,
     until:
@@ -118,7 +123,7 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitted(true);
-    if (title.trim() === '' || date === '' || time === '' || hasRecurrenceError) return;
+    if (title.trim() === '' || date === '' || (!isAllDay && time === '') || hasRecurrenceError) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -128,7 +133,7 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
         title: title.trim(),
         description: description.trim(),
         date,
-        time,
+        time: isAllDay ? ALL_DAY_TIME : time,
         eventType,
         reminderType,
         rrule: isRecurring
@@ -173,7 +178,9 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
             <DatePicker invalid={!!dateError} value={date} onChange={setDate} />
           </FormField>
           <FormField label="Godzina" icon={<Clock size={18} />} error={timeError}>
-            <TimePicker invalid={!!timeError} value={time} onChange={setTime} />
+            <TimePicker invalid={!!timeError} value={isAllDay ? '' : time} onChange={setTime} disabled={isAllDay} />
+            {/* Set by the category: the backend has no all-day flag per entry */}
+            {isAllDay && <span className="text-xs text-slate-500">Cały dzień</span>}
           </FormField>
         </div>
 

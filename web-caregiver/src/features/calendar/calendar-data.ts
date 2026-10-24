@@ -15,7 +15,10 @@ export interface DailyPlanItem {
   scheduledTime: string;
   status: OccurrenceStatus;
   isCompleted: boolean;
+  // Backend category flag; items that need no confirmation have no checkbox and look completed
   requiresConfirmation: boolean;
+  // Backend category flag; shown as "Cały dzień" instead of the time
+  allDay?: boolean;
   eventType?: EventType;
 }
 
@@ -54,6 +57,9 @@ export interface NewEntryInput {
 }
 
 // HELPERS
+// Time sent for all-day categories, which have no time of their own
+export const ALL_DAY_TIME = '00:00';
+
 // Backend category of a new entry; "Inne" is EVENT for events and OTHER for reminders
 export const entryCategoryCode = (input: Pick<NewEntryInput, 'kind' | 'eventType' | 'reminderType'>): CategoryCode => {
   if (input.kind === 'EVENT') return input.eventType === 'OTHER' ? 'EVENT' : input.eventType;
@@ -88,7 +94,6 @@ export const computeProgress = (items: DailyPlanItem[]) => {
 // Maps one occurrence from the API to a row of the daily plan
 export const occurrenceToPlanItem = (occurrence: Occurrence, timeZone: string): DailyPlanItem => {
   const { category } = occurrence;
-  const requiresConfirmation = CATEGORY_EVENT_TYPE[category.code] === undefined;
   return {
     id: `${occurrence.reminder_id}-${occurrence.original_scheduled_at}`,
     categoryCode: category.code,
@@ -97,7 +102,8 @@ export const occurrenceToPlanItem = (occurrence: Occurrence, timeZone: string): 
     scheduledTime: timeInZone(occurrence.scheduled_at, timeZone),
     status: occurrence.status,
     isCompleted: occurrence.status === 'DONE',
-    requiresConfirmation,
+    requiresConfirmation: category.requires_confirmation,
+    allDay: category.all_day,
     eventType: CATEGORY_EVENT_TYPE[category.code],
   };
 };

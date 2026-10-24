@@ -47,6 +47,23 @@
     <string name="btn_go_to_app">PRZEJDŹ DO APLIKACJI</string>
     <string name="btn_skip_for_now">POMIŃ NA RAZIE</string>
 
+    <!-- QRScannerScreen -->
+    <string name="qr_title">Połącz z opiekunem</string>
+    <string name="qr_scan_hint">Skieruj aparat na kod QR widoczny na ekranie opiekuna.</string>
+    <string name="qr_camera_denied">Aby zeskanować kod, aplikacja potrzebuje dostępu do aparatu.</string>
+    <string name="btn_allow_camera">ZEZWÓL NA APARAT</string>
+    <string name="qr_manual_title">Albo wpisz kod ręcznie</string>
+    <string name="qr_manual_hint">np. K7MPQ2XA</string>
+    <string name="qr_manual_invalid">Sprawdź kod. W kodzie nie ma liter O, I ani cyfr 0, 1.</string>
+    <string name="btn_connect">POŁĄCZ</string>
+    <string name="pairing_connecting">Łączenie z opiekunem…</string>
+    <string name="pairing_error_invalid_code">Kod jest nieprawidłowy, wygasł albo został już użyty. Poproś opiekuna o nowy kod.</string>
+    <string name="pairing_error_no_connection">Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.</string>
+    <string name="pairing_error_generic">Nie udało się połączyć. Spróbuj ponownie za chwilę.</string>
+    <string name="pairing_error_sign_in">Nie udało się dokończyć łączenia. Poproś opiekuna o nowy kod.</string>
+    <string name="pairing_success_title">Udało się połączyć z opiekunem</string>
+    <string name="btn_ok">OK</string>
+
     <!-- SmsScreen (dodatkowe komunikaty) -->
     <string name="error_no_sms_permission">Brak uprawnień do wysłania SMS</string>
     <string name="sms_select_contact_prompt">Wybierz osobę z listy powyżej,\naby zobaczyć rozmowę.</string>

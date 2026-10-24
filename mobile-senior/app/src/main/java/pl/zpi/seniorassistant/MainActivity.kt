@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.designsystem.SeniorTopBar
@@ -23,16 +25,22 @@ import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
 import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
 import pl.zpi.seniorassistant.feature.start.OnboardingScreen
+import pl.zpi.seniorassistant.feature.start.QRScannerScreen
 import androidx.compose.runtime.setValue
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var firebaseAuth: FirebaseAuth
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleSmsIntent(intent)
         setContent {
             // TODO our theme
-            MainLayout()
+            MainLayout(firebaseAuth)
         }
     }
 
@@ -52,7 +60,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainLayout() {
+fun MainLayout(firebaseAuth: FirebaseAuth) {
 
     val context = LocalContext.current
     val prefs = remember {
@@ -69,6 +77,27 @@ fun MainLayout() {
                 prefs.edit().putBoolean("onboarding_completed", true).apply()
                 isOnboardingCompleted = true
             }
+        )
+        return
+    }
+
+    // Paired = signed in to Firebase as the senior; Firebase keeps the session across restarts
+    var isPaired by remember {
+        mutableStateOf(firebaseAuth.currentUser != null)
+    }
+
+    // Back to the scanner when the session ends.
+    DisposableEffect(firebaseAuth) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            if (auth.currentUser == null) isPaired = false
+        }
+        firebaseAuth.addAuthStateListener(listener)
+        onDispose { firebaseAuth.removeAuthStateListener(listener) }
+    }
+
+    if (!isPaired) {
+        QRScannerScreen(
+            onPaired = { isPaired = true }
         )
         return
     }

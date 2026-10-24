@@ -40,6 +40,19 @@ export interface Reminder extends ReminderCreate {
   updated_at: string;
 }
 
-// Events and reminders are both reminders in the backend; the category tells them apart
 export const createReminder = (data: ReminderCreate): Promise<Reminder> =>
   apiFetch<Reminder>("/api/v1/reminders/", { method: "POST", body: JSON.stringify(data) });
+
+export type ReminderUpdate = Partial<Omit<ReminderCreate, "senior_id">>;
+
+export const getReminder = (reminderId: string): Promise<Reminder> =>
+  apiFetch<Reminder>(`/api/v1/reminders/${encodeURIComponent(reminderId)}`);
+
+export const updateReminder = (reminderId: string, data: ReminderUpdate): Promise<Reminder> =>
+  apiFetch<Reminder>(`/api/v1/reminders/${encodeURIComponent(reminderId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+
+export const deleteReminder = (reminderId: string): Promise<void> =>
+  apiFetch<void>(`/api/v1/reminders/${encodeURIComponent(reminderId)}`, { method: "DELETE" });

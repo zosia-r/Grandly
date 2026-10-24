@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { listCategories, type Category } from '../../api/categories';
-import { createReminder } from '../../api/reminders';
+import { createReminder, deleteReminder, updateReminder, type Reminder, type ReminderUpdate } from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
@@ -10,12 +10,16 @@ import {
   ALL_DAY_TIME,
   CATEGORY_EVENT_TYPE,
   computeProgress,
+  endRruleBefore,
   entryCategoryCode,
   occurrenceToPlanItem,
   type CalendarDayResponse,
+  type DailyPlanItem,
+  type DeleteScope,
   type EventType,
   type NewEntryInput,
 } from './calendar-data';
+import { applyRemovals, type OccurrenceRemoval } from './local-changes';
 
 const MONTH_PADDING_DAYS = 7;
 
@@ -28,7 +32,8 @@ const monthRange = (date: Date) => {
 export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior: senior } = useSeniors();
   const [range, setRange] = useState(() => monthRange(new Date()));
-  const { occurrences, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
+  const { occurrences: fetched, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
+  const [removals, setRemovals] = useState<OccurrenceRemoval[]>([]);
   // Categories are fixed, so they are loaded once;
   const categoriesRef = useRef<Promise<Category[]> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -53,6 +58,11 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
 
   const timeZone = senior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const seniorId = senior?.id ?? null;
+
+  const occurrences = useMemo(
+    () => applyRemovals(fetched, removals).filter((o) => o.status !== 'CANCELLED'),
+    [fetched, removals]
+  );
 
   const setVisibleMonth = useCallback((date: Date) => setRange(monthRange(date)), []);
 
@@ -100,9 +110,66 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     [seniorId, loadCategories, reload]
   );
 
+  // Sends only the changed fields, so an unchanged schedule does not re-plan the occurrences
+  const updateEntry = useCallback(
+    async (reminder: Reminder, input: NewEntryInput) => {
+      const code = entryCategoryCode(input);
+      const category = (await loadCategories()).find((c) => c.code === code);
+      if (!category) throw new Error(`Category ${code} not found`);
+
+      const next = {
+        category_id: category.id,
+        title: input.title,
+        description: input.description || null,
+        starts_at_local: `${input.date}T${category.all_day ? ALL_DAY_TIME : input.time}:00`,
+        rrule: input.rrule,
+      };
+      const changes: ReminderUpdate = Object.fromEntries(
+        Object.entries(next).filter(([field, value]) => reminder[field as keyof typeof next] !== value)
+      );
+      if (Object.keys(changes).length === 0) return;
+
+      await updateReminder(reminder.id, changes);
+      reload();
+    },
+    [loadCategories, reload]
+  );
+
+  // Mock: changes the page's state only, see local-changes.ts
+  const deleteEntry = useCallback(
+    async (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope) => {
+      if (scope === 'OCCURRENCE') {
+        // Mock: no endpoint for cancelling one occurrence yet, see local-changes.ts
+        setRemovals((current) => [...current, { reminderId: item.reminderId, originalScheduledAt: item.originalScheduledAt }]);
+        return;
+      }
+
+      // Ending a series at its first occurrence leaves nothing, and the backend rejects a rule without dates
+      const isFromStart = item.date <= reminder.starts_at_local.slice(0, 10);
+      if (scope === 'ALL' || reminder.rrule === null || isFromStart) {
+        await deleteReminder(reminder.id);
+      } else {
+        await updateReminder(reminder.id, { rrule: endRruleBefore(reminder.rrule, item.date) });
+      }
+      reload();
+    },
+    [reload]
+  );
+
   const value = useMemo(
-    () => ({ categories, eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload }),
-    [categories, eventsByDate, getDailyPlan, addEntry, setVisibleMonth, loading, error, reload]
+    () => ({
+      categories,
+      eventsByDate,
+      getDailyPlan,
+      addEntry,
+      updateEntry,
+      deleteEntry,
+      setVisibleMonth,
+      loading,
+      error,
+      reload,
+    }),
+    [categories, eventsByDate, getDailyPlan, addEntry, updateEntry, deleteEntry, setVisibleMonth, loading, error, reload]
   );
 
   return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;

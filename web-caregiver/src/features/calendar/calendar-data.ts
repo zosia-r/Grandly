@@ -1,7 +1,7 @@
 import type { Tone } from '../../components/tone';
 import type { CategoryCode } from '../../api/categories';
-import type { Occurrence, OccurrenceStatus } from '../../api/reminders';
-import { timeInZone } from '../seniors/senior-time';
+import type { Occurrence, OccurrenceStatus, Reminder } from '../../api/reminders';
+import { addDaysToKey, dateKeyInZone, timeInZone } from '../seniors/senior-time';
 
 // TYPES
 export type EventType = Extract<CategoryCode, 'DOCTOR' | 'BIRTHDAY' | 'OTHER'>;
@@ -9,15 +9,16 @@ export type ReminderType = Extract<CategoryCode, 'MEASUREMENT' | 'MEDICATION' | 
 
 export interface DailyPlanItem {
   id: string;
+  reminderId: string;
+  originalScheduledAt: string;
+  date: string;
   categoryCode: CategoryCode;
   title: string;
   description: string;
   scheduledTime: string;
   status: OccurrenceStatus;
   isCompleted: boolean;
-  // Backend category flag; items that need no confirmation have no checkbox and look completed
   requiresConfirmation: boolean;
-  // Backend category flag; shown as "Cały dzień" instead of the time
   allDay?: boolean;
   eventType?: EventType;
 }
@@ -29,6 +30,9 @@ export interface CalendarDayResponse {
 }
 
 export type EntryKind = 'EVENT' | 'REMINDER';
+
+// ALL = a one-time entry; the dialog offers the other two for recurring ones
+export type DeleteScope = 'OCCURRENCE' | 'SERIES' | 'ALL';
 
 // Subset of RRULE supported by the backend (backend/app/services/recurrence.py)
 export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -56,7 +60,36 @@ export interface NewEntryInput {
   rrule: string | null;
 }
 
+export interface EntryFormValues extends Omit<NewEntryInput, 'rrule'> {
+  isRecurring: boolean;
+  rrule: string | null;
+}
+
 // HELPERS
+// Values of an empty form for a new entry on the given day
+export const emptyEntryValues = (date: string): EntryFormValues => ({
+  kind: 'EVENT',
+  title: '',
+  description: '',
+  date,
+  time: '',
+  eventType: 'DOCTOR',
+  reminderType: 'MEASUREMENT',
+  isRecurring: false,
+  rrule: null,
+});
+
+// Form values of a reminder from the API; its start is the start of the whole series
+export const reminderToEntryValues = (reminder: Reminder, code: CategoryCode): EntryFormValues => ({
+  ...categoryToEntryType(code),
+  title: reminder.title,
+  description: reminder.description ?? '',
+  date: reminder.starts_at_local.slice(0, 10),
+  time: reminder.starts_at_local.slice(11, 16),
+  isRecurring: reminder.rrule !== null,
+  rrule: reminder.rrule,
+});
+
 // Time sent for all-day categories, which have no time of their own
 export const ALL_DAY_TIME = '00:00';
 
@@ -64,6 +97,21 @@ export const ALL_DAY_TIME = '00:00';
 export const entryCategoryCode = (input: Pick<NewEntryInput, 'kind' | 'eventType' | 'reminderType'>): CategoryCode => {
   if (input.kind === 'EVENT') return input.eventType === 'OTHER' ? 'EVENT' : input.eventType;
   return input.reminderType;
+};
+
+// Form values of an existing entry; inverse of entryCategoryCode
+export const categoryToEntryType = (
+  code: CategoryCode
+): Pick<NewEntryInput, 'kind' | 'eventType' | 'reminderType'> => {
+  switch (code) {
+    case 'DOCTOR':
+    case 'BIRTHDAY':
+      return { kind: 'EVENT', eventType: code, reminderType: 'MEASUREMENT' };
+    case 'EVENT':
+      return { kind: 'EVENT', eventType: 'OTHER', reminderType: 'MEASUREMENT' };
+    default:
+      return { kind: 'REMINDER', eventType: 'DOCTOR', reminderType: code };
+  }
 };
 
 // UNTIL is the senior's local time without "Z", as the backend requires
@@ -77,6 +125,33 @@ export const buildRrule = (r: RecurrenceInput): string => {
   if (r.end === 'UNTIL') parts.push(`UNTIL=${r.until.replaceAll('-', '')}T235959`);
   if (r.end === 'COUNT') parts.push(`COUNT=${r.count}`);
   return parts.join(';');
+};
+
+// Inverse of buildRrule; null for a rule the form cannot show (e.g. BYHOUR)
+export const parseRrule = (rrule: string): RecurrenceInput | null => {
+  const fields = Object.fromEntries(rrule.split(';').map((part) => part.split('=') as [string, string]));
+  const known = new Set(['FREQ', 'INTERVAL', 'BYDAY', 'UNTIL', 'COUNT']);
+  if (Object.keys(fields).some((key) => !known.has(key))) return null;
+  if (!(fields.FREQ in RECURRENCE_UNIT)) return null;
+
+  const until = fields.UNTIL?.match(/^(\d{4})(\d{2})(\d{2})/);
+  return {
+    frequency: fields.FREQ as RecurrenceFrequency,
+    interval: Number(fields.INTERVAL ?? 1),
+    byDay: fields.BYDAY ? (fields.BYDAY.split(',') as Weekday[]) : [],
+    end: until ? 'UNTIL' : fields.COUNT ? 'COUNT' : 'NEVER',
+    until: until ? `${until[1]}-${until[2]}-${until[3]}` : '',
+    count: Number(fields.COUNT ?? 10),
+  };
+};
+
+// The rule ended on the day before dateKey; UNTIL replaces COUNT, the backend does not allow both
+export const endRruleBefore = (rrule: string, dateKey: string): string => {
+  const until = addDaysToKey(dateKey, -1);
+  const parsed = parseRrule(rrule);
+  if (parsed) return buildRrule({ ...parsed, end: 'UNTIL', until });
+  const kept = rrule.split(';').filter((part) => !/^(UNTIL|COUNT)=/.test(part));
+  return [...kept, `UNTIL=${until.replaceAll('-', '')}T235959`].join(';');
 };
 
 // Polish plural form: 1 tydzień, 2 tygodnie, 5 tygodni
@@ -96,6 +171,9 @@ export const occurrenceToPlanItem = (occurrence: Occurrence, timeZone: string): 
   const { category } = occurrence;
   return {
     id: `${occurrence.reminder_id}-${occurrence.original_scheduled_at}`,
+    reminderId: occurrence.reminder_id,
+    originalScheduledAt: occurrence.original_scheduled_at,
+    date: dateKeyInZone(occurrence.scheduled_at, timeZone),
     categoryCode: category.code,
     title: occurrence.title,
     description: occurrence.description ?? '',

@@ -7,10 +7,11 @@ import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PageHeader, Pr
 import { getTone } from '../../components/tone';
 import { CategoryIcon } from '../../components/CategoryIcon';
 
-import { type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
+import { type DailyPlanItem, type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
 import { formatDateKey } from './calendar-utils';
 import { useCalendar } from './calendar-context';
-import { CalendarAddModal } from './CalendarAddModal';
+import { CalendarAddModal } from './CalendarEntryModal';
+import { CalendarEditModal } from './CalendarEditModal';
 import { useSeniors } from '../seniors/seniors-context';
 import { getSeniorFullName } from '../seniors/seniors-data';
 
@@ -22,6 +23,7 @@ export const Calendar: React.FC = () => {
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editedItem, setEditedItem] = useState<DailyPlanItem | null>(null);
 
   const selectedDateKey = formatDateKey(selectedDate);
   const selectedDateLabel = selectedDate.toLocaleDateString('pl-PL', {
@@ -120,9 +122,12 @@ export const Calendar: React.FC = () => {
                   const isDone = item.isCompleted || !item.requiresConfirmation;
                   const eventTone = EVENT_TONE[item.eventType ?? 'OTHER'];
                   return (
-                    <div
+                    <button
                       key={item.id}
-                      className={`relative flex items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden ${
+                      type="button"
+                      onClick={() => setEditedItem(item)}
+                      aria-label={`Edytuj: ${item.title}`}
+                      className={`relative flex w-full items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden text-left cursor-pointer transition-colors hover:bg-[#F7F5FB] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
                         isReminder ? 'border-transparent' : 'border-gray-200 shadow-sm'
                       }`}
                     >
@@ -147,7 +152,7 @@ export const Calendar: React.FC = () => {
                             ))}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -157,6 +162,7 @@ export const Calendar: React.FC = () => {
       </div>
 
       {isAddOpen && <CalendarAddModal initialDate={selectedDateKey} onClose={() => setIsAddOpen(false)} />}
+      {editedItem && <CalendarEditModal item={editedItem} onClose={() => setEditedItem(null)} />}
     </PageContainer>
   );
 };

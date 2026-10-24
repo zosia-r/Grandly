@@ -465,8 +465,15 @@ export const Modal = ({
   closeOnBackdrop?: boolean;
   labelledBy?: string;
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // With stacked modals only the top one (portaled last) closes
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs[dialogs.length - 1] === panelRef.current) onClose();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -478,6 +485,7 @@ export const Modal = ({
     >
       <style>{modalKeyframes}</style>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

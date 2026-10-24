@@ -27,7 +27,10 @@ const EVENT_MOCK_DETAILS: Record<EventType, { title: string; description: string
   OTHER: { title: 'Wizyta fizjoterapeuty', description: 'Ćwiczenia w domu pacjenta', time: '16:30' },
 };
 
-const makeEventItems = (dateKey: string): DailyPlanItem[] =>
+// Fields that identify an occurrence are filled in by getMockDailyPlan
+type MockItem = Omit<DailyPlanItem, 'reminderId' | 'originalScheduledAt' | 'date'>;
+
+const makeEventItems = (dateKey: string): MockItem[] =>
   (MOCK_EVENTS_BY_DATE[dateKey] ?? []).map((eventType, i) => ({
     id: `event-${dateKey}-${i}`,
     categoryCode: eventType,
@@ -42,7 +45,7 @@ const makeEventItems = (dateKey: string): DailyPlanItem[] =>
 
 const REMINDERS_END_KEY = makeOffsetDateKey(7);
 
-const makeDefaultReminders = (dateKey: string): DailyPlanItem[] => {
+const makeDefaultReminders = (dateKey: string): MockItem[] => {
   if (dateKey >= REMINDERS_END_KEY) return [];
   const isPast = dateKey < todayKey;
   const status = isPast ? 'DONE' : 'PENDING';
@@ -55,7 +58,7 @@ const makeDefaultReminders = (dateKey: string): DailyPlanItem[] => {
 const sortByTime = (items: DailyPlanItem[]) => [...items].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
 
 export const getMockDailyPlan = (dateKey: string): CalendarDayResponse => {
-  const reminders: DailyPlanItem[] =
+  const reminders: MockItem[] =
     dateKey === todayKey
       ? [
           { id: 'm1', categoryCode: 'MEASUREMENT', title: 'Pomiar ciśnienia', description: 'Wynik: 118/76 mmHg', scheduledTime: '08:00', status: 'DONE', isCompleted: true, requiresConfirmation: true },
@@ -68,6 +71,13 @@ export const getMockDailyPlan = (dateKey: string): CalendarDayResponse => {
         ]
       : makeDefaultReminders(dateKey);
 
-  const dailyPlan = sortByTime([...reminders, ...makeEventItems(dateKey)]);
+  const dailyPlan = sortByTime(
+    [...reminders, ...makeEventItems(dateKey)].map((item) => ({
+      ...item,
+      reminderId: item.id,
+      originalScheduledAt: `${dateKey}T${item.scheduledTime}:00Z`,
+      date: dateKey,
+    }))
+  );
   return { date: dateKey, progress: computeProgress(dailyPlan), dailyPlan };
 };

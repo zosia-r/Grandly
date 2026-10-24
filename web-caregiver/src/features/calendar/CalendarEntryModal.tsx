@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Activity, AlignLeft, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
 import {
   Modal,
@@ -29,12 +29,17 @@ import {
   REMINDER_TYPE_LABEL,
   WEEKDAY_LABEL,
   buildRrule,
+  emptyEntryValues,
   entryCategoryCode,
+  parseRrule,
   pluralPl,
+  type EntryFormValues,
   type EntryKind,
   type EventType,
+  type NewEntryInput,
   type RecurrenceEnd,
   type RecurrenceFrequency,
+  type RecurrenceInput,
   type ReminderType,
   type Weekday,
 } from './calendar-data';
@@ -71,22 +76,53 @@ const parsePositive = (value: string) => {
   return Number.isInteger(n) && n >= 1 ? n : null;
 };
 
-export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
-  const { addEntry, categories } = useCalendar();
-  const [kind, setKind] = useState<EntryKind>('EVENT');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState(initialDate);
-  const [time, setTime] = useState('');
-  const [eventType, setEventType] = useState<EventType>('DOCTOR');
-  const [reminderType, setReminderType] = useState<ReminderType>('MEASUREMENT');
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [frequency, setFrequency] = useState<RecurrenceFrequency>('DAILY');
-  const [intervalInput, setIntervalInput] = useState('1');
-  const [byDay, setByDay] = useState<Weekday[]>([]);
-  const [end, setEnd] = useState<RecurrenceEnd>('NEVER');
-  const [until, setUntil] = useState('');
-  const [count, setCount] = useState('10');
+// The recurrence fields start from the entry's rule, or from the defaults when it is one-time or not known
+const recurrenceDefaults = (rrule: string | null): RecurrenceInput => ({
+  frequency: 'DAILY',
+  interval: 1,
+  byDay: [],
+  end: 'NEVER',
+  until: '',
+  count: 10,
+  ...(rrule ? parseRrule(rrule) : null),
+});
+
+interface CalendarEntryModalProps {
+  heading: string;
+  subheading: string;
+  initialValues: EntryFormValues;
+  // Rejecting keeps the form open with an error message
+  onSubmit: (input: NewEntryInput) => Promise<void> | void;
+  onClose: () => void;
+  // Shown on the left of the footer, e.g. a delete button
+  footerStart?: ReactNode;
+}
+
+// Form shared by adding and editing an event or reminder
+export const CalendarEntryModal = ({
+  heading,
+  subheading,
+  initialValues,
+  onSubmit,
+  onClose,
+  footerStart,
+}: CalendarEntryModalProps) => {
+  const { categories } = useCalendar();
+  const [initialRecurrence] = useState(() => recurrenceDefaults(initialValues.rrule));
+  const [kind, setKind] = useState<EntryKind>(initialValues.kind);
+  const [title, setTitle] = useState(initialValues.title);
+  const [description, setDescription] = useState(initialValues.description);
+  const [date, setDate] = useState(initialValues.date);
+  const [time, setTime] = useState(initialValues.time);
+  const [eventType, setEventType] = useState<EventType>(initialValues.eventType);
+  const [reminderType, setReminderType] = useState<ReminderType>(initialValues.reminderType);
+  const [isRecurring, setIsRecurring] = useState(initialValues.isRecurring);
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>(initialRecurrence.frequency);
+  const [intervalInput, setIntervalInput] = useState(String(initialRecurrence.interval));
+  const [byDay, setByDay] = useState<Weekday[]>(initialRecurrence.byDay);
+  const [end, setEnd] = useState<RecurrenceEnd>(initialRecurrence.end);
+  const [until, setUntil] = useState(initialRecurrence.until);
+  const [count, setCount] = useState(String(initialRecurrence.count));
 
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -128,7 +164,7 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await addEntry({
+      await onSubmit({
         kind,
         title: title.trim(),
         description: description.trim(),
@@ -152,8 +188,8 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
     <Modal onClose={onClose} maxWidth="max-w-2xl" contentClassName="p-8">
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-[#3A1A5C]">Dodaj do kalendarza</h2>
-          <p className="text-sm text-gray-400 mt-1">Utwórz wydarzenie lub przypomnienie</p>
+          <h2 className="text-2xl font-bold text-[#3A1A5C]">{heading}</h2>
+          <p className="text-sm text-gray-400 mt-1">{subheading}</p>
         </div>
 
         <div className="mx-auto w-full max-w-sm">
@@ -294,7 +330,8 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
           </p>
         )}
 
-        <div className="flex justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
+          {footerStart && <div className="mr-auto">{footerStart}</div>}
           <SecondaryButton onClick={onClose}>Anuluj</SecondaryButton>
           <PrimaryButton type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
@@ -302,5 +339,18 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
         </div>
       </form>
     </Modal>
+  );
+};
+
+export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
+  const { addEntry } = useCalendar();
+  return (
+    <CalendarEntryModal
+      heading="Dodaj do kalendarza"
+      subheading="Utwórz wydarzenie lub przypomnienie"
+      initialValues={emptyEntryValues(initialDate)}
+      onSubmit={addEntry}
+      onClose={onClose}
+    />
   );
 };

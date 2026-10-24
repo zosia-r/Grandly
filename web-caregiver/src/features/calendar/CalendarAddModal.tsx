@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, AlignLeft, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Stethoscope, Tag } from 'lucide-react';
+import { Activity, AlignLeft, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
 import {
   Modal,
   FormField,
@@ -8,6 +8,10 @@ import {
   TimePicker,
   SegmentedControl,
   OptionCardGroup,
+  Dropdown,
+  Switch,
+  Collapse,
+  IconTile,
   PrimaryButton,
   SecondaryButton,
   type IconOption,
@@ -17,10 +21,19 @@ import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
 import {
   EVENT_TYPE_LABEL,
+  RECURRENCE_COUNT_UNIT,
+  RECURRENCE_END_LABEL,
+  RECURRENCE_UNIT,
   REMINDER_TYPE_LABEL,
+  WEEKDAY_LABEL,
+  buildRrule,
+  pluralPl,
   type EntryKind,
   type EventType,
+  type RecurrenceEnd,
+  type RecurrenceFrequency,
   type ReminderType,
+  type Weekday,
 } from './calendar-data';
 
 const kindOptions: Option<EntryKind>[] = [
@@ -40,6 +53,21 @@ const reminderTypeOptions: IconOption<ReminderType>[] = [
   { value: 'OTHER', label: REMINDER_TYPE_LABEL.OTHER, icon: <Footprints size={24} /> },
 ];
 
+const recurrenceEndOptions: Option<RecurrenceEnd>[] = (Object.keys(RECURRENCE_END_LABEL) as RecurrenceEnd[]).map(
+  (value) => ({ value, label: RECURRENCE_END_LABEL[value] })
+);
+
+const WEEKDAYS = Object.keys(WEEKDAY_LABEL) as Weekday[];
+
+const subLabelClass = 'mb-1.5 block text-[13px] font-medium text-slate-600';
+const subErrorClass = 'mt-1.5 text-xs font-medium text-[#6B4D8C]';
+
+// Positive whole number typed into a number input, or null
+const parsePositive = (value: string) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 ? n : null;
+};
+
 export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
   const { addEntry } = useCalendar();
   const [kind, setKind] = useState<EntryKind>('EVENT');
@@ -49,18 +77,56 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   const [time, setTime] = useState('');
   const [eventType, setEventType] = useState<EventType>('DOCTOR');
   const [reminderType, setReminderType] = useState<ReminderType>('MEASUREMENT');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>('DAILY');
+  const [intervalInput, setIntervalInput] = useState('1');
+  const [byDay, setByDay] = useState<Weekday[]>([]);
+  const [end, setEnd] = useState<RecurrenceEnd>('NEVER');
+  const [until, setUntil] = useState('');
+  const [count, setCount] = useState('10');
 
   const [submitted, setSubmitted] = useState(false);
+
+  const intervalNumber = parsePositive(intervalInput);
+  const countNumber = parsePositive(count);
+  const unitOptions: Option<RecurrenceFrequency>[] = (Object.keys(RECURRENCE_UNIT) as RecurrenceFrequency[]).map(
+    (value) => ({ value, label: pluralPl(intervalNumber ?? 1, RECURRENCE_UNIT[value]) })
+  );
 
   const titleError = submitted && title.trim() === '' ? 'Podaj tytuł' : undefined;
   const dateError = submitted && date === '' ? 'Wybierz datę' : undefined;
   const timeError = submitted && time === '' ? 'Wybierz godzinę' : undefined;
+  const recurrenceErrors = {
+    interval: intervalNumber === null ? 'Podaj liczbę większą od 0' : undefined,
+    until:
+      end !== 'UNTIL' ? undefined
+      : until === '' ? 'Wybierz datę zakończenia'
+      : date !== '' && until < date ? 'Data zakończenia nie może być przed datą rozpoczęcia'
+      : undefined,
+    count: end === 'COUNT' && countNumber === null ? 'Podaj liczbę większą od 0' : undefined,
+  };
+  const hasRecurrenceError = isRecurring && Object.values(recurrenceErrors).some(Boolean);
+  const showRecurrenceError = (field: keyof typeof recurrenceErrors) => (submitted ? recurrenceErrors[field] : undefined);
+
+  const toggleDay = (day: Weekday) =>
+    setByDay((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (title.trim() === '' || date === '' || time === '') return;
-    addEntry({ kind, title: title.trim(), description: description.trim(), date, time, eventType, reminderType });
+    if (title.trim() === '' || date === '' || time === '' || hasRecurrenceError) return;
+    addEntry({
+      kind,
+      title: title.trim(),
+      description: description.trim(),
+      date,
+      time,
+      eventType,
+      reminderType,
+      rrule: isRecurring
+        ? buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 })
+        : null,
+    });
     onClose();
   };
 
@@ -100,21 +166,107 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
 
         <FormField label={kind === 'EVENT' ? 'Typ wydarzenia' : 'Typ przypomnienia'} icon={<Tag size={18} />}>
           {kind === 'EVENT' ? (
-            <OptionCardGroup
-              value={eventType}
-              onChange={setEventType}
-              options={eventTypeOptions}
-              className="grid-cols-3"
-            />
+            <OptionCardGroup value={eventType} onChange={setEventType} options={eventTypeOptions} className="grid-cols-3" />
           ) : (
-            <OptionCardGroup
-              value={reminderType}
-              onChange={setReminderType}
-              options={reminderTypeOptions}
-              className="grid-cols-2 sm:grid-cols-4"
-            />
+            <OptionCardGroup value={reminderType} onChange={setReminderType} options={reminderTypeOptions} className="grid-cols-3" />
           )}
         </FormField>
+
+        <div className="flex items-start gap-3 border-t border-gray-100 pt-5">
+          <IconTile tone="purple">
+            <Repeat size={18} />
+          </IconTile>
+          <div className="flex-1 min-w-0">
+            <div className="flex min-h-10 items-center justify-between gap-6">
+              <p id="recurrence-label" className="text-sm font-semibold text-gray-700">
+                Powtarza się?
+              </p>
+              <Switch checked={isRecurring} onChange={setIsRecurring} labelledBy="recurrence-label" />
+            </div>
+
+            <Collapse open={isRecurring}>
+              <div className="mt-4 flex flex-col gap-4">
+                <div>
+                  <span className={subLabelClass}>Powtarzaj co</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-20">
+                      <TextInput
+                        type="number"
+                        min={1}
+                        aria-label="Odstęp"
+                        invalid={!!showRecurrenceError('interval')}
+                        value={intervalInput}
+                        onChange={(e) => setIntervalInput(e.target.value)}
+                        className="tabular-nums"
+                      />
+                    </div>
+                    <Dropdown value={frequency} onChange={setFrequency} options={unitOptions} minWidth="min-w-[150px]" />
+                  </div>
+                  {showRecurrenceError('interval') && <p className={subErrorClass}>{showRecurrenceError('interval')}</p>}
+                </div>
+
+                {frequency === 'WEEKLY' && (
+                  <div>
+                    <span className={subLabelClass}>W dni</span>
+                    <div role="group" aria-label="Dni tygodnia" className="grid grid-cols-7 gap-1.5">
+                      {WEEKDAYS.map((day) => {
+                        const active = byDay.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => toggleDay(day)}
+                            className={`h-11 rounded-xl border text-sm font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
+                              active
+                                ? 'border-[#6B4D8C] bg-[#F2F0F8] text-[#3A1A5C]'
+                                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            }`}
+                          >
+                            {WEEKDAY_LABEL[day]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {byDay.length === 0 && (
+                      <p className="mt-1.5 text-xs text-slate-500">Bez zaznaczonych dni – w ten sam dzień tygodnia co data.</p>
+                    )}
+                  </div>
+                )}
+
+                <div>
+                  <span className={subLabelClass}>Kończy się</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Dropdown value={end} onChange={setEnd} options={recurrenceEndOptions} minWidth="min-w-[170px]" />
+                    {end === 'UNTIL' && (
+                      <div className="w-[260px] max-w-full">
+                        <DatePicker invalid={!!showRecurrenceError('until')} value={until} onChange={setUntil} placement="top" />
+                      </div>
+                    )}
+                    {end === 'COUNT' && (
+                      <>
+                        <div className="w-20">
+                          <TextInput
+                            type="number"
+                            min={1}
+                            aria-label="Liczba powtórzeń"
+                            invalid={!!showRecurrenceError('count')}
+                            value={count}
+                            onChange={(e) => setCount(e.target.value)}
+                            className="tabular-nums"
+                          />
+                        </div>
+                        <span className="text-sm text-gray-600">{pluralPl(countNumber ?? 0, RECURRENCE_COUNT_UNIT)}</span>
+                      </>
+                    )}
+                  </div>
+                  {end === 'UNTIL' && showRecurrenceError('until') && <p className={subErrorClass}>{showRecurrenceError('until')}</p>}
+                  {end === 'COUNT' && showRecurrenceError('count') && <p className={subErrorClass}>{showRecurrenceError('count')}</p>}
+                </div>
+              </div>
+            </Collapse>
+          </div>
+        </div>
 
         <div className="flex justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
           <SecondaryButton onClick={onClose}>Anuluj</SecondaryButton>

@@ -27,6 +27,20 @@ export interface CalendarDayResponse {
 
 export type EntryKind = 'EVENT' | 'REMINDER';
 
+// Subset of RRULE supported by the backend (backend/app/services/recurrence.py)
+export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+export type Weekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
+export type RecurrenceEnd = 'NEVER' | 'UNTIL' | 'COUNT';
+
+export interface RecurrenceInput {
+  frequency: RecurrenceFrequency;
+  interval: number;
+  byDay: Weekday[]; // only used with WEEKLY; empty = the weekday of the start date
+  end: RecurrenceEnd;
+  until: string; // YYYY-MM-DD, last day included
+  count: number;
+}
+
 export interface NewEntryInput {
   kind: EntryKind;
   title: string;
@@ -35,6 +49,8 @@ export interface NewEntryInput {
   time: string;
   eventType: EventType;
   reminderType: ReminderType;
+  // RRULE as sent to the backend, e.g. "FREQ=WEEKLY"; null = one-time entry
+  rrule: string | null;
 }
 
 export interface CalendarEntry extends NewEntryInput {
@@ -42,6 +58,26 @@ export interface CalendarEntry extends NewEntryInput {
 }
 
 // HELPERS
+// UNTIL is the senior's local time without "Z", as the backend requires
+export const buildRrule = (r: RecurrenceInput): string => {
+  const parts = [`FREQ=${r.frequency}`];
+  if (r.interval > 1) parts.push(`INTERVAL=${r.interval}`);
+  if (r.frequency === 'WEEKLY' && r.byDay.length > 0) {
+    const days = (Object.keys(WEEKDAY_LABEL) as Weekday[]).filter((d) => r.byDay.includes(d));
+    parts.push(`BYDAY=${days.join(',')}`);
+  }
+  if (r.end === 'UNTIL') parts.push(`UNTIL=${r.until.replaceAll('-', '')}T235959`);
+  if (r.end === 'COUNT') parts.push(`COUNT=${r.count}`);
+  return parts.join(';');
+};
+
+// Polish plural form: 1 tydzień, 2 tygodnie, 5 tygodni
+export const pluralPl = (n: number, [one, few, many]: readonly [string, string, string]) => {
+  if (n === 1) return one;
+  const lastDigit = n % 10;
+  const lastTwo = n % 100;
+  return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
+};
 export const computeProgress = (items: DailyPlanItem[]) => {
   const reminders = items.filter((item) => item.requiresConfirmation);
   return { completed: reminders.filter((item) => item.isCompleted).length, total: reminders.length };
@@ -91,6 +127,33 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   DOCTOR: 'Wizyta u lekarza',
   BIRTHDAY: 'Urodziny',
   OTHER: 'Inne',
+};
+
+export const RECURRENCE_UNIT: Record<RecurrenceFrequency, readonly [string, string, string]> = {
+  DAILY: ['dzień', 'dni', 'dni'],
+  WEEKLY: ['tydzień', 'tygodnie', 'tygodni'],
+  MONTHLY: ['miesiąc', 'miesiące', 'miesięcy'],
+  YEARLY: ['rok', 'lata', 'lat'],
+};
+
+// Locative after "Po": po 1 razie, po 2 razach, po 5 razach
+export const RECURRENCE_COUNT_UNIT = ['razie', 'razach', 'razach'] as const;
+
+// Key order is the week order, also used for BYDAY
+export const WEEKDAY_LABEL: Record<Weekday, string> = {
+  MO: 'Pn',
+  TU: 'Wt',
+  WE: 'Śr',
+  TH: 'Cz',
+  FR: 'Pt',
+  SA: 'So',
+  SU: 'Nd',
+};
+
+export const RECURRENCE_END_LABEL: Record<RecurrenceEnd, string> = {
+  NEVER: 'Nigdy',
+  UNTIL: 'W dniu',
+  COUNT: 'Po',
 };
 
 export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {

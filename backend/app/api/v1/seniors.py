@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -21,6 +21,7 @@ from app.schemas.senior import (
     SeniorResponse,
     SeniorUpdate,
 )
+from app.schemas.wake_up import WakeUpResponse
 from app.services.occurrence_service import list_occurrences_for_senior
 from app.services.pairing_service import create_pairing_code
 from app.services.reminder_service import list_reminders_for_senior
@@ -31,6 +32,7 @@ from app.services.senior_service import (
     list_seniors,
     update_senior,
 )
+from app.services.wake_up_service import list_wake_ups
 
 router = APIRouter(
     prefix="/seniors",
@@ -118,6 +120,22 @@ async def list_senior_occurrences_endpoint(
 ) -> list[OccurrenceResponse]:
     """Reminder instances of the senior in a time range, for calendars and the phone."""
     return await list_occurrences_for_senior(db, senior_id, range_start, range_end)
+
+
+@router.get("/{senior_id}/wake-ups", response_model=list[WakeUpResponse])
+async def list_senior_wake_ups_endpoint(
+    senior_id: UUID,
+    date_from: date = Query(alias="from", description="First day, inclusive, in the senior's timezone"),
+    date_to: date = Query(alias="to", description="Last day, inclusive, in the senior's timezone"),
+    principal: Caregiver | Senior = Depends(get_principal),
+    db: AsyncSession = Depends(get_db),
+) -> list[WakeUpResponse]:
+    """The senior's morning check-ins, oldest first; a day without a check-in is missing.
+
+    At most 93 days at once. For the senior's caregiver and the senior's own phone;
+    anyone else gets 404.
+    """
+    return await list_wake_ups(db, senior_id, principal, date_from, date_to)
 
 
 @router.get("/{senior_id}", response_model=SeniorResponse)

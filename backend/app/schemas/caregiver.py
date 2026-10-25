@@ -63,11 +63,3 @@ class CaregiverResponse(BaseModel):
     email: EmailStr
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class CaregiverPage(BaseModel):
-    items: list[CaregiverResponse]
-    total: int
-    page: int
-    limit: int
-    total_pages: int

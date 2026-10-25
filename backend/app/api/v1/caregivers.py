@@ -1,12 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import FirebaseUser, get_firebase_user, get_recently_signed_in_user
 from app.db.session import get_db
 from app.schemas.caregiver import (
-    CaregiverPage,
     CaregiverResponse,
     CaregiverUpdate,
 )
@@ -14,7 +13,6 @@ from app.services.caregiver_service import (
     delete_caregiver,
     get_or_create_caregiver,
     get_own_caregiver,
-    list_caregivers,
     update_caregiver,
 )
 
@@ -50,17 +48,6 @@ async def create_caregiver_endpoint(
         response.status_code = status.HTTP_200_OK
 
     return caregiver
-
-# TODO: DELETE DUE TO SECURITY REASONS
-# for now, it stays just for easy testing
-@router.get("/", response_model=CaregiverPage)
-async def list_caregivers_endpoint(
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=20, ge=1, le=100),
-    db: AsyncSession = Depends(get_db),
-) -> CaregiverPage:
-    return await list_caregivers(db, page=page, limit=limit)
-
 
 @router.get("/{caregiver_id}", response_model=CaregiverResponse)
 async def get_caregiver_endpoint(

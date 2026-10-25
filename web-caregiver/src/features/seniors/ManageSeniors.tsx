@@ -2,9 +2,6 @@ import { useCallback, useState } from 'react';
 import { BellRing, Check, Pencil, Trash2, UserPlus } from 'lucide-react';
 import {
   Card,
-  DangerButton,
-  DangerZone,
-  Dropdown,
   LoadingState,
   PageContainer,
   PageHeader,
@@ -22,15 +19,10 @@ export const ManageSeniors = () => {
   const { seniors, selectedSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
   const { openAddSenior, modals } = useAddSeniorFlow();
   const [editedSenior, setEditedSenior] = useState<Senior | null>(null);
-  const [deleteCandidateId, setDeleteCandidateId] = useState<string>('');
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deletedSenior, setDeletedSenior] = useState<Senior | null>(null);
 
   const closeEdit = useCallback(() => setEditedSenior(null), []);
-  const closeDelete = useCallback(() => setIsDeleteOpen(false), []);
-
-  // Falls back to the selected senior until another one is picked, or when the picked one was deleted
-  const deleteCandidate =
-    seniors.find((senior) => senior.id === deleteCandidateId) ?? selectedSenior ?? seniors[0] ?? null;
+  const closeDelete = useCallback(() => setDeletedSenior(null), []);
 
   const handleEdit = async (data: SeniorFormData, photoUrl: string | null) => {
     if (!editedSenior) return;
@@ -39,8 +31,8 @@ export const ManageSeniors = () => {
   };
 
   const handleDelete = () => {
-    if (deleteCandidate) deleteSenior(deleteCandidate.id);
-    setIsDeleteOpen(false);
+    if (deletedSenior) deleteSenior(deletedSenior.id);
+    setDeletedSenior(null);
   };
 
   return (
@@ -56,7 +48,7 @@ export const ManageSeniors = () => {
         {isLoading ? (
           <LoadingState text="Ładowanie podopiecznych…" />
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="mt-6 divide-y divide-gray-100">
             {seniors.map((senior) => (
               <li key={senior.id} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
                 <SeniorAvatar firstName={senior.first_name} lastName={senior.last_name} photoUrl={senior.photo_url} size="lg" />
@@ -76,10 +68,17 @@ export const ManageSeniors = () => {
                   type="button"
                   onClick={() => setEditedSenior(senior)}
                   aria-label={`Edytuj profil: ${getSeniorFullName(senior)}`}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+                  className="flex items-center rounded-xl p-2.5 text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
                 >
                   <Pencil size={16} />
-                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeletedSenior(senior)}
+                  aria-label={`Usuń profil: ${getSeniorFullName(senior)}`}
+                  className="flex items-center rounded-xl p-2.5 text-red-600 cursor-pointer transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20"
+                >
+                  <Trash2 size={16} />
                 </button>
               </li>
             ))}
@@ -87,30 +86,8 @@ export const ManageSeniors = () => {
         )}
       </Card>
 
-      {deleteCandidate && (
-        <DangerZone subtitle="Usunięcia profilu nie można cofnąć.">
-          <p className="text-sm text-gray-600 max-w-2xl">
-            Usuwa profil podopiecznego oraz wszystkie powiązane dane: przypomnienia, leki, wydarzenia, powiadomienia,
-            dane telemetryczne i nagrania audio.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Dropdown
-              value={deleteCandidate.id}
-              onChange={setDeleteCandidateId}
-              options={seniors.map((senior) => ({ value: senior.id, label: getSeniorFullName(senior) }))}
-              minWidth="min-w-[240px]"
-            />
-            <DangerButton icon={<Trash2 size={16} />} onClick={() => setIsDeleteOpen(true)}>
-              Usuń profil
-            </DangerButton>
-          </div>
-        </DangerZone>
-      )}
-
       {editedSenior && <SeniorFormModal senior={editedSenior} onClose={closeEdit} onSubmit={handleEdit} />}
-      {isDeleteOpen && deleteCandidate && (
-        <DeleteSeniorDialog senior={deleteCandidate} onConfirm={handleDelete} onClose={closeDelete} />
-      )}
+      {deletedSenior && <DeleteSeniorDialog senior={deletedSenior} onConfirm={handleDelete} onClose={closeDelete} />}
       {modals}
     </PageContainer>
   );

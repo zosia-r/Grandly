@@ -43,7 +43,7 @@ class RemindersViewModelTest {
     }
 
     @Test
-    fun remindersFlow_filtersDoctorAndBirthday_sortsByTime_andMarksFirstUndoneAsNext() = runTest(dispatcher) {
+    fun remindersFlow_showsAllCategories_sortsByTime_andMarksFirstUndoneAsNext() = runTest(dispatcher) {
         val todayStr = LocalDate.now().toString()
         val entities = listOf(
             ReminderEntity(id = 1L, title = "Leki wieczor", categoryName = "MEDICATION", timeLabel = "20:00", date = todayStr, rule = null, isDone = false),
@@ -62,22 +62,32 @@ class RemindersViewModelTest {
 
         val reminders = vm.reminders.value
 
-        assertEquals(3, reminders.size)
+        // Wszystkie pięć pozycji, także wizyta (DOCTOR) i urodziny (BIRTHDAY), posortowane po godzinie
+        assertEquals(5, reminders.size)
+        assertEquals(listOf(5L, 3L, 2L, 4L, 1L), reminders.map { it.id })
+        assertEquals(listOf("06:00", "08:00", "10:00", "12:00", "20:00"), reminders.map { it.timeStr })
+        assertEquals(
+            listOf(
+                ReminderCategory.MEASUREMENT,
+                ReminderCategory.MEDICATION,
+                ReminderCategory.DOCTOR,
+                ReminderCategory.BIRTHDAY,
+                ReminderCategory.MEDICATION
+            ),
+            reminders.map { it.category }
+        )
 
-        assertEquals(5L, reminders[0].id)
-        assertEquals("06:00", reminders[0].timeStr)
+        // Pierwsza wykonana pozycja nie jest "następna"
         assertTrue(reminders[0].isDone)
         assertFalse(reminders[0].isNext)
 
-        assertEquals(3L, reminders[1].id)
-        assertEquals("08:00", reminders[1].timeStr)
+        // Następna jest pierwsza niewykonana (08:00), reszta niewykonanych nie jest oznaczona
         assertFalse(reminders[1].isDone)
         assertTrue(reminders[1].isNext)
-
-        assertEquals(1L, reminders[2].id)
-        assertEquals("20:00", reminders[2].timeStr)
-        assertFalse(reminders[2].isDone)
+        assertEquals(1, reminders.count { it.isNext })
         assertFalse(reminders[2].isNext)
+        assertFalse(reminders[3].isNext)
+        assertFalse(reminders[4].isNext)
 
         job.cancel()
     }

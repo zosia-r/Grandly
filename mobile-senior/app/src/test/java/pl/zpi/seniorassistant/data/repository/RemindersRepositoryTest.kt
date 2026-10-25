@@ -1,5 +1,7 @@
 package pl.zpi.seniorassistant.data.repository
 
+import android.app.AlarmManager
+import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -24,7 +26,10 @@ class RemindersRepositoryTest {
 
     private val apiService = mockk<BackendApiService>()
     private val reminderDao = mockk<ReminderDao>()
-    private val repository = RemindersRepository(apiService, reminderDao)
+    private val context = mockk<Context>(relaxed = true) {
+        every { getSystemService(Context.ALARM_SERVICE) } returns mockk<AlarmManager>(relaxed = true)
+    }
+    private val repository = RemindersRepository(apiService, reminderDao, context)
 
     @Test
     fun getAllReminders_delegatesToDao() = runTest {
@@ -81,7 +86,6 @@ class RemindersRepositoryTest {
         coEvery { reminderDao.getUnsyncedReminders() } returns emptyList()
         coEvery { apiService.getRemindersForRange(any(), any()) } throws IOException("No internet")
 
-        // Metoda nie powinna rzucać wyjątku na zewnątrz, lecz po prostu zignorować błąd sieciowy
         repository.fetchAndSyncRemindersForRange(
             LocalDate.of(2025, 5, 5),
             LocalDate.of(2025, 5, 11)

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.navigation.NavRoute
@@ -20,16 +19,16 @@ fun SeniorBottomBar(
     modifier: Modifier = Modifier
 ) {
     val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = Color(0xFF7B1FA2),
-        selectedTextColor = Color(0xFF1C1B1F),
-        indicatorColor = Color(0xFFF3E5F5),
-        unselectedIconColor = Color.Gray,
-        unselectedTextColor = Color.Gray
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     NavigationBar(
         modifier = modifier,
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         NavigationBarItem(
             icon = { Icon(Icons.Default.Home, contentDescription = null) },

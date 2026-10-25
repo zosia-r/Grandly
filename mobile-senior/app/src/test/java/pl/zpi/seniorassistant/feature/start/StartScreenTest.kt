@@ -1,6 +1,9 @@
 package pl.zpi.seniorassistant.feature.start
 
 import androidx.compose.ui.test.assertIsDisplayed
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
@@ -9,9 +12,14 @@ import pl.zpi.seniorassistant.R
 
 class StartScreenTest : ScreenTestBase() {
 
+    // StartScreen domyślnie bierze ViewModel z Hilta, którego nie ma w zwykłym ComponentActivity
+    private fun startViewModel(name: String? = null) = mockk<StartViewModel>(relaxed = true) {
+        every { seniorName } returns MutableStateFlow(name)
+    }
+
     @Test
     fun showsTitleAndAllActions() {
-        setScreen { StartScreen(onCallClick = {}, onSmsClick = {}, onPhotosClick = {}) }
+        setScreen { StartScreen(onCallClick = {}, onSmsClick = {}, onPhotosClick = {}, viewModel = startViewModel()) }
 
         rule.onNodeWithText(str(R.string.title_communication)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_call)).assertIsDisplayed()
@@ -28,7 +36,8 @@ class StartScreenTest : ScreenTestBase() {
             StartScreen(
                 onCallClick = { calls++ },
                 onSmsClick = { sms++ },
-                onPhotosClick = { photos++ }
+                onPhotosClick = { photos++ },
+                viewModel = startViewModel()
             )
         }
 
@@ -47,7 +56,8 @@ class StartScreenTest : ScreenTestBase() {
                 onCallClick = {},
                 onSmsClick = {},
                 onPhotosClick = {},
-                modifier = androidx.compose.ui.Modifier
+                modifier = androidx.compose.ui.Modifier,
+                viewModel = startViewModel()
             )
         }
         rule.onNodeWithText(str(R.string.title_communication)).assertIsDisplayed()

@@ -32,20 +32,26 @@ import pl.zpi.seniorassistant.R
 import kotlin.math.abs
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.ui.graphics.vector.ImageVector
+import pl.zpi.seniorassistant.ui.theme.Gray800
+import pl.zpi.seniorassistant.ui.theme.BrandMid
+import pl.zpi.seniorassistant.ui.theme.StatusGreen
+import pl.zpi.seniorassistant.ui.theme.StatusAmber
+import pl.zpi.seniorassistant.ui.theme.StatusMauve
+import pl.zpi.seniorassistant.ui.theme.StatusPeriwinkle
 
 private val FAVOURITE_TILE_HEIGHT = 200.dp
 
-private val NavyText = Color(0xFF1C1B1F)
-private val CallGreen = Color(0xFF4CAF50)
-private val MessageBlue = Color(0xFF7B1FA2)
-private val StarYellow = Color(0xFFFFC107)
+private val NavyText = Gray800
+private val CallGreen = StatusGreen.strong
+private val MessageBlue = BrandMid
+private val StarYellow = StatusAmber.solid
 
 private val avatarColors = listOf(
-    Color(0xFF7E57C2),
-    Color(0xFF4CAF50),
-    Color(0xFFE53935),
-    Color(0xFFFF9800),
-    Color(0xFF9C27B0)
+    BrandMid,
+    StatusGreen.strong,
+    StatusMauve.strong,
+    StatusPeriwinkle.strong,
+    StatusAmber.strong
 )
 
 fun avatarColorFor(contactId: Long): Color =
@@ -91,7 +97,7 @@ private fun ContactAvatar(
         ) {
             Text(
                 text = initials,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = initialsSize,
                 fontWeight = FontWeight.Bold
             )
@@ -134,13 +140,13 @@ private fun CallButton(
             Icon(
                 imageVector = actionIcon,
                 contentDescription = stringResource(id = buttonTextRes),
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(iconSize)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(id = buttonTextRes),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -163,7 +169,7 @@ fun SeniorFavoriteContactCard(
         onClick = onCallClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFF3E5F5)), // Jasny fioletowy odcień
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), // Jasny fioletowy odcień
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
     ) {
         when {
@@ -267,7 +273,7 @@ private fun FavoriteTilePhotoContent(name: String, photoUri: String, actionIcon:
                 text = name,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -345,7 +351,7 @@ fun SeniorContactCard(
         onClick = onCallClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
     ) {
         Row(
@@ -392,7 +398,7 @@ fun SeniorContactCard(
                 Icon(
                     imageVector = actionIcon,
                     contentDescription = stringResource(id = R.string.btn_call),
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp)
                 )
             }

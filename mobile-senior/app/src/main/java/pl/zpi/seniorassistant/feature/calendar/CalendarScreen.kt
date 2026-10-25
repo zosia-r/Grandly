@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -78,12 +77,12 @@ fun CalendarScreen(
                 onClick = { currentMonday = currentMonday.minusWeeks(1) },
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color.White, CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.calendar_prev_week),
-                    tint = Color(0xFF1C1B1F)
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -92,7 +91,7 @@ fun CalendarScreen(
                     text = currentMonday.format(monthYearFormatter).replaceFirstChar { it.uppercase() },
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -100,12 +99,12 @@ fun CalendarScreen(
                 onClick = { currentMonday = currentMonday.plusWeeks(1) },
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color.White, CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = stringResource(R.string.calendar_next_week),
-                    tint = Color(0xFF1C1B1F)
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -119,7 +118,7 @@ fun CalendarScreen(
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7B1FA2))
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = stringResource(R.string.calendar_back_to_today).uppercase(),
@@ -152,8 +151,8 @@ fun CalendarScreen(
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF7B1FA2),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
 
         ) {
@@ -184,8 +183,8 @@ fun CalendarDayRow(
     }
 
     val cardShape = RoundedCornerShape(20.dp)
-    val cardBg = if (isToday) Color(0xFFE8F0FE) else Color.White
-    val borderModifier = if (isToday) Modifier.border(3.dp, Color(0xFF7B1FA2), cardShape) else Modifier
+    val cardBg = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val borderModifier = if (isToday) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier
 
     ElevatedCard(
         modifier = modifier
@@ -210,13 +209,13 @@ fun CalendarDayRow(
                     text = date.dayOfMonth.toString(),
                     fontSize = 36.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (isToday) Color(0xFF7B1FA2) else Color(0xFF1C1B1F)
+                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = date.format(dayNameFormatter).replaceFirstChar { it.uppercase() },
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isToday) Color(0xFF7B1FA2) else Color.DarkGray
+                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -224,7 +223,7 @@ fun CalendarDayRow(
                 modifier = Modifier
                     .width(2.dp)
                     .height(60.dp)
-                    .background(Color.LightGray.copy(alpha = 0.5f))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
             )
 
             Spacer(modifier = Modifier.width(16.dp))
@@ -252,7 +251,7 @@ fun CalendarEventItem(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFFF3E5F5)
+        color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -262,14 +261,14 @@ fun CalendarEventItem(
                 text = event.timeStr.uppercase(),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF6A1B9A)
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = event.title.uppercase(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

@@ -1,21 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
-import { Check, ChevronDown, RotateCw, UserPlus } from 'lucide-react';
-import {
-  getSeniorFullName,
-  getSeniorInitials,
-  type Senior,
-  type SeniorFormData,
-} from '../seniors/seniors-data';
+import { useRef, useState } from 'react';
+import { Check, ChevronDown, RotateCw, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniors } from '../seniors/seniors-context';
+import { SeniorAvatar } from '../seniors/SeniorAvatar';
 import { useDismiss } from '../../hooks/useDismiss';
-import { AddSeniorModal } from './AddSeniorModal';
-import { PairingQrModal } from './PairingQrModal';
-export const SeniorSwitcher = () => {
-  const { seniors, selectedSenior: selected, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior } =
-    useSeniors();
+import { ROUTES } from '../../routes';
+
+export const SeniorSwitcher = ({ onNavigate }: { onNavigate?: () => void }) => {
+  const { seniors, selectedSenior: selected, isLoading, loadFailed, reloadSeniors, selectSenior } = useSeniors();
   const [isOpen, setIsOpen] = useState(false);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [pairingSenior, setPairingSenior] = useState<Senior | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selectedId = selected?.id ?? null;
@@ -33,19 +27,9 @@ export const SeniorSwitcher = () => {
     setIsOpen(false);
   };
 
-  const handleAddSenior = () => {
+  const handleManageSeniors = () => {
     setIsOpen(false);
-    setIsAddModalOpen(true);
-  };
-
-  const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
-  const closePairingModal = useCallback(() => setPairingSenior(null), []);
-
-  // Errors propagate to AddSeniorModal, which shows them and keeps the form open
-  const handleAddSeniorSubmit = async (data: SeniorFormData) => {
-    const newSenior = await addSenior(data);
-    setIsAddModalOpen(false);
-    setPairingSenior(newSenior);
+    onNavigate?.();
   };
 
   return (
@@ -57,9 +41,13 @@ export const SeniorSwitcher = () => {
         aria-expanded={isOpen}
         className="w-full flex items-center gap-3 bg-[#4A2470] hover:bg-[#542a7d] p-3 rounded-xl text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
       >
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8873AD] to-[#6B4D8C] flex items-center justify-center font-bold text-sm flex-shrink-0">
-          {selected ? getSeniorInitials(selected) : '?'}
-        </div>
+        {selected ? (
+          <SeniorAvatar firstName={selected.first_name} lastName={selected.last_name} photoUrl={selected.photo_url} />
+        ) : (
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#8873AD] to-[#6B4D8C] flex items-center justify-center font-bold text-sm flex-shrink-0">
+            ?
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-[11px] uppercase tracking-wide text-gray-300">Podopieczny</p>
           <p className="font-semibold text-sm leading-snug wrap-break-word">
@@ -99,9 +87,12 @@ export const SeniorSwitcher = () => {
                       isSelected ? 'bg-[#F0EBF7] text-[#3A1A5C]' : 'hover:bg-gray-50'
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-                      {getSeniorInitials(senior)}
-                    </div>
+                    <SeniorAvatar
+                      firstName={senior.first_name}
+                      lastName={senior.last_name}
+                      photoUrl={senior.photo_url}
+                      size="sm"
+                    />
                     <span className="flex-1 min-w-0 font-medium leading-snug wrap-break-word">{getSeniorFullName(senior)}</span>
                     {isSelected && <Check size={16} className="text-[#6B4D8C] flex-shrink-0" />}
                   </button>
@@ -109,21 +100,18 @@ export const SeniorSwitcher = () => {
               );
             })}
           </ul>
-          <button
-            type="button"
-            onClick={handleAddSenior}
+          <Link
+            to={ROUTES.seniors}
+            onClick={handleManageSeniors}
             className="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-[#6B4D8C] border-t border-gray-100 cursor-pointer hover:bg-[#F0EBF7] transition-colors"
           >
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-[#C9BCE3] text-[#8873AD]">
-              <UserPlus size={15} strokeWidth={1.75} />
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#F2F0F8] text-[#8873AD]">
+              <Users size={15} strokeWidth={1.75} />
             </div>
-            Dodaj podopiecznego
-          </button>
+            Zarządzaj seniorami
+          </Link>
         </div>
       )}
-
-      {isAddModalOpen && <AddSeniorModal onClose={closeAddModal} onSubmit={handleAddSeniorSubmit} />}
-      {pairingSenior && <PairingQrModal senior={pairingSenior} onClose={closePairingModal} />}
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import { createReminder, deleteReminder, updateReminder, type Reminder, type ReminderUpdate } from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
+import { useSeniorScopedState } from '../seniors/useSeniorScopedState';
 import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
 import { CalendarContext } from './calendar-context';
 import { formatDateKey } from './calendar-utils';
@@ -35,7 +36,8 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior: senior } = useSeniors();
   const [range, setRange] = useState(() => monthRange(new Date()));
   const { occurrences: fetched, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
-  const [removals, setRemovals] = useState<OccurrenceRemoval[]>([]);
+  // Per senior, so the removals are purged together with a deleted senior
+  const [removals, setRemovals] = useSeniorScopedState<OccurrenceRemoval[]>(() => []);
   // Categories are fixed, so they are loaded once;
   const categoriesRef = useRef<Promise<Category[]> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -162,7 +164,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       }
       reload();
     },
-    [reload]
+    [reload, setRemovals]
   );
 
   const value = useMemo(

@@ -7,6 +7,8 @@ import { logout } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
 import type { Caregiver } from '../api/caregivers';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
+import { useSeniors } from '../features/seniors/seniors-context';
+import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
 
 // Names may be empty when the Google account has no display name, so the email is the fallback
 const getDisplayName = (caregiver: Caregiver | null): string => {
@@ -26,6 +28,8 @@ const getInitials = (caregiver: Caregiver | null): string => {
 
 export const Layout = () => {
   const { caregiver } = useAuth();
+  const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
+  const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -106,7 +110,7 @@ export const Layout = () => {
         </div>
 
         <div className="px-4 py-4">
-          <SeniorSwitcher />
+          <SeniorSwitcher onNavigate={() => setIsSidebarOpen(false)} />
         </div>
 
         <nav className="flex-1 px-4 pt-4 py-2 space-y-1 overflow-y-auto">
@@ -174,7 +178,7 @@ export const Layout = () => {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-[#F5F5F9]">
-          <Outlet />
+          {hasNoSeniors ? <NoSeniorsState /> : <Outlet />}
         </main>
       </div>
     </div>

@@ -1,11 +1,15 @@
 import { createContext, useContext } from 'react';
-import type { CalendarDayResponse, EventType, NewEntryInput } from './calendar-data';
+import type { Category } from '../../api/categories';
+import type { Reminder } from '../../api/reminders';
+import type { CalendarDayResponse, DailyPlanItem, DeleteScope, EventType, NewEntryInput } from './calendar-data';
 
 interface CalendarContextValue {
+  categories: Category[];
   eventsByDate: Record<string, EventType[]>;
   getDailyPlan: (dateKey: string) => CalendarDayResponse;
-  addEntry: (input: NewEntryInput) => void;
-  // Loads the occurrences around the month shown in the calendar
+  addEntry: (input: NewEntryInput) => Promise<void>;
+  updateEntry: (reminder: Reminder, input: NewEntryInput) => Promise<void>;
+  deleteEntry: (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope) => Promise<void>;
   setVisibleMonth: (date: Date) => void;
   loading: boolean;
   error: string | null;

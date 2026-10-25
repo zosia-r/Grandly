@@ -17,10 +17,13 @@ export const DatePicker = ({
   value,
   onChange,
   invalid,
+  placement = 'bottom',
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  // 'top' opens the calendar above the field, e.g. near the bottom of a modal
+  placement?: 'top' | 'bottom';
 }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,7 +46,7 @@ export const DatePicker = ({
       </button>
 
       {open && (
-        <div className="custom-calendar-wrapper date-picker-popover absolute left-0 z-20 mt-2 w-[260px] max-w-[85vw] bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-2">
+        <div className={`custom-calendar-wrapper date-picker-popover absolute left-0 z-20 ${placement === 'top' ? 'bottom-full mb-2' : 'mt-2'} w-[260px] max-w-[85vw] bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-2`}>
           <ReactCalendar
             locale="pl-PL"
             value={value ? parseDateKey(value) : null}

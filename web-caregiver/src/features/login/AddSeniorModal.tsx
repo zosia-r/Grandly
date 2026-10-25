@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { UserPlus } from 'lucide-react';
-import { Dropdown, Modal, PrimaryButton } from '../../components/ui';
+import { Collapse, Dropdown, Modal, PrimaryButton, Switch } from '../../components/ui';
 import { SENIOR_NAME_MAX_LENGTH, type SeniorFormData } from '../seniors/seniors-data';
 
 type FieldErrors = Partial<Record<'first_name' | 'last_name', string>>;
@@ -161,43 +161,25 @@ export const AddSeniorModal = ({
                   Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny.
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hasWakeUpAlert}
-                aria-labelledby="wake-up-alert-label"
-                onClick={() => setHasWakeUpAlert((on) => !on)}
-                className={`relative mt-0.5 h-6 w-11 flex-shrink-0 rounded-full cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${
-                  hasWakeUpAlert ? 'bg-[#6B4D8C]' : 'bg-[#DDD6EA]'
-                }`}
-              >
-                <span
-                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(26,11,46,0.25)] transition-transform duration-200 ${
-                    hasWakeUpAlert ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              <Switch
+                checked={hasWakeUpAlert}
+                onChange={setHasWakeUpAlert}
+                labelledBy="wake-up-alert-label"
+                className="mt-0.5"
+              />
             </div>
 
-            {/* Height animates via grid rows, inert keeps the hidden input out of tab order */}
-            <div
-              inert={!hasWakeUpAlert}
-              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                hasWakeUpAlert ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-              }`}
-            >
-              <div className="overflow-hidden">
-                <div className="mt-4 w-36">
-                  <Dropdown
-                    value={wakeUpTime}
-                    onChange={setWakeUpTime}
-                    options={WAKE_UP_TIME_OPTIONS}
-                    minWidth="min-w-[144px]"
-                    className="tabular-nums"
-                  />
-                </div>
+            <Collapse open={hasWakeUpAlert}>
+              <div className="mt-4 w-36">
+                <Dropdown
+                  value={wakeUpTime}
+                  onChange={setWakeUpTime}
+                  options={WAKE_UP_TIME_OPTIONS}
+                  minWidth="min-w-[144px]"
+                  className="tabular-nums"
+                />
               </div>
-            </div>
+            </Collapse>
           </div>
 
           {submitError && (

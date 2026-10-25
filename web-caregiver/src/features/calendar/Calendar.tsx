@@ -7,10 +7,11 @@ import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PageHeader, Pr
 import { getTone } from '../../components/tone';
 import { CategoryIcon } from '../../components/CategoryIcon';
 
-import { type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
+import { type DailyPlanItem, type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
 import { formatDateKey } from './calendar-utils';
 import { useCalendar } from './calendar-context';
-import { CalendarAddModal } from './CalendarAddModal';
+import { CalendarAddModal } from './CalendarEntryModal';
+import { CalendarEditModal } from './CalendarEditModal';
 import { useSeniors } from '../seniors/seniors-context';
 import { getSeniorFullName } from '../seniors/seniors-data';
 
@@ -22,6 +23,7 @@ export const Calendar: React.FC = () => {
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editedItem, setEditedItem] = useState<DailyPlanItem | null>(null);
 
   const selectedDateKey = formatDateKey(selectedDate);
   const selectedDateLabel = selectedDate.toLocaleDateString('pl-PL', {
@@ -115,29 +117,34 @@ export const Calendar: React.FC = () => {
             ) : (
               <div className="flex flex-col gap-1.5 mb-2">
                 {dayPlanData.dailyPlan.map((item) => {
-                  const isReminder = item.requiresConfirmation;
+                  const isReminder = !item.eventType;
+                  // Reminders that need no confirmation (e.g. activities) look completed and have no checkbox
+                  const isDone = item.isCompleted || !item.requiresConfirmation;
                   const eventTone = EVENT_TONE[item.eventType ?? 'OTHER'];
                   return (
-                    <div
+                    <button
                       key={item.id}
-                      className={`relative flex items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden ${
+                      type="button"
+                      onClick={() => setEditedItem(item)}
+                      aria-label={`Edytuj: ${item.title}`}
+                      className={`relative flex w-full items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden text-left cursor-pointer transition-colors hover:bg-[#F7F5FB] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
                         isReminder ? 'border-transparent' : 'border-gray-200 shadow-sm'
                       }`}
                     >
                       {!isReminder && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(eventTone).solidBg}`} />}
-                      <IconTile tone={isReminder ? (item.isCompleted ? 'darkPurple' : 'gray') : eventTone}>
+                      <IconTile tone={isReminder ? (isDone ? 'darkPurple' : 'gray') : eventTone}>
                         <CategoryIcon code={item.categoryCode} />
                       </IconTile>
                       <div className="flex-1 min-w-0">
-                        <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : item.isCompleted ? 'text-gray-900' : 'text-gray-700'}`}>
+                        <p className={`font-semibold text-sm truncate ${!isReminder ? getTone(eventTone).softText : isDone ? 'text-gray-900' : 'text-gray-700'}`}>
                           {item.title}
                         </p>
                         <p className="text-xs text-gray-400 truncate">{item.description}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                        <span className="text-xs font-medium text-gray-400">{item.scheduledTime}</span>
+                        <span className="text-xs font-medium text-gray-400">{item.allDay ? 'Cały dzień' : item.scheduledTime}</span>
                         <div className="h-[18px]">
-                          {isReminder &&
+                          {item.requiresConfirmation &&
                             (item.isCompleted ? (
                               <CheckCircle2 size={18} className="text-[#3A1A5C]" />
                             ) : (
@@ -145,7 +152,7 @@ export const Calendar: React.FC = () => {
                             ))}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -155,6 +162,7 @@ export const Calendar: React.FC = () => {
       </div>
 
       {isAddOpen && <CalendarAddModal initialDate={selectedDateKey} onClose={() => setIsAddOpen(false)} />}
+      {editedItem && <CalendarEditModal item={editedItem} onClose={() => setEditedItem(null)} />}
     </PageContainer>
   );
 };

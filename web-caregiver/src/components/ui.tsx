@@ -178,10 +178,12 @@ export const TimePicker = ({
   value,
   onChange,
   invalid,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
 }) => {
   const [hour = '', minute = ''] = value.split(':');
   return (
@@ -193,6 +195,7 @@ export const TimePicker = ({
         placeholder="GG"
         minWidth="min-w-[84px]"
         invalid={invalid}
+        disabled={disabled}
         className="flex-1"
       />
       <span className="font-semibold text-gray-400">:</span>
@@ -203,6 +206,7 @@ export const TimePicker = ({
         placeholder="MM"
         minWidth="min-w-[84px]"
         invalid={invalid}
+        disabled={disabled}
         className="flex-1"
       />
     </div>
@@ -260,7 +264,7 @@ export const OptionCardGroup = <T extends string>({
           role="radio"
           aria-checked={active}
           onClick={() => onChange(o.value)}
-          className={`relative flex flex-col items-center justify-center gap-2 h-28 rounded-xl border px-3 py-4 text-sm font-semibold transition-colors ${
+          className={`relative flex flex-col items-center justify-center gap-2 h-28 rounded-xl border px-3 py-4 text-sm font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
             active
               ? 'border-[#6B4D8C] bg-[#F2F0F8] text-[#3A1A5C]'
               : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
@@ -281,6 +285,51 @@ export const OptionCardGroup = <T extends string>({
   </div>
 );
 
+export const Switch = ({
+  checked,
+  onChange,
+  labelledBy,
+  className = '',
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  labelledBy?: string;
+  className?: string;
+  disabled?: boolean;
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-labelledby={labelledBy}
+    disabled={disabled}
+    onClick={() => onChange(!checked)}
+    className={`relative h-6 w-11 flex-shrink-0 rounded-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${
+      checked ? 'bg-[#6B4D8C]' : 'bg-[#DDD6EA]'
+    } ${className}`}
+  >
+    <span
+      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(26,11,46,0.25)] transition-transform duration-200 ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`}
+    />
+  </button>
+);
+
+// Height animates via grid rows, inert keeps the hidden content out of tab order.
+// Clips only while closed, so popovers inside (e.g. a date picker) are not cut off when open
+export const Collapse = ({ open, children }: { open: boolean; children: React.ReactNode }) => (
+  <div
+    inert={!open}
+    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+      open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+    }`}
+  >
+    <div className={`min-h-0 ${open ? '' : 'overflow-hidden'}`}>{children}</div>
+  </div>
+);
+
 const LIST_MAX_HEIGHT = 240;
 
 export const Dropdown = <T extends string>({
@@ -291,6 +340,7 @@ export const Dropdown = <T extends string>({
   minWidth = 'min-w-[190px]',
   placeholder,
   invalid = false,
+  disabled = false,
 }: {
   value: T;
   onChange: (value: T) => void;
@@ -299,6 +349,7 @@ export const Dropdown = <T extends string>({
   minWidth?: string;
   placeholder?: string;
   invalid?: boolean;
+  disabled?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<React.CSSProperties>({});
@@ -338,9 +389,10 @@ export const Dropdown = <T extends string>({
       <button
         type="button"
         onClick={toggle}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
+        className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
           open ? 'border-[#8873AD] text-[#3A1A5C]' : 'border-gray-200 text-gray-600 hover:border-gray-300'
         } ${invalid && !open ? invalidClass : ''}`}
       >
@@ -413,8 +465,15 @@ export const Modal = ({
   closeOnBackdrop?: boolean;
   labelledBy?: string;
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // With stacked modals only the top one (portaled last) closes
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs[dialogs.length - 1] === panelRef.current) onClose();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -426,6 +485,7 @@ export const Modal = ({
     >
       <style>{modalKeyframes}</style>
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

@@ -22,6 +22,7 @@ import pl.zpi.seniorassistant.feature.start.DialpadScreen
 import pl.zpi.seniorassistant.feature.start.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 import pl.zpi.seniorassistant.feature.calendar.CalendarScreen
+import pl.zpi.seniorassistant.feature.start.photos.PhotosScreen
 
 @Composable
 fun SeniorNavHost(
@@ -43,7 +44,7 @@ fun SeniorNavHost(
             StartScreen(
                 onCallClick = { navController.navigate(NavRoute.Call.route) },
                 onSmsClick = { navController.navigate(NavRoute.Sms.route) },
-                onPhotosClick = { /* TODO */ }
+                onPhotosClick = { navController.navigate(NavRoute.Photos.route) }
             )
         }
 
@@ -101,6 +102,12 @@ fun SeniorNavHost(
             SmsScreen(
                 onBackClick = { navController.popBackStack() },
                 onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = true)) }
+            )
+        }
+
+        composable(NavRoute.Photos.route) {
+            PhotosScreen(
+                onBackClick = { navController.popBackStack() }
             )
         }
 

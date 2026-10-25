@@ -23,6 +23,11 @@ class NavRouteTest {
     }
 
     @Test
+    fun photos_routeString() {
+        assertEquals("photos", NavRoute.Photos.route)
+    }
+
+    @Test
     fun dialpad_createRoute_defaultAndCustomSmsMode() {
         assertEquals("dialpad?isSmsMode=false", NavRoute.Dialpad.createRoute())
         assertEquals("dialpad?isSmsMode=false", NavRoute.Dialpad.createRoute(isSmsMode = false))

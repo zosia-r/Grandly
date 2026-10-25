@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,6 +27,7 @@ import coil.request.ImageRequest
 import coil.size.Size
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun CallConfirmationScreen(
@@ -75,7 +75,7 @@ fun CallConfirmationScreen(
                         .fillMaxHeight()
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                         .clip(RoundedCornerShape(32.dp))
-                        .border(4.dp, Color(0xFF1C1B1F), RoundedCornerShape(32.dp))
+                        .border(4.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(32.dp))
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -92,7 +92,7 @@ fun CallConfirmationScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
-            color = Color.DarkGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -101,7 +101,7 @@ fun CallConfirmationScreen(
             text = displayIdentifier,
             fontSize = 40.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF1C1B1F),
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
 
@@ -121,8 +121,8 @@ fun CallConfirmationScreen(
                 .height(100.dp),
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF4CAF50),
-                contentColor = Color.White
+                containerColor = MaterialTheme.seniorColors.green.strong,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text(
@@ -140,7 +140,7 @@ fun CallConfirmationScreen(
                 .height(100.dp),
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = Color(0xFFE53935)
+                contentColor = MaterialTheme.seniorColors.red.strong
             )
         ) {
             Text(

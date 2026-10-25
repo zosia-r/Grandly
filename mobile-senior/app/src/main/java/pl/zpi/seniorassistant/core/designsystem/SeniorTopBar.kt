@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun SeniorTopBar(modifier: Modifier = Modifier) {
@@ -50,7 +50,7 @@ fun SeniorTopBar(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Color.White, RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
             .padding(16.dp)
     ) {
         Row(
@@ -62,13 +62,13 @@ fun SeniorTopBar(modifier: Modifier = Modifier) {
                 text = currentTime.format(dateFormatter).replaceFirstChar { it.uppercase() },
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = Color(0xFF202020)
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = currentTime.format(timeFormatter),
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 20.sp,
-                color = Color(0xFF7B1FA2)
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

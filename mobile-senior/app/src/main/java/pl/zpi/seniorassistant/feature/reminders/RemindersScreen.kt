@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun RemindersScreen(
@@ -49,7 +50,7 @@ fun RemindersScreen(
                 text = stringResource(R.string.reminders_title_today),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -65,7 +66,7 @@ fun RemindersScreen(
                 Text(
                     text = stringResource(R.string.reminders_empty_list),
                     fontSize = 18.sp,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold
                 )
@@ -95,8 +96,8 @@ fun RemindersScreen(
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF7B1FA2),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(32.dp))
@@ -118,9 +119,9 @@ fun ReminderCard(
     val alpha = if (reminder.isDone) 0.5f else 1f
 
     val cardColor = when {
-        reminder.isDone -> Color.White
-        reminder.isNext -> Color(0xFFF3E5F5)
-        else -> Color.White
+        reminder.isDone -> MaterialTheme.colorScheme.surface
+        reminder.isNext -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surface
     }
 
     val cardShape = RoundedCornerShape(20.dp)
@@ -131,7 +132,7 @@ fun ReminderCard(
             .clickable { onClick() }
             .then(
                 if (reminder.isNext && !reminder.isDone) {
-                    Modifier.border(4.dp, Color(0xFF7B1FA2), cardShape)
+                    Modifier.border(4.dp, MaterialTheme.colorScheme.primary, cardShape)
                 } else Modifier
             ),
         shape = cardShape,
@@ -154,7 +155,7 @@ fun ReminderCard(
                 Icon(
                     imageVector = reminder.category.icon,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -166,12 +167,12 @@ fun ReminderCard(
                     text = reminder.timeStr,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF1C1B1F).copy(alpha = alpha)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
                 )
                 Text(
                     text = reminder.title,
                     fontSize = 18.sp,
-                    color = Color.DarkGray.copy(alpha = alpha)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
                 )
             }
 
@@ -179,7 +180,8 @@ fun ReminderCard(
                 onClick = onClick,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (reminder.isDone) Color(0xFF81C784) else Color(0xFF4CAF50)
+                    containerColor = if (reminder.isDone) MaterialTheme.seniorColors.green.border else MaterialTheme.seniorColors.green.strong,
+                    contentColor = if (reminder.isDone) MaterialTheme.seniorColors.green.strong else MaterialTheme.colorScheme.onPrimary
                 ),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             ) {
@@ -187,7 +189,7 @@ fun ReminderCard(
                     text = if (reminder.isDone) stringResource(R.string.btn_task_done) else stringResource(R.string.btn_task_do),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }

@@ -22,7 +22,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleEventObserver
 import kotlin.contracts.contract
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 private fun isDefaultSmsAppSafe(context: Context): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -92,7 +92,7 @@ fun OnboardingScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF7F2FA)
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -105,7 +105,7 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_title),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -114,7 +114,7 @@ fun OnboardingScreen(
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFFFF8E1))
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.seniorColors.amber.soft)
             ) {
                 Row(
                     modifier = Modifier
@@ -125,7 +125,7 @@ fun OnboardingScreen(
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = Color(0xFFE65100),
+                        tint = MaterialTheme.seniorColors.amber.strong,
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -133,7 +133,7 @@ fun OnboardingScreen(
                         text = stringResource(R.string.onboarding_caregiver_hint),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1C1B1F),
+                        color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 24.sp
                     )
                 }
@@ -144,7 +144,7 @@ fun OnboardingScreen(
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -154,7 +154,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = Color(0xFF7B1FA2),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -162,14 +162,14 @@ fun OnboardingScreen(
                             text = stringResource(R.string.onboarding_steps_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF1C1B1F)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.onboarding_steps_subtitle),
                         fontSize = 18.sp,
-                        color = Color(0xFF1C1B1F),
+                        color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 24.sp
                     )
 
@@ -222,8 +222,8 @@ fun OnboardingScreen(
                         .height(80.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = Color(0xFF7B1FA2),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
@@ -237,8 +237,8 @@ fun OnboardingScreen(
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFFE8F5E9)),
-                    border = BorderStroke(2.dp, Color(0xFF4CAF50))
+                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.seniorColors.green.soft),
+                    border = BorderStroke(2.dp, MaterialTheme.seniorColors.green.strong)
                 ) {
                     Row(
                         modifier = Modifier
@@ -250,7 +250,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = Color(0xFF2E7D32),
+                            tint = MaterialTheme.seniorColors.green.strong,
                             modifier = Modifier.size(32.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -258,7 +258,7 @@ fun OnboardingScreen(
                             text = stringResource(R.string.onboarding_all_ready),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF2E7D32)
+                            color = MaterialTheme.seniorColors.green.strong
                         )
                     }
                 }
@@ -274,8 +274,8 @@ fun OnboardingScreen(
                     .height(80.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = if (isReady) Color(0xFF4CAF50) else Color.White,
-                    contentColor = if (isReady) Color.White else Color(0xFF1C1B1F)
+                    containerColor = if (isReady) MaterialTheme.seniorColors.green.strong else MaterialTheme.colorScheme.surface,
+                    contentColor = if (isReady) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Text(
@@ -303,13 +303,13 @@ private fun InstructionStep(
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF7B1FA2),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = stepNumber,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -320,7 +320,7 @@ private fun InstructionStep(
             text = text,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1C1B1F),
+            color = MaterialTheme.colorScheme.onSurface,
             lineHeight = 24.sp,
             modifier = Modifier.weight(1f)
         )

@@ -3,21 +3,19 @@ package pl.zpi.seniorassistant.feature.start
 import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.up
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
+import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 
 class DialpadScreenTest : ScreenTestBase() {
 

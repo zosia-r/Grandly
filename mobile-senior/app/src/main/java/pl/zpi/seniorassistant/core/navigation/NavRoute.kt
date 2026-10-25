@@ -7,6 +7,7 @@ sealed class NavRoute(val route: String) {
         fun createRoute(isSmsMode: Boolean = false): String = "dialpad?isSmsMode=$isSmsMode"
     }
     object Sms : NavRoute("sms")
+    object Photos : NavRoute("photos")
     object Reminders : NavRoute("reminders")
     object AddReminder : NavRoute("add_reminder")
     object Calendar : NavRoute("calendar")

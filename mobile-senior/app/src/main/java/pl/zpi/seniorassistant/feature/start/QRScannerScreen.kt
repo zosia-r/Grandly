@@ -29,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -47,6 +46,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 // Mirrors PAIRING_CODE_LENGTH and PAIRING_CODE_ALPHABET on the backend
 private const val PAIRING_CODE_LENGTH = 8
@@ -114,13 +114,13 @@ private fun PairedDialog(onContinue: () -> Unit) {
     AlertDialog(
         // Only the button closes it, so the senior sees the confirmation
         onDismissRequest = {},
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp),
         icon = {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = Color(0xFF2E7D32),
+                tint = MaterialTheme.seniorColors.green.strong,
                 modifier = Modifier.size(64.dp)
             )
         },
@@ -129,7 +129,7 @@ private fun PairedDialog(onContinue: () -> Unit) {
                 text = stringResource(R.string.pairing_success_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 lineHeight = 30.sp
             )
@@ -142,8 +142,8 @@ private fun PairedDialog(onContinue: () -> Unit) {
                     .height(72.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = Color(0xFF4CAF50),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.seniorColors.green.strong,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(
@@ -165,7 +165,7 @@ private fun PairingStatus(pairingState: PairingState) {
             horizontalArrangement = Arrangement.Center
         ) {
             CircularProgressIndicator(
-                color = Color(0xFF7B1FA2),
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -173,15 +173,15 @@ private fun PairingStatus(pairingState: PairingState) {
                 text = stringResource(R.string.pairing_connecting),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
         is PairingState.Failed -> OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFFFFEBEE)),
-            border = BorderStroke(2.dp, Color(0xFFC62828))
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.seniorColors.red.soft),
+            border = BorderStroke(2.dp, MaterialTheme.seniorColors.red.strong)
         ) {
             Row(
                 modifier = Modifier
@@ -192,7 +192,7 @@ private fun PairingStatus(pairingState: PairingState) {
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = null,
-                    tint = Color(0xFFC62828),
+                    tint = MaterialTheme.seniorColors.red.strong,
                     modifier = Modifier.size(32.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -200,7 +200,7 @@ private fun PairingStatus(pairingState: PairingState) {
                     text = stringResource(pairingState.messageRes),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 24.sp
                 )
             }
@@ -229,7 +229,7 @@ private fun QRScannerContent(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF7F2FA))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -246,7 +246,7 @@ private fun QRScannerContent(
                 text = stringResource(R.string.qr_title),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -255,7 +255,7 @@ private fun QRScannerContent(
             Text(
                 text = stringResource(R.string.qr_scan_hint),
                 fontSize = 18.sp,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 24.sp,
                 textAlign = TextAlign.Center
             )
@@ -266,13 +266,13 @@ private fun QRScannerContent(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(24.dp))
-                .border(4.dp, Color(0xFF7B1FA2), RoundedCornerShape(24.dp))
+                .border(4.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp))
 
             if (hasCameraPermission) {
                 camera(frameModifier)
             } else {
                 Box(
-                    modifier = frameModifier.background(Color.White),
+                    modifier = frameModifier.background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -283,14 +283,14 @@ private fun QRScannerContent(
                         Icon(
                             imageVector = Icons.Default.QrCodeScanner,
                             contentDescription = null,
-                            tint = Color(0xFF7B1FA2),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(64.dp)
                         )
                         Text(
                             text = stringResource(R.string.qr_camera_denied),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1C1B1F),
+                            color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 24.sp,
                             textAlign = TextAlign.Center
                         )
@@ -298,8 +298,8 @@ private fun QRScannerContent(
                             onClick = onRequestPermission,
                             shape = RoundedCornerShape(24.dp),
                             colors = ButtonDefaults.elevatedButtonColors(
-                                containerColor = Color(0xFF7B1FA2),
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(
@@ -322,7 +322,7 @@ private fun QRScannerContent(
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -332,7 +332,7 @@ private fun QRScannerContent(
                         text = stringResource(R.string.qr_manual_title),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1C1B1F)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     OutlinedTextField(
@@ -386,8 +386,8 @@ private fun QRScannerContent(
                             .height(80.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.elevatedButtonColors(
-                            containerColor = Color(0xFF4CAF50),
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.seniorColors.green.strong,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Text(

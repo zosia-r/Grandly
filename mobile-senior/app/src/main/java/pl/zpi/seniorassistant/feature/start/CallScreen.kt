@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +27,7 @@ import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
 import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun CallScreen(
@@ -73,15 +73,15 @@ fun CallScreen(
             ElevatedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp
                 )
             }
@@ -91,7 +91,7 @@ fun CallScreen(
                 text = stringResource(R.string.title_who_to_call),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 24.sp
             )
         }
@@ -110,7 +110,7 @@ fun CallScreen(
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = Color(0xFFFFC107),
+                            tint = MaterialTheme.seniorColors.amber.solid,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -118,7 +118,7 @@ fun CallScreen(
                             text = stringResource(R.string.section_favorites),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF1C1B1F)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -168,7 +168,7 @@ fun CallScreen(
                             text = stringResource(R.string.section_other_contacts),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF1C1B1F),
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                         )
                     }
@@ -192,7 +192,7 @@ fun CallScreen(
                 item {
                     Text(
                         text = stringResource(R.string.empty_contacts),
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -207,15 +207,15 @@ fun CallScreen(
                 .fillMaxWidth()
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
+            colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Icon(Icons.Default.Dialpad, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(32.dp))
+            Icon(Icons.Default.Dialpad, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(16.dp))
             Text(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

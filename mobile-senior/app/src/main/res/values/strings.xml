@@ -113,4 +113,18 @@
     <string name="title_new_event">Nowe wydarzenie</string>
     <string name="section_select_date">Wybierz datę</string>
     <string name="btn_add_new_event">DODAJ NOWE</string>
+
+    <!-- Photos -->
+    <string name="photos_loading">ŁADOWANIE ZDJĘĆ...</string>
+    <string name="photos_empty">BRAK ZDJĘĆ</string>
+    <string name="photos_permission_needed">BRAK UPRAWNIEŃ DO ZDJĘĆ</string>
+    <string name="btn_photos_try_again">SPRÓBUJ PONOWNIE</string>
+    <string name="btn_photos_previous">POPRZEDNIE</string>
+    <string name="btn_photos_next">NASTĘPNE</string>
+    <string name="btn_photos_take">ZRÓB ZDJĘCIE</string>
+    <string name="photos_camera_not_found">Nie znaleziono aplikacji aparatu</string>
+    <string name="photos_title">ZDJĘCIA</string>
+    <string name="photos_all_title">WSZYSTKIE ZDJĘCIA</string>
+    <string name="btn_photos_all">WSZYSTKIE ZDJĘCIA</string>
+    <string name="btn_photos_return">POWRÓT</string>
 </resources>

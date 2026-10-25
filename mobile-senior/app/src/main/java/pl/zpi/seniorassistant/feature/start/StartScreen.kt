@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,6 +18,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorActionCard
+import androidx.compose.material3.MaterialTheme
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun StartScreen(
@@ -43,7 +44,7 @@ fun StartScreen(
                 text = name,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF49454F)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
@@ -52,7 +53,7 @@ fun StartScreen(
             text = stringResource(id = R.string.title_communication),
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF1C1B1F)
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -65,14 +66,14 @@ fun StartScreen(
             SeniorActionCard(
                 title = stringResource(id = R.string.btn_call),
                 icon = Icons.Default.Call,
-                iconTint = Color(0xFF4CAF50),
+                iconTint = MaterialTheme.seniorColors.green.strong,
                 onClick = onCallClick,
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
             SeniorActionCard(
                 title = stringResource(id = R.string.btn_sms),
                 icon = Icons.Default.Email,
-                iconTint = Color(0xFF7B1FA2),
+                iconTint = MaterialTheme.colorScheme.primary,
                 onClick = onSmsClick,
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
@@ -82,7 +83,7 @@ fun StartScreen(
         SeniorActionCard(
             title = stringResource(id = R.string.btn_photos),
             icon = Icons.Default.PhotoCamera,
-            iconTint = Color(0xFF9C27B0),
+            iconTint = MaterialTheme.colorScheme.secondary,
             onClick = onPhotosClick,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )

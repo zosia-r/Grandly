@@ -13,7 +13,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -23,11 +22,13 @@ import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.designsystem.SeniorTopBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
-import pl.zpi.seniorassistant.core.utils.SmsNotificationRouter
+import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.feature.start.OnboardingScreen
 import pl.zpi.seniorassistant.feature.start.QRScannerScreen
+import pl.zpi.seniorassistant.ui.theme.SeniorAssistantTheme
 import androidx.compose.runtime.setValue
 import javax.inject.Inject
+import androidx.compose.material3.MaterialTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -39,8 +40,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleSmsIntent(intent)
         setContent {
-            // TODO our theme
-            MainLayout(firebaseAuth)
+            SeniorAssistantTheme {
+                MainLayout(firebaseAuth)
+            }
         }
     }
 
@@ -128,7 +130,7 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
     }
 
     Scaffold(
-        containerColor = Color(0xFFF7F2FA),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { SeniorTopBar() },
         bottomBar = {
             SeniorBottomBar(

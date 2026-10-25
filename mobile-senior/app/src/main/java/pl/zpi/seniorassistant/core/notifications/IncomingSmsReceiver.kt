@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.utils
+package pl.zpi.seniorassistant.core.notifications
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -54,8 +54,6 @@ class IncomingSmsReceiver : BroadcastReceiver() {
             Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
         }
 
-        // Jeśli jesteśmy domyślną aplikacją SMS i otrzymujemy SMS_RECEIVED_ACTION, ignorujemy go,
-        // ponieważ obsłużymy SMS_DELIVER_ACTION (zapobiega to podwójnym powiadomieniom).
         if (isDefaultSms && action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         if (!isDefaultSms && action == Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
 

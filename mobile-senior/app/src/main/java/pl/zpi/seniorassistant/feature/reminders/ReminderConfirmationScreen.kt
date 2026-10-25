@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun ReminderConfirmationScreen(
@@ -51,7 +51,7 @@ fun ReminderConfirmationScreen(
                 text = stringResource(R.string.title_manage_task),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -61,7 +61,7 @@ fun ReminderConfirmationScreen(
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
+                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
             ) {
                 Column(
@@ -80,7 +80,7 @@ fun ReminderConfirmationScreen(
                         Icon(
                             imageVector = reminder.category.icon,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(40.dp)
                         )
                     }
@@ -91,7 +91,7 @@ fun ReminderConfirmationScreen(
                         text = reminder.timeStr,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1C1B1F)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -100,7 +100,7 @@ fun ReminderConfirmationScreen(
                         text = reminder.title,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.DarkGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -124,8 +124,8 @@ fun ReminderConfirmationScreen(
                         .height(72.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = Color(0xFF4CAF50),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.seniorColors.green.strong,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(32.dp))
@@ -148,8 +148,8 @@ fun ReminderConfirmationScreen(
                     .height(72.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = Color(0xFFE53935),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.seniorColors.red.strong,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(32.dp))
@@ -168,8 +168,8 @@ fun ReminderConfirmationScreen(
                     .height(72.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
-                    containerColor = Color(0xFF1C1B1F),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(32.dp))

@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun DialpadScreen(
@@ -59,10 +60,10 @@ fun DialpadScreen(
     val isEnabled = typedNumber.isNotEmpty()
 
     val buttonColor = if (isEnabled) {
-        if (isSmsMode) Color(0xFF7B1FA2) else Color(0xFF4CAF50)
-    } else Color.White
+        if (isSmsMode) MaterialTheme.colorScheme.primary else MaterialTheme.seniorColors.green.strong
+    } else MaterialTheme.colorScheme.surface
 
-    val contentColor = if (isEnabled) Color.White else Color(0xFFB0BEC5)
+    val contentColor = if (isEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.seniorColors.gray.solid
     val actionIcon = if (isSmsMode) Icons.Default.Message else Icons.Default.Call
     val actionTextRes = if (isSmsMode) R.string.title_send_sms else R.string.btn_call
 
@@ -93,15 +94,15 @@ fun DialpadScreen(
             ElevatedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp
                 )
             }
@@ -110,7 +111,7 @@ fun DialpadScreen(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -121,7 +122,7 @@ fun DialpadScreen(
                 .fillMaxWidth()
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(
                 modifier = Modifier
@@ -133,7 +134,7 @@ fun DialpadScreen(
                     text = typedNumber,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center
                 )
@@ -156,7 +157,7 @@ fun DialpadScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete", tint = Color.DarkGray)
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -182,14 +183,14 @@ fun DialpadScreen(
                                 .weight(1f)
                                 .fillMaxHeight(),
                             shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.elevatedCardColors(containerColor = Color.White)
+                            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     text = char,
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF1C1B1F)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }

@@ -66,6 +66,12 @@ class BackendApiServiceUnitTest {
                 assertEquals("uuid-2", id)
                 return Response.success(Unit)
             }
+
+            override suspend fun claimPairingCode(request: PairingClaimRequestDto): PairingClaimResponseDto =
+                TODO("not used in this test")
+
+            override suspend fun getSenior(authorization: String, seniorId: String): SeniorDto =
+                TODO("not used in this test")
         }
 
         val list = fakeService.getRemindersForRange("2025-05-05", "2025-05-11")

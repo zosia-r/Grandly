@@ -10,17 +10,22 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.BrandMid
+import pl.zpi.seniorassistant.ui.theme.StatusGray
+import pl.zpi.seniorassistant.ui.theme.StatusGreen
+import pl.zpi.seniorassistant.ui.theme.StatusAmber
+import pl.zpi.seniorassistant.ui.theme.StatusPink
 
 enum class ReminderCategory(
     @StringRes val displayNameRes: Int,
     val icon: ImageVector,
     val color: Color
 ) {
-    MEDICATION(R.string.category_medication, Icons.Default.MedicalServices, Color(0xFF4CAF50)),
-    MEASUREMENT(R.string.category_measurement, Icons.Default.Favorite, Color(0xFFE91E63)),
-    DOCTOR(R.string.category_doctor, Icons.Default.Event, Color(0xFF8E24AA)),
-    BIRTHDAY(R.string.category_birthday, Icons.Default.Cake, Color(0xFFFF9800)),
-    OTHER(R.string.category_other, Icons.Default.Notifications, Color(0xFF9E9E9E));
+    MEDICATION(R.string.category_medication, Icons.Default.MedicalServices, StatusGreen.strong),
+    MEASUREMENT(R.string.category_measurement, Icons.Default.Favorite, StatusPink.strong),
+    DOCTOR(R.string.category_doctor, Icons.Default.Event, BrandMid),
+    BIRTHDAY(R.string.category_birthday, Icons.Default.Cake, StatusAmber.strong),
+    OTHER(R.string.category_other, Icons.Default.Notifications, StatusGray.strong);
 
     companion object {
         fun fromName(name: String): ReminderCategory {

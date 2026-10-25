@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun AddReminderScreen(
@@ -63,15 +64,15 @@ fun AddReminderScreen(
             ElevatedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp
                 )
             }
@@ -80,7 +81,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.title_new_reminder),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -95,7 +96,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_select_type),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -117,7 +118,7 @@ fun AddReminderScreen(
                                     title = categoryDisplayName
                                 },
                                 colors = CardDefaults.elevatedCardColors(
-                                    containerColor = if (isSelected) category.color else Color.White
+                                    containerColor = if (isSelected) category.color else MaterialTheme.colorScheme.surface
                                 ),
                                 shape = RoundedCornerShape(16.dp),
                                 elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (isSelected) 8.dp else 2.dp),
@@ -132,13 +133,13 @@ fun AddReminderScreen(
                                     Icon(
                                         imageVector = category.icon,
                                         contentDescription = null,
-                                        tint = if (isSelected) Color.White else category.color,
+                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else category.color,
                                         modifier = Modifier.size(32.dp)
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = categoryDisplayName,
-                                        color = if (isSelected) Color.White else Color(0xFF1C1B1F),
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         maxLines = 1
@@ -161,7 +162,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_name),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             OutlinedTextField(
@@ -170,8 +171,8 @@ fun AddReminderScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF7B1FA2),
-                    unfocusedBorderColor = Color.LightGray
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
                 ),
                 textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
             )
@@ -182,7 +183,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_select_time),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             ElevatedButton(
@@ -202,15 +203,15 @@ fun AddReminderScreen(
                     .fillMaxWidth()
                     .height(64.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = timeString,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF1C1B1F)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -220,7 +221,7 @@ fun AddReminderScreen(
                 text = stringResource(R.string.section_recurrence),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -233,13 +234,13 @@ fun AddReminderScreen(
                             .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (isSelected) Color(0xFFE8F4EA) else Color.Transparent
+                            containerColor = if (isSelected) MaterialTheme.seniorColors.green.soft else Color.Transparent
                         ),
-                        border = BorderStroke(2.dp, if (isSelected) Color(0xFF4CAF50) else Color.LightGray)
+                        border = BorderStroke(2.dp, if (isSelected) MaterialTheme.seniorColors.green.strong else MaterialTheme.colorScheme.outline)
                     ) {
                         Text(
                             text = stringResource(recurrence.displayNameRes),
-                            color = if (isSelected) Color(0xFF4CAF50) else Color.Gray,
+                            color = if (isSelected) MaterialTheme.seniorColors.green.strong else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             fontSize = 14.sp
@@ -266,8 +267,8 @@ fun AddReminderScreen(
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF4CAF50),
-                contentColor = Color.White
+                containerColor = MaterialTheme.seniorColors.green.strong,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(32.dp))

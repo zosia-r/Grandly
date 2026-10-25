@@ -15,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +26,7 @@ import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 fun AddEventScreen(
@@ -64,15 +64,15 @@ fun AddEventScreen(
             ElevatedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White),
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF1C1B1F))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_back),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 16.sp
                 )
             }
@@ -81,7 +81,7 @@ fun AddEventScreen(
                 text = stringResource(R.string.title_new_event),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF1C1B1F)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
@@ -96,7 +96,7 @@ fun AddEventScreen(
                 text = stringResource(R.string.section_select_type),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -113,7 +113,7 @@ fun AddEventScreen(
                             title = categoryDisplayName
                         },
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = if (isSelected) category.color else Color.White
+                            containerColor = if (isSelected) category.color else MaterialTheme.colorScheme.surface
                         ),
                         shape = RoundedCornerShape(16.dp),
                         elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (isSelected) 8.dp else 2.dp),
@@ -128,13 +128,13 @@ fun AddEventScreen(
                             Icon(
                                 imageVector = category.icon,
                                 contentDescription = null,
-                                tint = if (isSelected) Color.White else category.color,
+                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else category.color,
                                 modifier = Modifier.size(32.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = categoryDisplayName,
-                                color = if (isSelected) Color.White else Color(0xFF1C1B1F),
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 maxLines = 1
@@ -150,7 +150,7 @@ fun AddEventScreen(
                 text = stringResource(R.string.section_name),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             OutlinedTextField(
@@ -159,8 +159,8 @@ fun AddEventScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF7B1FA2),
-                    unfocusedBorderColor = Color.LightGray
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
                 ),
                 textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
             )
@@ -171,7 +171,7 @@ fun AddEventScreen(
                 text = stringResource(R.string.section_select_date), // Używamy zasobu dodanego w KROKU 1
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             ElevatedButton(
@@ -190,15 +190,15 @@ fun AddEventScreen(
                     .fillMaxWidth()
                     .height(64.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = selectedDate.format(dateFormatter),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF1C1B1F)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -208,7 +208,7 @@ fun AddEventScreen(
                 text = stringResource(R.string.section_select_time),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1C1B1F),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             ElevatedButton(
@@ -228,15 +228,15 @@ fun AddEventScreen(
                     .fillMaxWidth()
                     .height(64.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Color.White)
+                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF1C1B1F), modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = timeString,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF1C1B1F)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -258,8 +258,8 @@ fun AddEventScreen(
                 .height(72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = Color(0xFF4CAF50),
-                contentColor = Color.White
+                containerColor = MaterialTheme.seniorColors.green.strong,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(32.dp))

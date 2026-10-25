@@ -139,6 +139,42 @@ python -m app.db.seed_demo --replace                        # remove the account
 - It refuses to run when the account already has seniors, unless `--replace` is given. `--replace` deletes those seniors with all their data, and their paired phones have to be paired again.
 - The seniors are marked as paired (`paired_at` is set), but no phone is signed in for them. To use a real phone, pair it to a senior from the panel with a QR code.
 
+## Calling the API by hand (Swagger)
+
+Most endpoints need a Firebase ID token of a signed-in caregiver. The most reliable way to get one is to read the token the web panel stores:
+
+1. Run the backend and the web panel, and sign in to the panel with Google (e.g. with senior.zpi@gmail.com).
+2. In the panel tab open the browser console (F12 > Console). Firefox may ask you to type `allow pasting` first. Run:
+
+   ```js
+   indexedDB.open('firebaseLocalStorageDb').onsuccess = (e) =>
+     e.target.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage')
+       .getAll().onsuccess = (r) => {
+         const item = r.target.result.find((i) => i.value?.stsTokenManager?.accessToken);
+         window.zpiToken = item.value.stsTokenManager.accessToken;
+         console.log('token ready, length:', window.zpiToken.length);
+       };
+   ```
+
+3. Copy the token with a separate command (inside the snippet above `copy()` silently does nothing in Firefox):
+
+   ```js
+   copy(window.zpiToken)
+   ```
+
+4. Open http://localhost:8000/docs, reload the page to clear an old token, click **Authorize** and paste the token into **HTTPBearer** (without the word `Bearer`). Every request sent from Swagger now carries it.
+
+The token is valid for one hour; after that the API answers `401 Token expired`, repeat steps 2-4. A token that is damaged in any way (cut off, or not the panel's current token) is rejected as `401 Invalid token`.
+
+To call the API from PowerShell instead, read the clipboard right after step 3, without copying anything in between (pasting the token into a prompt can cut it off):
+
+```powershell
+$token = (Get-Clipboard -Raw).Trim()
+Invoke-RestMethod http://localhost:8000/api/v1/seniors/ -Headers @{ Authorization = "Bearer $token" }
+```
+
+The token works as your login until it expires: don't share it, commit it or paste it into websites that decode tokens.
+
 ## Project structure
 
 ```

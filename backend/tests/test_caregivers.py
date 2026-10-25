@@ -642,3 +642,23 @@ async def test_delete_caregiver_also_deletes_seniors_reminder_history(
     assert response.status_code == 204
     assert await count_remaining() == {"reminders": 0, "occurrences": 0, "alerts": 0}
     assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}
+
+
+async def test_delete_caregiver_leaves_no_data_behind(
+    client, make_caregiver, make_senior, sign_in, fill_senior_data, count_rows_per_table
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    other_caregiver = await make_caregiver()
+    for owner in (caregiver, other_caregiver):
+        senior = await make_senior(caregiver_id=owner["id"])
+        await fill_senior_data(senior["id"])
+    before = await count_rows_per_table()
+    # Every table has data, so a table missed by the delete would show up below
+    assert all(before.values()), before
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    # Exactly the other caregiver's half is left
+    assert await count_rows_per_table() == {table: count // 2 for table, count in before.items()}

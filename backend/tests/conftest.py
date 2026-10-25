@@ -17,7 +17,18 @@ from app.core.security import FirebaseUser, VerifiedToken, get_verified_token, s
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
-from app.models import Alert, AlertType, Caregiver, Category, Occurrence, OccurrenceStatus, Reminder, Senior
+from app.models import (
+    Alert,
+    AlertType,
+    Caregiver,
+    Category,
+    Occurrence,
+    OccurrenceStatus,
+    Reminder,
+    Senior,
+    SeniorPairingCode,
+    WakeUp,
+)
 from app.schemas.caregiver import CaregiverResponse
 
 
@@ -297,6 +308,52 @@ def make_reminder(client, db, make_senior, as_caregiver, category_ids):
         return response.json()
 
     return _make
+
+
+@pytest.fixture
+def count_rows_per_table(db):
+    """Rows in every table except the fixed categories, e.g. {"seniors": 2, ...}."""
+
+    async def _count() -> dict[str, int]:
+        db.expire_all()
+        return {
+            table.name: await db.scalar(select(func.count()).select_from(table))
+            for table in Base.metadata.sorted_tables
+            if table.name != Category.__tablename__
+        }
+
+    return _count
+
+
+@pytest.fixture
+def fill_senior_data(db, make_reminder_with_history):
+    """Give the senior a row in every table that holds senior data.
+
+    Used to check that deleting removes everything; a new table for senior data has to be
+    filled here too, the deletion tests check that no table is left empty.
+    """
+
+    async def _fill(senior_id: str) -> None:
+        await make_reminder_with_history(senior_id)
+        db.add_all(
+            [
+                Alert(senior_id=UUID(senior_id), type=AlertType.SOS),
+                WakeUp(
+                    senior_id=UUID(senior_id),
+                    local_date=datetime(2026, 10, 15).date(),
+                    woke_up_at=datetime(2026, 10, 15, 5, 30, tzinfo=timezone.utc),
+                ),
+                SeniorPairingCode(
+                    senior_id=UUID(senior_id),
+                    # Unique per senior
+                    code_hash=UUID(senior_id).hex * 2,
+                    expires_at=datetime(2026, 10, 15, 12, 0, tzinfo=timezone.utc),
+                ),
+            ]
+        )
+        await db.commit()
+
+    return _fill
 
 
 @pytest.fixture

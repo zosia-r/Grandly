@@ -124,6 +124,21 @@ To check that the migrations match the models, run `alembic check` (it should re
 
 Alembic connects to the same database as the app, using the settings from `.env`. To run the migrations on a different database, set `ALEMBIC_DATABASE_URL`, e.g. `postgresql+psycopg2://user:password@localhost:5434/other_db`.
 
+## Demo data
+
+To fill the database with example seniors for a presentation or manual testing (from the `backend` folder, virtualenv activated, Postgres running and migrated):
+
+```
+python -m app.db.seed_demo                                  # the shared demo account, senior.zpi@gmail.com
+python -m app.db.seed_demo --caregiver-email you@gmail.com  # any other account
+python -m app.db.seed_demo --replace                        # remove the account's seniors first, then seed again
+```
+
+- The caregiver must exist: sign in to the web panel with the account once before seeding.
+- It adds two seniors in Polish (Jan Kowalski and Maria Nowak) with reminders of every category, a week of history, alerts (missed pills, a late confirmation, a missing check-in, an SOS) and morning check-ins. Dates are relative to today.
+- It refuses to run when the account already has seniors, unless `--replace` is given. `--replace` deletes those seniors with all their data, and their paired phones have to be paired again.
+- The seniors are marked as paired (`paired_at` is set), but no phone is signed in for them. To use a real phone, pair it to a senior from the panel with a QR code.
+
 ## Project structure
 
 ```

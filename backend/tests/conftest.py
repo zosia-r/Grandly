@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import AsyncGenerator
@@ -16,7 +17,7 @@ from app.core.security import FirebaseUser, VerifiedToken, get_verified_token, s
 from app.db.seed_data import DEFAULT_CATEGORIES
 from app.db.session import Base, get_db
 from app.main import app
-from app.models import Alert, AlertType, Caregiver, Category, Occurrence, OccurrenceStatus, Reminder
+from app.models import Alert, AlertType, Caregiver, Category, Occurrence, OccurrenceStatus, Reminder, Senior
 from app.schemas.caregiver import CaregiverResponse
 
 
@@ -218,7 +219,32 @@ def make_caregiver(db):
 
 
 @pytest.fixture
-def make_senior(client, db, sign_in, make_caregiver):
+def as_caregiver(db, sign_in):
+    """Send requests as the given caregiver (by id) inside `async with as_caregiver(id):`.
+
+    The test's own sign-in is restored afterwards.
+    """
+
+    @asynccontextmanager
+    async def _as_caregiver(caregiver_id: str):
+        firebase_uid = await db.scalar(
+            select(Caregiver.firebase_uid).where(Caregiver.id == UUID(caregiver_id))
+        )
+        previous_sign_in = app.dependency_overrides.get(get_verified_token)
+        sign_in(uid=firebase_uid)
+        try:
+            yield
+        finally:
+            if previous_sign_in is None:
+                app.dependency_overrides.pop(get_verified_token, None)
+            else:
+                app.dependency_overrides[get_verified_token] = previous_sign_in
+
+    return _as_caregiver
+
+
+@pytest.fixture
+def make_senior(client, as_caregiver, make_caregiver):
     """Create a senior through the API (with a new caregiver unless one is given).
 
     The request is sent as that caregiver; the test's own sign-in is restored afterwards.
@@ -227,20 +253,10 @@ def make_senior(client, db, sign_in, make_caregiver):
     async def _make(caregiver_id: str | None = None, **overrides) -> dict:
         if caregiver_id is None:
             caregiver_id = (await make_caregiver())["id"]
-        firebase_uid = await db.scalar(
-            select(Caregiver.firebase_uid).where(Caregiver.id == UUID(caregiver_id))
-        )
         payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
 
-        previous_sign_in = app.dependency_overrides.get(get_verified_token)
-        sign_in(uid=firebase_uid)
-        try:
+        async with as_caregiver(caregiver_id):
             response = await client.post("/api/v1/seniors/", json=payload)
-        finally:
-            if previous_sign_in is None:
-                app.dependency_overrides.pop(get_verified_token, None)
-            else:
-                app.dependency_overrides[get_verified_token] = previous_sign_in
 
         assert response.status_code == 201, response.text
         return response.json()
@@ -256,12 +272,16 @@ async def category_ids(db) -> dict[str, str]:
 
 
 @pytest.fixture
-def make_reminder(client, make_senior, category_ids):
-    """Create a reminder through the API (with a new senior unless one is given)."""
+def make_reminder(client, db, make_senior, as_caregiver, category_ids):
+    """Create a reminder through the API (with a new senior unless one is given).
+
+    The request is sent as the senior's caregiver; the test's own sign-in is restored afterwards.
+    """
 
     async def _make(senior_id: str | None = None, **overrides) -> dict:
         if senior_id is None:
             senior_id = (await make_senior())["id"]
+        caregiver_id = await db.scalar(select(Senior.caregiver_id).where(Senior.id == UUID(senior_id)))
         payload = {
             "senior_id": senior_id,
             "category_id": category_ids["MEDICATION"],
@@ -270,7 +290,9 @@ def make_reminder(client, make_senior, category_ids):
             "rrule": "FREQ=DAILY",
             **overrides,
         }
-        response = await client.post("/api/v1/reminders/", json=payload)
+
+        async with as_caregiver(str(caregiver_id)):
+            response = await client.post("/api/v1/reminders/", json=payload)
         assert response.status_code == 201, response.text
         return response.json()
 

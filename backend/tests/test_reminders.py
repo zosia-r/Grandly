@@ -2,15 +2,34 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.models import Occurrence, OccurrenceStatus
+from app.core.security import get_verified_token
+from app.main import app
+from app.models import Occurrence, OccurrenceStatus, Reminder
 
 URL = "/api/v1/reminders/"
 
 
 def senior_reminders_url(senior_id: str) -> str:
     return f"/api/v1/seniors/{senior_id}/reminders"
+
+
+@pytest.fixture(autouse=True)
+async def caregiver(sign_in, make_caregiver) -> dict:
+    """The registered caregiver the test's requests are sent as."""
+    user = sign_in()
+    return await make_caregiver(firebase_uid=user.uid)
+
+
+@pytest.fixture
+def make_senior(make_senior, caregiver):
+    """Seniors belong to the signed-in caregiver unless another caregiver is given."""
+
+    async def _make(caregiver_id: str | None = None, **overrides) -> dict:
+        return await make_senior(caregiver_id or caregiver["id"], **overrides)
+
+    return _make
 
 
 async def add_occurrence(
@@ -20,7 +39,7 @@ async def add_occurrence(
     status: OccurrenceStatus = OccurrenceStatus.PENDING,
     moved: bool = False,
 ) -> UUID:
-    """Insert an occurrence directly (occurrences have no API yet) and return its id."""
+    """Insert an occurrence directly, at any time relative to now, and return its id."""
     original = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=hours_from_now)
     occurrence = Occurrence(
         reminder_id=UUID(reminder_id),
@@ -516,3 +535,144 @@ async def test_delete_reminder_removes_future_pending_and_keeps_history(
     assert future_pending not in remaining
     assert future_moved not in remaining
     assert remaining == {past_done, past_missed}
+
+
+# ============================================================
+# ACCESS
+# ============================================================
+
+@pytest.fixture
+async def someone_elses_senior(make_caregiver, make_senior) -> dict:
+    """A senior of another caregiver than the signed-in one."""
+    other_caregiver = await make_caregiver()
+    return await make_senior(other_caregiver["id"])
+
+
+def reminder_payload(senior_id: str, category_ids: dict[str, str]) -> dict:
+    return {
+        "senior_id": senior_id,
+        "category_id": category_ids["EVENT"],
+        "title": "Coffee with Ewa",
+        "starts_at_local": "2026-11-05T15:00:00",
+    }
+
+
+async def test_create_reminder_for_other_caregivers_senior_returns_404(
+    client, db, someone_elses_senior, category_ids
+):
+    response = await client.post(URL, json=reminder_payload(someone_elses_senior["id"], category_ids))
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Senior not found"
+    assert await db.scalar(select(func.count()).select_from(Reminder)) == 0
+
+
+async def test_create_reminder_from_seniors_own_phone(client, make_senior, category_ids, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.post(URL, json=reminder_payload(senior["id"], category_ids))
+
+    assert response.status_code == 201
+    assert response.json()["senior_id"] == senior["id"]
+
+
+async def test_create_reminder_for_another_senior_from_phone_returns_404(
+    client, make_senior, category_ids, sign_in_senior
+):
+    own = await make_senior()
+    other = await make_senior()
+    sign_in_senior(own["id"])
+
+    response = await client.post(URL, json=reminder_payload(other["id"], category_ids))
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "method, body",
+    [("GET", None), ("PATCH", {"title": "Changed"}), ("DELETE", None)],
+)
+async def test_other_caregivers_reminder_returns_404(
+    client, db, someone_elses_senior, make_reminder, method, body
+):
+    reminder = await make_reminder(someone_elses_senior["id"])
+
+    response = await client.request(method, f"{URL}{reminder['id']}", json=body)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Reminder not found"
+    stored = await db.get(Reminder, UUID(reminder["id"]))
+    await db.refresh(stored)
+    assert stored.title == reminder["title"]
+    assert stored.is_active is True
+
+
+@pytest.mark.parametrize(
+    "method, body, expected_status",
+    [("GET", None, 200), ("PATCH", {"title": "Changed"}, 200), ("DELETE", None, 204)],
+)
+async def test_reminder_from_seniors_own_phone(
+    client, make_reminder, sign_in_senior, method, body, expected_status
+):
+    reminder = await make_reminder()
+    sign_in_senior(reminder["senior_id"])
+
+    response = await client.request(method, f"{URL}{reminder['id']}", json=body)
+
+    assert response.status_code == expected_status
+
+
+async def test_another_seniors_reminder_from_phone_returns_404(client, make_senior, make_reminder, sign_in_senior):
+    own = await make_senior()
+    reminder = await make_reminder()
+    sign_in_senior(own["id"])
+
+    response = await client.get(f"{URL}{reminder['id']}")
+
+    assert response.status_code == 404
+
+
+async def test_list_other_caregivers_senior_reminders_returns_404(client, someone_elses_senior, make_reminder):
+    await make_reminder(someone_elses_senior["id"])
+
+    response = await client.get(senior_reminders_url(someone_elses_senior["id"]))
+
+    assert response.status_code == 404
+
+
+async def test_list_senior_reminders_from_seniors_own_phone(client, make_reminder, sign_in_senior):
+    reminder = await make_reminder()
+    sign_in_senior(reminder["senior_id"])
+
+    response = await client.get(senior_reminders_url(reminder["senior_id"]))
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["items"]] == [reminder["id"]]
+
+
+@pytest.mark.parametrize(
+    "method, path, body",
+    [
+        ("POST", "", {}),
+        ("GET", "{id}", None),
+        ("PATCH", "{id}", {"title": "Changed"}),
+        ("DELETE", "{id}", None),
+    ],
+)
+async def test_reminder_endpoints_without_token_return_401(client, make_reminder, method, path, body):
+    reminder = await make_reminder()
+    app.dependency_overrides.pop(get_verified_token)
+
+    response = await client.request(method, URL + path.format(id=reminder["id"]), json=body)
+
+    assert response.status_code == 401
+
+
+async def test_list_senior_reminders_without_token_returns_401(client, make_senior):
+    senior = await make_senior()
+    app.dependency_overrides.pop(get_verified_token)
+
+    response = await client.get(senior_reminders_url(senior["id"]))
+
+    assert response.status_code == 401

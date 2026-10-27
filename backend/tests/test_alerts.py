@@ -537,13 +537,17 @@ async def test_mark_all_alerts_read_without_token_returns_401(client):
 # ALERTS CREATED BY OTHER MODULES
 # ============================================================
 
-async def test_late_completion_shows_up_in_alerts(client, senior, make_missed_occurrence):
+async def test_late_completion_shows_up_in_alerts(
+    client, senior, make_missed_occurrence, sign_in, sign_in_senior
+):
     occurrence = await make_missed_occurrence(senior["id"])
 
+    sign_in_senior(senior["id"])
     completed = await client.post(
         f"/api/v1/reminders/{occurrence.reminder_id}/occurrences/complete",
         json={"original_scheduled_at": "2026-10-20T06:00:00Z"},
     )
+    sign_in()
     response = await client.get(URL)
 
     assert completed.status_code == 200

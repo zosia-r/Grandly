@@ -231,57 +231,14 @@ async def test_get_caregiver_invalid_id_returns_422(client, sign_in):
 # LIST
 # ============================================================
 
-async def test_list_caregivers_empty(client):
-    response = await client.get(URL)
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "items": [],
-        "total": 0,
-        "page": 1,
-        "limit": 20,
-        "total_pages": 0,
-    }
-
-
-async def test_list_caregivers_sorted_by_last_then_first_name(client, make_caregiver):
-    await make_caregiver(first_name="Zofia", last_name="Nowak")
-    await make_caregiver(first_name="Adam", last_name="Nowak")
-    await make_caregiver(first_name="Ewa", last_name="Kowalska")
+async def test_list_of_all_caregivers_does_not_exist(client, make_caregiver, sign_in):
+    # It would show every caregiver's name and email to anyone
+    user = sign_in()
+    await make_caregiver(firebase_uid=user.uid)
 
     response = await client.get(URL)
 
-    assert response.status_code == 200
-    names = [(c["last_name"], c["first_name"]) for c in response.json()["items"]]
-    assert names == [("Kowalska", "Ewa"), ("Nowak", "Adam"), ("Nowak", "Zofia")]
-
-
-async def test_list_caregivers_pagination(client, make_caregiver):
-    for last_name in ["A", "B", "C"]:
-        await make_caregiver(last_name=last_name)
-
-    first_page = (await client.get(URL, params={"page": 1, "limit": 2})).json()
-    second_page = (await client.get(URL, params={"page": 2, "limit": 2})).json()
-    past_end = (await client.get(URL, params={"page": 3, "limit": 2})).json()
-
-    assert [c["last_name"] for c in first_page["items"]] == ["A", "B"]
-    assert [c["last_name"] for c in second_page["items"]] == ["C"]
-    assert past_end["items"] == []
-    for page in (first_page, second_page, past_end):
-        assert page["total"] == 3
-        assert page["total_pages"] == 2
-        assert page["limit"] == 2
-
-
-@pytest.mark.parametrize(
-    "params",
-    [{"page": 0}, {"limit": 0}, {"limit": 101}],
-    ids=["page-zero", "limit-zero", "limit-too-high"],
-)
-async def test_list_caregivers_invalid_pagination_returns_422(client, params):
-    response = await client.get(URL, params=params)
-
-    assert response.status_code == 422
+    assert response.status_code == 405
 
 
 # ============================================================
@@ -642,3 +599,23 @@ async def test_delete_caregiver_also_deletes_seniors_reminder_history(
     assert response.status_code == 204
     assert await count_remaining() == {"reminders": 0, "occurrences": 0, "alerts": 0}
     assert await count_other() == {"reminders": 1, "occurrences": 1, "alerts": 1}
+
+
+async def test_delete_caregiver_leaves_no_data_behind(
+    client, make_caregiver, make_senior, sign_in, fill_senior_data, count_rows_per_table
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+    other_caregiver = await make_caregiver()
+    for owner in (caregiver, other_caregiver):
+        senior = await make_senior(caregiver_id=owner["id"])
+        await fill_senior_data(senior["id"])
+    before = await count_rows_per_table()
+    # Every table has data, so a table missed by the delete would show up below
+    assert all(before.values()), before
+
+    response = await client.delete(f"{URL}{caregiver['id']}")
+
+    assert response.status_code == 204
+    # Exactly the other caregiver's half is left
+    assert await count_rows_per_table() == {table: count // 2 for table, count in before.items()}

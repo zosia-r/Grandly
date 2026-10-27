@@ -7,12 +7,14 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.caregiver import Caregiver
 from app.models.category import Category
 from app.models.occurrence import Occurrence, OccurrenceStatus
 from app.models.reminder import Reminder
+from app.models.senior import Senior
 from app.schemas.reminder import ReminderCreate, ReminderUpdate
 from app.services.recurrence import validate_rrule
-from app.services.senior_service import get_senior_or_404
+from app.services.senior_service import can_access_senior, get_accessible_senior
 
 # Fields that can be cleared with null in PATCH
 NULLABLE_FIELDS = {"description", "rrule"}
@@ -21,16 +23,20 @@ NULLABLE_FIELDS = {"description", "rrule"}
 SCHEDULE_FIELDS = {"starts_at_local", "rrule"}
 
 
-async def get_reminder_or_404(
+async def get_accessible_reminder(
     db: AsyncSession,
     reminder_id: UUID,
+    principal: Caregiver | Senior,
 ) -> Reminder:
-    result = await db.execute(
+    """Return the reminder if the caller may use it: the senior's caregiver or the senior's own phone.
+
+    Anyone else gets the same 404 as for a missing reminder.
+    """
+    reminder = await db.scalar(
         select(Reminder).where(Reminder.id == reminder_id)
     )
-    reminder = result.scalar_one_or_none()
 
-    if reminder is None:
+    if reminder is None or not await can_access_senior(db, reminder.senior_id, principal):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Reminder not found",
@@ -57,11 +63,12 @@ async def ensure_category_exists(
 async def list_reminders_for_senior(
     db: AsyncSession,
     senior_id: UUID,
+    principal: Caregiver | Senior,
     page: int = 1,
     limit: int = 20,
     include_inactive: bool = False,
 ) -> dict:
-    await get_senior_or_404(db, senior_id)
+    await get_accessible_senior(db, senior_id, principal)
 
     query = select(Reminder).where(Reminder.senior_id == senior_id)
 
@@ -95,9 +102,11 @@ async def list_reminders_for_senior(
 
 async def create_reminder(
     db: AsyncSession,
+    principal: Caregiver | Senior,
     data: ReminderCreate,
 ) -> Reminder:
-    await get_senior_or_404(db, data.senior_id)
+    """Add a reminder for the caller's senior: by its caregiver or the senior's own phone."""
+    await get_accessible_senior(db, data.senior_id, principal)
     await ensure_category_exists(db, data.category_id)
 
     reminder = Reminder(**data.model_dump())
@@ -122,9 +131,10 @@ async def create_reminder(
 async def update_reminder(
     db: AsyncSession,
     reminder_id: UUID,
+    principal: Caregiver | Senior,
     data: ReminderUpdate,
 ) -> Reminder:
-    reminder = await get_reminder_or_404(db, reminder_id)
+    reminder = await get_accessible_reminder(db, reminder_id, principal)
 
     if not reminder.is_active:
         raise HTTPException(
@@ -193,9 +203,10 @@ async def update_reminder(
 async def delete_reminder(
     db: AsyncSession,
     reminder_id: UUID,
+    principal: Caregiver | Senior,
 ) -> None:
     """Soft delete: the reminder stops producing occurrences, its history stays."""
-    reminder = await get_reminder_or_404(db, reminder_id)
+    reminder = await get_accessible_reminder(db, reminder_id, principal)
 
     if not reminder.is_active:
         return

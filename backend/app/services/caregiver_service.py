@@ -4,11 +4,9 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from firebase_admin import auth, exceptions
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from math import ceil
-
 
 from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
@@ -44,38 +42,6 @@ async def get_own_caregiver(
         )
 
     return caregiver
-
-
-async def list_caregivers(
-    db: AsyncSession,
-    page: int = 1,
-    limit: int = 20,
-) -> dict:
-    count_result = await db.execute(
-        select(func.count()).select_from(Caregiver)
-    )
-    total = count_result.scalar_one()
-
-    offset = (page - 1) * limit
-
-    result = await db.execute(
-        select(Caregiver)
-        .order_by(
-            Caregiver.last_name,
-            Caregiver.first_name,
-            Caregiver.id,
-        )
-        .limit(limit)
-        .offset(offset)
-    )
-
-    return {
-        "items": list(result.scalars().all()),
-        "total": total,
-        "page": page,
-        "limit": limit,
-        "total_pages": ceil(total / limit) if total else 0,
-    }
 
 
 def split_full_name(full_name: str | None) -> tuple[str, str]:

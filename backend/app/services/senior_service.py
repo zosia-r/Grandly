@@ -62,6 +62,24 @@ async def get_own_senior(
     return senior
 
 
+async def can_access_senior(
+    db: AsyncSession,
+    senior_id: UUID,
+    principal: Caregiver | Senior,
+) -> bool:
+    """Whether the caller is the senior's caregiver or the senior's own phone."""
+    if isinstance(principal, Senior):
+        return principal.id == senior_id
+
+    owned = await db.scalar(
+        select(Senior.id).where(
+            Senior.id == senior_id,
+            Senior.caregiver_id == principal.id,
+        )
+    )
+    return owned is not None
+
+
 async def get_accessible_senior(
     db: AsyncSession,
     senior_id: UUID,

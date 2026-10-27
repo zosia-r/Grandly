@@ -11,12 +11,12 @@ import { Reports } from './features/reports/Reports';
 import { AlertsProvider } from './features/alerts/AlertsProvider';
 import { CalendarProvider } from './features/calendar/CalendarProvider';
 import { SeniorsProvider } from './features/seniors/SeniorsProvider';
+import { ManageSeniors } from './features/seniors/ManageSeniors';
 import { ROUTES } from './routes';
 
 function App() {
   return (
     <AuthProvider>
-    <AlertsProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<GuestRoute />}>
@@ -27,9 +27,11 @@ function App() {
             <Route
               element={
                 <SeniorsProvider>
-                  <CalendarProvider>
-                    <Layout />
-                  </CalendarProvider>
+                  <AlertsProvider>
+                    <CalendarProvider>
+                      <Layout />
+                    </CalendarProvider>
+                  </AlertsProvider>
                 </SeniorsProvider>
               }
             >
@@ -37,13 +39,13 @@ function App() {
               <Route path={ROUTES.alerts} element={<Alerts />} />
               <Route path={ROUTES.calendar} element={<Calendar />} />
               <Route path={ROUTES.reports} element={<Reports />} />
+              <Route path={ROUTES.seniors} element={<ManageSeniors />} />
             </Route>
           </Route>
 
           <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />
         </Routes>
       </BrowserRouter>
-    </AlertsProvider>
     </AuthProvider>
   );
 }

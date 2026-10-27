@@ -100,11 +100,14 @@ async def list_senior_reminders_endpoint(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     include_inactive: bool = Query(default=False),
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> ReminderPage:
+    """For the senior's caregiver and the senior's own phone; anyone else gets 404."""
     return await list_reminders_for_senior(
         db,
         senior_id,
+        principal,
         page=page,
         limit=limit,
         include_inactive=include_inactive,
@@ -116,10 +119,14 @@ async def list_senior_occurrences_endpoint(
     senior_id: UUID,
     range_start: datetime = Query(alias="from", description="Inclusive, with timezone"),
     range_end: datetime = Query(alias="to", description="Exclusive, with timezone"),
+    principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> list[OccurrenceResponse]:
-    """Reminder instances of the senior in a time range, for calendars and the phone."""
-    return await list_occurrences_for_senior(db, senior_id, range_start, range_end)
+    """Reminder instances of the senior in a time range, for calendars and the phone.
+
+    For the senior's caregiver and the senior's own phone; anyone else gets 404.
+    """
+    return await list_occurrences_for_senior(db, senior_id, principal, range_start, range_end)
 
 
 @router.get("/{senior_id}/wake-ups", response_model=list[WakeUpResponse])

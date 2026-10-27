@@ -1,8 +1,35 @@
 import pytest
 
+from app.core.security import get_verified_token
 from app.db.seed_data import DEFAULT_CATEGORIES
+from app.main import app
 
 URL = "/api/v1/categories/"
+
+
+@pytest.fixture(autouse=True)
+async def caregiver(sign_in, make_caregiver) -> dict:
+    """The registered caregiver the test's requests are sent as."""
+    user = sign_in()
+    return await make_caregiver(firebase_uid=user.uid)
+
+
+async def test_list_categories_from_seniors_phone(client, make_senior, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.get(URL)
+
+    assert response.status_code == 200
+    assert len(response.json()) == len(DEFAULT_CATEGORIES)
+
+
+async def test_list_categories_without_token_returns_401(client):
+    app.dependency_overrides.pop(get_verified_token)
+
+    response = await client.get(URL)
+
+    assert response.status_code == 401
 
 
 async def test_list_categories_returns_all_built_in_categories(client):

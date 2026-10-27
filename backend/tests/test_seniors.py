@@ -973,6 +973,26 @@ async def test_delete_senior_also_deletes_pairing_code(client, db, caregiver, ma
     assert remaining == [UUID(other_senior["id"])]
 
 
+async def test_delete_senior_leaves_no_data_behind(
+    client, caregiver, make_senior, fill_senior_data, count_rows_per_table
+):
+    senior = await make_senior(caregiver["id"])
+    other_senior = await make_senior(caregiver["id"])
+    for s in (senior, other_senior):
+        await fill_senior_data(s["id"])
+    before = await count_rows_per_table()
+    # Every table has data, so a table missed by the delete would show up below
+    assert all(before.values()), before
+
+    response = await client.delete(f"{URL}{senior['id']}")
+
+    assert response.status_code == 204
+    # Half of everything is left: the other senior's data, and the caregiver stays
+    assert await count_rows_per_table() == {
+        table: count if table == "caregivers" else count // 2 for table, count in before.items()
+    }
+
+
 async def test_pairing_code_hash_is_unique(db, make_senior):
     first, second = await make_senior(), await make_senior()
     expires_at = datetime(2026, 10, 19, 12, 10, tzinfo=timezone.utc)

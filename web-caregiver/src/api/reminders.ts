@@ -22,6 +22,19 @@ export const getSeniorOccurrences = (seniorId: string, from: string, to: string)
   return apiFetch<Occurrence[]>(`/api/v1/seniors/${encodeURIComponent(seniorId)}/occurrences?${query}`);
 };
 
+export interface OccurrenceUpdate {
+  original_scheduled_at: string;
+  status?: Exclude<OccurrenceStatus, "MISSED">;
+  scheduled_at?: string;
+  completed_at?: string | null;
+}
+
+export const updateOccurrence = (reminderId: string, data: OccurrenceUpdate): Promise<Occurrence> =>
+  apiFetch<Occurrence>(`/api/v1/reminders/${encodeURIComponent(reminderId)}/occurrences`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+
 export interface ReminderCreate {
   senior_id: string;
   category_id: string;

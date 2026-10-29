@@ -127,11 +127,10 @@ export const Calendar: React.FC = () => {
                       type="button"
                       onClick={() => setEditedItem(item)}
                       aria-label={`Edytuj: ${item.title}`}
-                      className={`relative flex w-full items-center gap-3 px-3 py-2 rounded-xl border overflow-hidden text-left cursor-pointer transition-colors hover:bg-[#F7F5FB] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
+                      className={`flex w-full items-center gap-3 px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors hover:bg-[#F7F5FB] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
                         isReminder ? 'border-transparent' : 'border-gray-200 shadow-sm'
                       }`}
                     >
-                      {!isReminder && <span className={`absolute left-0 inset-y-0 w-1 ${getTone(eventTone).solidBg}`} />}
                       <IconTile tone={isReminder ? (isDone ? 'darkPurple' : 'gray') : eventTone}>
                         <CategoryIcon code={item.categoryCode} />
                       </IconTile>

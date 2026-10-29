@@ -12,7 +12,7 @@ const scopeOptions: IconOption<SeriesScope>[] = [
 ];
 
 const SCOPE_HINT: Record<SeriesScope, string> = {
-  OCCURRENCE: 'Pozostałe wystąpienia zostaną bez zmian. Jeszcze niezapisywane – po odświeżeniu strony wystąpienie wróci.',
+  OCCURRENCE: 'Pozostałe wystąpienia zostaną bez zmian.',
   SERIES: 'To i wszystkie kolejne wystąpienia zostaną usunięte. Wcześniejsze pozostaną w historii.',
 };
 

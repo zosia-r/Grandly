@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { listCategories, type Category } from '../../api/categories';
 import { ApiError } from '../../api/client';
-import { createReminder, deleteReminder, updateReminder, type Reminder, type ReminderUpdate } from '../../api/reminders';
+import {
+  createReminder,
+  deleteReminder,
+  updateOccurrence,
+  updateReminder,
+  type Reminder,
+  type ReminderUpdate,
+} from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
-import { useSeniorScopedState } from '../seniors/useSeniorScopedState';
 import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
 import { CalendarContext } from './calendar-context';
 import { formatDateKey } from './calendar-utils';
@@ -21,7 +27,6 @@ import {
   type EventType,
   type NewEntryInput,
 } from './calendar-data';
-import { applyRemovals, type OccurrenceRemoval } from './local-changes';
 
 const MONTH_PADDING_DAYS = 7;
 const NO_DATES_DETAIL = 'Recurrence rule does not produce any dates';
@@ -36,8 +41,6 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior: senior } = useSeniors();
   const [range, setRange] = useState(() => monthRange(new Date()));
   const { occurrences: fetched, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
-  // Per senior, so the removals are purged together with a deleted senior
-  const [removals, setRemovals] = useSeniorScopedState<OccurrenceRemoval[]>(() => []);
   // Categories are fixed, so they are loaded once;
   const categoriesRef = useRef<Promise<Category[]> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -63,10 +66,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const timeZone = senior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const seniorId = senior?.id ?? null;
 
-  const occurrences = useMemo(
-    () => applyRemovals(fetched, removals).filter((o) => o.status !== 'CANCELLED'),
-    [fetched, removals]
-  );
+  const occurrences = useMemo(() => fetched.filter((o) => o.status !== 'CANCELLED'), [fetched]);
 
   const setVisibleMonth = useCallback((date: Date) => setRange(monthRange(date)), []);
 
@@ -139,12 +139,12 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
     [loadCategories, reload]
   );
 
-  // Mock: changes the page's state only, see local-changes.ts
   const deleteEntry = useCallback(
     async (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope) => {
       if (scope === 'OCCURRENCE') {
-        // Mock: no endpoint for cancelling one occurrence yet, see local-changes.ts
-        setRemovals((current) => [...current, { reminderId: item.reminderId, originalScheduledAt: item.originalScheduledAt }]);
+        // A cancelled occurrence is hidden from the calendar, the rest of the series stays
+        await updateOccurrence(item.reminderId, { original_scheduled_at: item.originalScheduledAt, status: 'CANCELLED' });
+        reload();
         return;
       }
 
@@ -164,7 +164,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       }
       reload();
     },
-    [reload, setRemovals]
+    [reload]
   );
 
   const value = useMemo(

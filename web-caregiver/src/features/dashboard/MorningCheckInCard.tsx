@@ -38,7 +38,6 @@ export const MorningCheckInCard = ({
           )
         }
       />
-      {/* Fills the card's height so the state sits in its middle */}
       <div className="flex-1 flex flex-col justify-center">
         {error ? (
           <ErrorBanner message={error} onRetry={reload} />

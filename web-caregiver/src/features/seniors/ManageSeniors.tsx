@@ -30,8 +30,10 @@ export const ManageSeniors = () => {
     setEditedSenior(null);
   };
 
-  const handleDelete = () => {
-    if (deletedSenior) deleteSenior(deletedSenior.id);
+  // A rejection keeps the dialog open with an error message
+  const handleDelete = async () => {
+    if (!deletedSenior) return;
+    await deleteSenior(deletedSenior.id);
     setDeletedSenior(null);
   };
 

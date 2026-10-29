@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, AlertTriangle, BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
+import { BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
@@ -13,6 +13,7 @@ import { trendLabel, type Trend } from './dashboard-data';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
+import { MorningCheckInCard } from './MorningCheckInCard';
 
 const TrendIcon = ({ trend }: { trend: Trend }) => {
   if (trend === 'UP') return <ArrowUp size={14} className="text-purple-900" />;
@@ -36,6 +37,10 @@ export const Dashboard = () => {
     .filter((o) => o.status === 'PENDING')
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
+  const alertTime = selectedSenior?.wake_up_alert_time ?? null;
+  // The morning card is shown only when the senior's profile has a wake-up alert set
+  const showMorning = Boolean(timeZone && alertTime);
+
   const { alerts } = useAlerts();
   const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
@@ -53,34 +58,8 @@ export const Dashboard = () => {
       <div className="grid grid-cols-1 min-[1100px]:grid-cols-3 gap-6">
 
         {/* ROW 1 */}
-        {/* ACTIVITY STATUS */}
-        <Card className="min-[1100px]:col-span-2">
-          <SectionHeader
-            title="STATUS AKTYWNOŚCI"
-            badge={
-              data.status.isActive ? (
-                <PillBadge tone="purple">Aktywny</PillBadge>
-              ) : (
-                <PillBadge tone="red">Nieaktywny</PillBadge>
-              )
-            }
-          />
-          <div className="flex items-center gap-4">
-            <IconTile tone={data.status.isActive ? 'purple' : 'red'}>
-              {data.status.isActive ? <Check size={20} /> : <AlertTriangle size={20} />}
-            </IconTile>
-            <div className="min-w-0">
-              <p className="font-semibold text-gray-800">{data.status.message}</p>
-              <p className="text-sm text-gray-500 mt-1">
-                Ostatnia aktywność w aplikacji:{' '}
-                <strong className="text-gray-700">{data.status.lastActivityMinutesAgo} minut temu</strong>
-              </p>
-            </div>
-          </div>
-        </Card>
-
         {/* BEHAVIORAL ANALYSIS AI */}
-        <Card className="min-[1100px]:col-span-1">
+        <Card className={showMorning ? 'min-[1100px]:col-span-2' : 'min-[1100px]:col-span-3'}>
           <SectionHeader title="ANALIZA BEHAWIORALNA AI" />
           <div className="flex flex-col gap-3">
             {data.behavioralAnalysis.metrics.map((metric) => (
@@ -94,6 +73,16 @@ export const Dashboard = () => {
             ))}
           </div>
         </Card>
+
+        {/* MORNING CHECK-IN */}
+        {showMorning && timeZone && alertTime && (
+          <MorningCheckInCard
+            todayKey={todayKey}
+            timeZone={timeZone}
+            alertTime={alertTime}
+            className="min-[1100px]:col-span-1"
+          />
+        )}
 
         {/* ROW 2 */}
         {/* ALERTS SHORTCUT */}

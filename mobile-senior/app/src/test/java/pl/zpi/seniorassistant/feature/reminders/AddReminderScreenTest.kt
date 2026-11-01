@@ -11,19 +11,25 @@ import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.zpi.seniorassistant.R
+import org.robolectric.shadows.ShadowToast
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
+import java.time.LocalDateTime
 
 class AddReminderScreenTest : ScreenTestBase() {
 
     private val vm = mockk<RemindersViewModel>(relaxed = true)
 
+    private val morning = LocalDateTime.of(2025, 5, 12, 8, 0)
+
     private fun show(
         onBack: () -> Unit = {},
-        onSaved: () -> Unit = {}
+        onSaved: () -> Unit = {},
+        now: LocalDateTime = morning
     ) = setScreen {
         AddReminderScreen(
             onBackClick = onBack,
             onReminderSaved = onSaved,
+            now = { now },
             viewModel = vm
         )
     }
@@ -83,6 +89,36 @@ class AddReminderScreenTest : ScreenTestBase() {
                 reccurrenceType = RecurrenceType.ONCE
             )
         }
+    }
+
+    @Test
+    fun timeThatAlreadyPassedToday_isNotSaved() {
+        var saved = false
+        show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 13, 0))
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(false, saved)
+        verify(exactly = 0) { vm.addReminder(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun timeThatAlreadyPassedToday_showsAMessage() {
+        show(now = LocalDateTime.of(2025, 5, 12, 13, 0))
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(str(R.string.error_reminder_in_past), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun theCurrentMinute_isStillAllowed() {
+        var saved = false
+        show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 12, 0, 30))
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(true, saved)
     }
 
     @Test

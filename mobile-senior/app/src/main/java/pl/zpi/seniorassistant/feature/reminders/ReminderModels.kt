@@ -3,6 +3,7 @@ package pl.zpi.seniorassistant.feature.reminders
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MedicalServices
@@ -14,6 +15,7 @@ import pl.zpi.seniorassistant.ui.theme.BrandMid
 import pl.zpi.seniorassistant.ui.theme.StatusGray
 import pl.zpi.seniorassistant.ui.theme.StatusGreen
 import pl.zpi.seniorassistant.ui.theme.StatusAmber
+import pl.zpi.seniorassistant.ui.theme.StatusBlue
 import pl.zpi.seniorassistant.ui.theme.StatusPink
 
 enum class ReminderCategory(
@@ -25,6 +27,7 @@ enum class ReminderCategory(
     MEASUREMENT(R.string.category_measurement, Icons.Default.Favorite, StatusPink.strong),
     DOCTOR(R.string.category_doctor, Icons.Default.Event, BrandMid),
     BIRTHDAY(R.string.category_birthday, Icons.Default.Cake, StatusAmber.strong),
+    EVENT(R.string.category_event, Icons.Default.CalendarMonth, StatusBlue.strong),
     OTHER(R.string.category_other, Icons.Default.Notifications, StatusGray.strong);
 
     companion object {
@@ -47,5 +50,7 @@ data class ReminderItem(
     val timeStr: String,
     val category: ReminderCategory,
     val isDone: Boolean,
-    val isNext: Boolean = false
+    val isNext: Boolean = false,
+    val allDay: Boolean = false,
+    val isMissed: Boolean = false
 )

@@ -1,5 +1,10 @@
 package pl.zpi.seniorassistant.feature.calendar
 
+import java.time.temporal.TemporalAdjusters
+import java.time.DayOfWeek
+import io.mockk.verify
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,8 +21,10 @@ import java.time.LocalDate
 class CalendarScreenTest : ScreenTestBase() {
 
     private val eventsFlow = MutableStateFlow<Map<LocalDate, List<CalendarEvent>>>(emptyMap())
+    private val refreshingFlow = MutableStateFlow(false)
     private val vm = mockk<CalendarViewModel>(relaxed = true) {
         every { events } returns eventsFlow
+        every { isRefreshing } returns refreshingFlow
     }
 
     private fun show(
@@ -94,5 +101,59 @@ class CalendarScreenTest : ScreenTestBase() {
             )
         }
         rule.onNodeWithContentDescription(str(R.string.calendar_prev_week)).assertIsDisplayed()
+    }
+
+    private fun thisMonday(): LocalDate =
+        LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+    @Test
+    fun calendarScreen_enteringTheScreen_loadsTheCurrentWeek() {
+        show()
+
+        verify(atLeast = 1) { vm.loadEventsForWeek(thisMonday()) }
+    }
+
+    @Test
+    fun calendarScreen_pullingDown_refreshesTheCurrentWeek() {
+        show()
+
+        rule.onNodeWithText(LocalDate.now().dayOfMonth.toString()).performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 400)
+        }
+        rule.waitForIdle()
+
+        verify(atLeast = 1) { vm.pullToRefresh(thisMonday()) }
+    }
+
+    @Test
+    fun calendarScreen_pullingDownAfterChangingTheWeek_refreshesThatWeek() {
+        show()
+        rule.onNodeWithContentDescription(str(R.string.calendar_next_week)).performClick()
+        val nextMonday = thisMonday().plusWeeks(1)
+
+        rule.onNodeWithText(nextMonday.dayOfMonth.toString()).performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 400)
+        }
+        rule.waitForIdle()
+
+        verify(atLeast = 1) { vm.pullToRefresh(nextMonday) }
+    }
+
+    @Test
+    fun calendarScreen_changingTheWeek_loadsThatWeek() {
+        show()
+
+        rule.onNodeWithContentDescription(str(R.string.calendar_next_week)).performClick()
+
+        verify(atLeast = 1) { vm.loadEventsForWeek(thisMonday().plusWeeks(1)) }
+    }
+
+    @Test
+    fun calendarScreen_whileRefreshing_theEventsAreStillShown() {
+        val today = LocalDate.now()
+        refreshingFlow.value = true
+        show(mapOf(today to listOf(CalendarEvent(1L, "Lekarz", "10:00", today))))
+
+        rule.onNodeWithText("LEKARZ").assertIsDisplayed()
     }
 }

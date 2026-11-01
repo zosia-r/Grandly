@@ -95,6 +95,10 @@
     <string name="category_doctor">Lekarz</string>
     <string name="category_birthday">Urodziny</string>
     <string name="category_other">Inne</string>
+    <string name="category_event">Wydarzenie</string>
+    <string name="label_missed">ZALEGŁE</string>
+    <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła</string>
+    <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości</string>
 
     <!-- Recurrence Types -->
     <string name="recurrence_once">Tylko raz</string>
@@ -113,6 +117,7 @@
     <string name="title_new_event">Nowe wydarzenie</string>
     <string name="section_select_date">Wybierz datę</string>
     <string name="btn_add_new_event">DODAJ NOWE</string>
+    <string name="label_all_day">Cały dzień</string>
 
     <!-- Photos -->
     <string name="photos_loading">ŁADOWANIE ZDJĘĆ...</string>

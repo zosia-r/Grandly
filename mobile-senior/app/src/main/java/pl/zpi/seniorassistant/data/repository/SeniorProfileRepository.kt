@@ -20,7 +20,8 @@ private const val HTTP_UNAUTHORIZED = 401
 class SeniorProfileRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val api: BackendApiService,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val session: SeniorSession
 ) {
     private val prefs = context.getSharedPreferences("senior_assistant_prefs", Context.MODE_PRIVATE)
 
@@ -38,27 +39,20 @@ class SeniorProfileRepository @Inject constructor(
         val user = firebaseAuth.currentUser ?: return null
 
         return try {
-            try {
-                fetchName(user, forceTokenRefresh = false)
-            } catch (e: HttpException) {
-                if (e.code() != HTTP_UNAUTHORIZED) throw e
-                // The cached ID token may be stale; a fresh one tells if the session still holds
-                fetchName(user, forceTokenRefresh = true)
-            }
+            fetchName(user)
         } catch (e: HttpException) {
             if (e.code() != HTTP_UNAUTHORIZED) throw e
             signOut()
             null
         } catch (e: FirebaseAuthInvalidUserException) {
-            // Firebase refused to refresh the token: the session was revoked or the user deleted
             signOut()
             null
         }
     }
 
-    private suspend fun fetchName(user: FirebaseUser, forceTokenRefresh: Boolean): String? {
-        val idToken = user.getIdToken(forceTokenRefresh).await().token ?: return null
-        val senior = api.getSenior("Bearer $idToken", user.uid.removePrefix(SENIOR_UID_PREFIX))
+    private suspend fun fetchName(user: FirebaseUser): String? {
+        val senior = api.getSenior(user.uid.removePrefix(SENIOR_UID_PREFIX))
+        senior.timezone?.let { session.saveTimezone(it) }
         if (senior.firstName == null || senior.lastName == null) return cachedName()
 
         val name = "${senior.firstName} ${senior.lastName}"
@@ -68,6 +62,7 @@ class SeniorProfileRepository @Inject constructor(
 
     private fun signOut() {
         prefs.edit().remove(KEY_SENIOR_NAME).apply()
+        session.clear()
         firebaseAuth.signOut()
     }
 }

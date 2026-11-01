@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { AlertItem } from './alerts-data';
+import type { PushStatus } from './usePushNotifications';
 
 interface AlertsContextValue {
   alerts: AlertItem[];
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
+  pushStatus: PushStatus;
+  enablePush: () => Promise<void>;
 }
 
 export const AlertsContext = createContext<AlertsContextValue | null>(null);

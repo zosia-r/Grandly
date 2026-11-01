@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Dropdown, PrimaryButton, PageContainer, PageHeader, Pill } from '../../components/ui';
+import { Dropdown, PrimaryButton, SecondaryButton, PageContainer, PageHeader, Pill } from '../../components/ui';
 import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, filterAlerts, groupAlertsByDate, pluralizePl } from './alerts-data';
 import { MOCK_TODAY } from './alerts-mock';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
 
 export const Alerts = () => {
-  const { alerts, markAllAsRead } = useAlerts();
+  const { alerts, markAllAsRead, pushStatus, enablePush } = useAlerts();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
 
@@ -23,6 +23,11 @@ export const Alerts = () => {
       >
         <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
         <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
+        {(pushStatus === 'default' || pushStatus === 'failed') && (
+          <SecondaryButton onClick={enablePush}>
+            {pushStatus === 'failed' ? 'Nie udało się włączyć powiadomień. Spróbuj ponownie' : 'Włącz powiadomienia'}
+          </SecondaryButton>
+        )}
         <PrimaryButton onClick={markAllAsRead}>Oznacz jako przeczytane</PrimaryButton>
       </PageHeader>
 

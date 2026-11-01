@@ -35,6 +35,37 @@ export interface AlertItem {
   isRead: boolean;
 }
 
+// ============================================================
+// Web Push payload, forwarded by public/sw.js as NEW_NOTIFICATION
+// ============================================================
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  url?: string;
+  id?: string;
+  seniorId?: string;
+  type?: AlertType;
+  severity?: Severity;
+  categoryLabel?: string;
+  timestamp?: string; // ISO 8601
+}
+
+export interface NewNotificationMessage {
+  type: 'NEW_NOTIFICATION';
+  payload: PushPayload;
+}
+
+export const alertFromPush = (payload: PushPayload): AlertItem => ({
+  id: payload.id ?? crypto.randomUUID(),
+  type: payload.type ?? 'ROUTINE',
+  severity: payload.severity ?? 'WARNING',
+  categoryLabel: payload.categoryLabel ?? payload.title,
+  title: payload.body,
+  timestamp: payload.timestamp ?? new Date().toISOString(),
+  isRead: false,
+});
+
 export const alertIcon: Record<AlertType, React.ReactNode> = {
   SOS: <AlertTriangle size={16} />,
   INACTIVITY: <Clock size={16} />,

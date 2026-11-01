@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState, type SetStateAction } from 'react';
 import { useSeniors } from './seniors-context';
 
-export const useSeniorScopedState = <T>(initial: () => T): [T, (action: SetStateAction<T>) => void] => {
+export const useSeniorScopedState = <T>(
+  initial: () => T,
+): [T, (action: SetStateAction<T>) => void, (id: string, action: SetStateAction<T>) => void] => {
   const { seniors, selectedSenior } = useSeniors();
   const [bySenior, setBySenior] = useState<Record<string, T>>({});
   const [initialValue] = useState(initial);
@@ -15,17 +17,23 @@ export const useSeniorScopedState = <T>(initial: () => T): [T, (action: SetState
 
   const value = seniorId && seniorId in bySenior ? bySenior[seniorId] : initialValue;
 
-  const setValue = useCallback(
-    (action: SetStateAction<T>) => {
-      if (!seniorId) return;
+  const setValueFor = useCallback(
+    (id: string, action: SetStateAction<T>) => {
       setBySenior((current) => {
-        const previous = seniorId in current ? current[seniorId] : initialValue;
+        const previous = id in current ? current[id] : initialValue;
         const next = typeof action === 'function' ? (action as (prev: T) => T)(previous) : action;
-        return { ...current, [seniorId]: next };
+        return { ...current, [id]: next };
       });
     },
-    [seniorId, initialValue],
+    [initialValue],
   );
 
-  return [value, setValue];
+  const setValue = useCallback(
+    (action: SetStateAction<T>) => {
+      if (seniorId) setValueFor(seniorId, action);
+    },
+    [seniorId, setValueFor],
+  );
+
+  return [value, setValue, setValueFor];
 };

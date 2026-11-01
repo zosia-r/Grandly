@@ -16,7 +16,7 @@ import { DeleteSeniorDialog } from './DeleteSeniorDialog';
 import { useAddSeniorFlow } from './useAddSeniorFlow';
 
 export const ManageSeniors = () => {
-  const { seniors, selectedSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
+  const { seniors, selectedSenior, selectSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
   const { openAddSenior, modals } = useAddSeniorFlow();
   const [editedSenior, setEditedSenior] = useState<Senior | null>(null);
   const [deletedSenior, setDeletedSenior] = useState<Senior | null>(null);
@@ -53,19 +53,27 @@ export const ManageSeniors = () => {
           <ul className="mt-6 divide-y divide-gray-100">
             {seniors.map((senior) => (
               <li key={senior.id} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
-                <SeniorAvatar firstName={senior.first_name} lastName={senior.last_name} photoUrl={senior.photo_url} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-semibold text-gray-800 wrap-break-word">
-                    {getSeniorFullName(senior)}
-                    {senior.id === selectedSenior?.id && <Check size={16} className="text-[#6B4D8C]" aria-label="Wybrany" />}
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
-                    <BellRing size={14} className="text-[#8873AD]" />
-                    {senior.wake_up_alert_time
-                      ? `Alert o braku pobudki: ${senior.wake_up_alert_time}`
-                      : 'Alert o braku pobudki wyłączony'}
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => selectSenior(senior.id)}
+                  aria-pressed={senior.id === selectedSenior?.id}
+                  aria-label={`Wybierz podopiecznego: ${getSeniorFullName(senior)}`}
+                  className="-m-2 flex min-w-0 flex-1 items-center gap-4 rounded-xl p-2 text-left cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+                >
+                  <SeniorAvatar firstName={senior.first_name} lastName={senior.last_name} photoUrl={senior.photo_url} size="lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-semibold text-gray-800 wrap-break-word">
+                      {getSeniorFullName(senior)}
+                      {senior.id === selectedSenior?.id && <Check size={16} className="text-[#6B4D8C]" aria-label="Wybrany" />}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
+                      <BellRing size={14} className="text-[#8873AD]" />
+                      {senior.wake_up_alert_time
+                        ? `Alert o braku pobudki: ${senior.wake_up_alert_time}`
+                        : 'Alert o braku pobudki wyłączony'}
+                    </p>
+                  </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => setEditedSenior(senior)}

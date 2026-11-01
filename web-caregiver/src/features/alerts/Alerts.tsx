@@ -4,12 +4,9 @@ import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, fil
 import { MOCK_TODAY } from './alerts-mock';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
-import { useSeniors } from '../seniors/seniors-context';
-import { getSeniorFullName } from '../seniors/seniors-data';
 
 export const Alerts = () => {
   const { alerts, markAllAsRead } = useAlerts();
-  const { selectedSenior } = useSeniors();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
 
@@ -22,7 +19,6 @@ export const Alerts = () => {
       {/* HEADING */}
       <PageHeader
         title="Powiadomienia"
-        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
         subtitle={`${unreadCount} ${pluralizePl(unreadCount, 'nieprzeczytane', 'nieprzeczytane', 'nieprzeczytanych')}`}
       >
         <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />

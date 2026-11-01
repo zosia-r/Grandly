@@ -13,14 +13,12 @@ import { useCalendar } from './calendar-context';
 import { CalendarAddModal } from './CalendarEntryModal';
 import { CalendarEditModal } from './CalendarEditModal';
 import { useSeniors } from '../seniors/seniors-context';
-import { getSeniorFullName } from '../seniors/seniors-data';
 
 type CalendarValue = Date | null | [Date | null, Date | null];
 
 export const Calendar: React.FC = () => {
   const { eventsByDate, getDailyPlan, setVisibleMonth, loading, error, reload } = useCalendar();
-  // Loading errors and the empty list are shown by the senior switcher in the layout
-  const { selectedSenior, isLoading: seniorLoading } = useSeniors();
+  const { isLoading: seniorLoading } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editedItem, setEditedItem] = useState<DailyPlanItem | null>(null);
@@ -44,7 +42,6 @@ export const Calendar: React.FC = () => {
       {/* HEADER */}
       <PageHeader
         title="Kalendarz"
-        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
         subtitle="Kalendarz i szczegółowy plan dnia"
       >
         <PrimaryButton icon={<Plus size={16} />} onClick={() => setIsAddOpen(true)}>

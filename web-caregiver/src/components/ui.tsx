@@ -16,19 +16,16 @@ export const PageContainer = ({ children }: { children: React.ReactNode }) => (
 // Page title with the selected senior's name; `children` are the actions on the right
 export const PageHeader = ({
   title,
-  seniorName,
   subtitle,
   children,
 }: {
   title: React.ReactNode;
-  seniorName?: string;
   subtitle?: React.ReactNode;
   children?: React.ReactNode;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 className="text-2xl font-bold text-gray-800">{title}</h1>
-      {seniorName && <p className="text-[#6B4D8C] font-medium mt-1">{seniorName}</p>}
       {subtitle && <p className="text-gray-500 mt-1">{subtitle}</p>}
     </div>
     {children && <div className="ml-auto flex flex-wrap items-center justify-end gap-3">{children}</div>}

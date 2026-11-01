@@ -11,7 +11,7 @@ interface SeniorsContextValue {
   selectSenior: (id: string) => void;
   addSenior: (data: SeniorFormData) => Promise<Senior>;
   updateSenior: (id: string, edit: SeniorEdit) => void;
-  deleteSenior: (id: string) => void;
+  deleteSenior: (id: string) => Promise<void>;
 }
 
 export const SeniorsContext = createContext<SeniorsContextValue | null>(null);

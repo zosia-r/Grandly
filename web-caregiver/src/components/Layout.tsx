@@ -76,7 +76,6 @@ export const Layout = () => {
   ] as const;
 
   return (
-    // Tło sidebara = ciemniejszy koniec gradientu z logo (#3A1A5C)
     <div className="flex h-screen bg-[#F5F5F9] font-sans text-gray-800 overflow-hidden" data-page-title={currentPageTitle}>
       {isSidebarOpen && (
         <div

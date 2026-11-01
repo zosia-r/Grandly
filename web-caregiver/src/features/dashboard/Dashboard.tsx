@@ -5,7 +5,6 @@ import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHe
 import { useAlerts } from '../alerts/alerts-context';
 import { useAuth } from '../../auth/AuthContext';
 import { useSeniors } from '../seniors/seniors-context';
-import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
 import { mockDashboardSummary } from './dashboard-mock';
@@ -50,7 +49,6 @@ export const Dashboard = () => {
       {/* HEADING */}
       <PageHeader
         title={`Dzień dobry, ${caregiver?.first_name ?? 'Opiekunie'}`}
-        seniorName={selectedSenior ? getSeniorFullName(selectedSenior) : undefined}
         subtitle="Przegląd stanu"
       />
 

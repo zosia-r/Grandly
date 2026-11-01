@@ -61,7 +61,12 @@ async def update_reminder_endpoint(
     principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> ReminderResponse:
-    """For the senior's caregiver and the senior's own phone; anyone else gets 404."""
+    """Change a reminder. If it already has occurrences in the past, the response is a new
+    reminder with a **new id** that holds the changes, and the old one keeps the history
+    unchanged. An old id still leads to the newest version in GET, PATCH and DELETE.
+
+    For the senior's caregiver and the senior's own phone; anyone else gets 404.
+    """
     return await update_reminder(db, reminder_id, principal, data)
 
 

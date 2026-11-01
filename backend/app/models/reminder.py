@@ -36,6 +36,12 @@ class Reminder(Base):
     rrule: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    # Set when an edit replaced this reminder with a new one, which then goes on with the
+    # changed values; this one keeps its history unchanged. Always the newest version.
+    # SET NULL: rows are removed only together with their senior, in any order
+    replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("reminders.id", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

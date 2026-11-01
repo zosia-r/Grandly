@@ -36,14 +36,27 @@ This starts:
 
 - **postgres** - PostgreSQL 16, available on `localhost:5434`
 - **backend** - the API on http://localhost:8000. Migrations are applied automatically on startup.
+- **worker** - the background jobs (see [Background worker](#background-worker)), from the same image as the backend.
 
 Interactive API docs (Swagger): http://localhost:8000/docs
 
 The backend image contains a copy of the code, so after changing backend code rebuild it:
 
 ```
-docker compose up -d --build backend
+docker compose up -d --build backend worker
 ```
+
+## Background worker
+
+`python -m app.worker` runs every minute, next to the API:
+
+1. **Stores occurrences whose time has come** as rows. From then on the past comes only from stored rows and is no longer calculated from the rules, so editing a reminder does not change the history.
+2. **Marks missed tasks**: a PENDING occurrence of a category that needs confirmation (medication, measurement) becomes MISSED once its grace time is over, and the caregiver gets a MISSED_TASK alert.
+3. **Raises NO_WAKE_UP alerts** for paired seniors who have not checked in by their `wake_up_alert_time`, once a day.
+
+Logs: `docker logs -f zpi_worker`. To run it locally instead of in Docker (from the `backend` folder, virtualenv activated): `python -m app.worker`. Only one worker works at a time (a Postgres advisory lock), so running both by accident is harmless.
+
+Editing a reminder that already has occurrences in the past creates a new reminder with a new id, which holds the changes; the old one keeps the history. An old id still leads to the newest version in `GET`, `PATCH` and `DELETE /reminders/{id}`.
 
 ## Running tests
 
@@ -135,7 +148,7 @@ python -m app.db.seed_demo --replace                        # remove the account
 ```
 
 - The caregiver must exist: sign in to the web panel with the account once before seeding.
-- It adds two seniors in Polish (Jan Kowalski and Maria Nowak) with reminders of every category, a week of history, alerts (missed pills, a late confirmation, a missing check-in, an SOS) and morning check-ins. Dates are relative to today.
+- It adds two seniors in Polish (Jan Kowalski and Maria Nowak) with reminders of every category, two weeks of history, alerts (missed pills, a late confirmation, a missing check-in, an SOS) and morning check-ins. Dates are relative to today. Every past occurrence is stored, as the worker would have done.
 - It refuses to run when the account already has seniors, unless `--replace` is given. `--replace` deletes those seniors with all their data, and their paired phones have to be paired again.
 - The seniors are marked as paired (`paired_at` is set), but no phone is signed in for them. To use a real phone, pair it to a senior from the panel with a QR code.
 
@@ -186,6 +199,7 @@ backend/
 │   ├── models/       # SQLAlchemy models
 │   ├── schemas/      # Pydantic request/response schemas
 │   ├── services/     # business logic
+│   ├── worker/       # background jobs (python -m app.worker)
 │   └── main.py       # FastAPI app
 ├── alembic/          # migrations
 └── tests/            # pytest tests

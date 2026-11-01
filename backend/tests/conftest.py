@@ -28,6 +28,7 @@ from app.models import (
     Senior,
     SeniorPairingCode,
     WakeUp,
+    WorkerState,
 )
 from app.schemas.caregiver import CaregiverResponse
 
@@ -312,14 +313,17 @@ def make_reminder(client, db, make_senior, as_caregiver, category_ids):
 
 @pytest.fixture
 def count_rows_per_table(db):
-    """Rows in every table except the fixed categories, e.g. {"seniors": 2, ...}."""
+    """Rows in every table that holds someone's data, e.g. {"seniors": 2, ...}.
+
+    Leaves out the fixed categories and the worker's own progress.
+    """
 
     async def _count() -> dict[str, int]:
         db.expire_all()
         return {
             table.name: await db.scalar(select(func.count()).select_from(table))
             for table in Base.metadata.sorted_tables
-            if table.name != Category.__tablename__
+            if table.name not in {Category.__tablename__, WorkerState.__tablename__}
         }
 
     return _count
@@ -335,6 +339,28 @@ def fill_senior_data(db, make_reminder_with_history):
 
     async def _fill(senior_id: str) -> None:
         await make_reminder_with_history(senior_id)
+
+        # A reminder edited once: the version before the edit points to the newest one
+        category_id = await db.scalar(select(Category.id).where(Category.code == "EVENT"))
+        newest = Reminder(
+            senior_id=UUID(senior_id),
+            category_id=category_id,
+            title="Coffee with Ewa",
+            starts_at_local=datetime(2026, 10, 15, 15, 0),
+        )
+        db.add(newest)
+        await db.flush()
+        db.add(
+            Reminder(
+                senior_id=UUID(senior_id),
+                category_id=category_id,
+                title="Coffee with Ewa",
+                starts_at_local=datetime(2026, 10, 15, 14, 0),
+                is_active=False,
+                replaced_by_id=newest.id,
+            )
+        )
+
         db.add_all(
             [
                 Alert(senior_id=UUID(senior_id), type=AlertType.SOS),

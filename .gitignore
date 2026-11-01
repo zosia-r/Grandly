@@ -9,8 +9,9 @@ service-account*.json
 
 # Node.js
 node_modules/
+graphify-out/
 
-# 
+# Logs
 .DS_Store
 .vscode/
 

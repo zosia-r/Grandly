@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { createSenior, listSeniors } from '../../api/seniors';
+import { ApiError } from '../../api/client';
+import { createSenior, deleteSenior as deleteSeniorRequest, listSeniors } from '../../api/seniors';
+import { ensureRecentSignIn } from '../../firebase';
 import { SeniorsContext } from './seniors-context';
 import type { Senior, SeniorFormData } from './seniors-data';
+import {
+  applySeniorChanges,
+  nextSeniorId,
+  NO_SENIOR_CHANGES,
+  type SeniorEdit,
+  type SeniorLocalChanges,
+} from './senior-local-changes';
 
 const SELECTED_SENIOR_KEY = 'grandly:selectedSeniorId';
 
@@ -23,10 +32,19 @@ const storeSelectedId = (id: string): void => {
   }
 };
 
+const clearSelectedId = (): void => {
+  try {
+    localStorage.removeItem(SELECTED_SENIOR_KEY);
+  } catch {
+    // ignore, a stale id matches no senior after a refresh
+  }
+};
+
 // Mounted inside ProtectedRoute, so the list is fetched for the signed-in caregiver
 // and dropped on logout
 export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
-  const [seniors, setSeniors] = useState<Senior[]>([]);
+  const [fetchedSeniors, setFetchedSeniors] = useState<Senior[]>([]);
+  const [localChanges, setLocalChanges] = useState<SeniorLocalChanges>(NO_SENIOR_CHANGES);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -38,7 +56,7 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     listSeniors()
       .then((loaded) => {
         if (cancelled) return;
-        setSeniors(loaded);
+        setFetchedSeniors(loaded);
         const storedId = readSelectedId();
         const restored = loaded.find((senior) => senior.id === storedId) ?? loaded[0];
         setSelectedId((current) => current ?? restored?.id ?? null);
@@ -74,16 +92,63 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
 
   const addSenior = useCallback(async (data: SeniorFormData) => {
     const newSenior = await createSenior(data);
-    setSeniors((current) => [...current, newSenior]);
+    setFetchedSeniors((current) => [...current, newSenior]);
     selectSenior(newSenior.id);
     return newSenior;
   }, [selectSenior]);
 
+  // Kept apart from the fetched list, so a reload does not undo an edit
+  const seniors = useMemo(() => applySeniorChanges(fetchedSeniors, localChanges), [fetchedSeniors, localChanges]);
+
+  // Mock: changes the page's state only, see senior-local-changes.ts
+  const updateSenior = useCallback((id: string, edit: SeniorEdit) => {
+    setLocalChanges((current) => ({ ...current, [id]: { ...current[id], ...edit } }));
+  }, []);
+
+  // May open a Google sign-in popup first, the backend requires a recent sign-in.
+  // A senior already deleted elsewhere (404) is removed from the list as well
+  const deleteSenior = useCallback(
+    async (id: string) => {
+      await ensureRecentSignIn();
+      try {
+        await deleteSeniorRequest(id);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+
+      setFetchedSeniors((current) => current.filter((senior) => senior.id !== id));
+      setLocalChanges((current) => {
+        const edits = { ...current };
+        delete edits[id];
+        return edits;
+      });
+      if (id !== selectedId) return;
+      const nextId = nextSeniorId(seniors, id);
+      if (nextId) {
+        selectSenior(nextId);
+      } else {
+        setSelectedId(null);
+        clearSelectedId();
+      }
+    },
+    [seniors, selectedId, selectSenior],
+  );
+
   const selectedSenior = seniors.find((senior) => senior.id === selectedId) ?? null;
 
   const value = useMemo(
-    () => ({ seniors, selectedSenior, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior }),
-    [seniors, selectedSenior, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior],
+    () => ({
+      seniors,
+      selectedSenior,
+      isLoading,
+      loadFailed,
+      reloadSeniors,
+      selectSenior,
+      addSenior,
+      updateSenior,
+      deleteSenior,
+    }),
+    [seniors, selectedSenior, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior, updateSenior, deleteSenior],
   );
 
   return <SeniorsContext.Provider value={value}>{children}</SeniorsContext.Provider>;

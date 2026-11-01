@@ -1,7 +1,13 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import io.mockk.verify
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import io.mockk.every
 import io.mockk.mockk
@@ -14,8 +20,10 @@ import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 class RemindersScreenTest : ScreenTestBase() {
 
     private val remindersFlow = MutableStateFlow<List<ReminderItem>>(emptyList())
+    private val refreshingFlow = MutableStateFlow(false)
     private val vm = mockk<RemindersViewModel>(relaxed = true) {
         every { reminders } returns remindersFlow
+        every { isRefreshing } returns refreshingFlow
     }
 
     private fun show(
@@ -60,6 +68,39 @@ class RemindersScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun missedReminder_showsTheMissedLabel() {
+        val list = listOf(
+            ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false, isMissed = true)
+        )
+        show(list)
+
+        rule.onNodeWithText(str(R.string.label_missed)).assertIsDisplayed()
+        rule.onNodeWithText("Leki rano").assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.btn_task_do)).assertIsDisplayed()
+    }
+
+    @Test
+    fun reminderThatIsNotMissed_doesNotShowTheMissedLabel() {
+        val list = listOf(
+            ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false, isNext = true)
+        )
+        show(list)
+
+        rule.onAllNodesWithText(str(R.string.label_missed)).assertCountEquals(0)
+    }
+
+    @Test
+    fun onlyTheMissedReminder_showsTheMissedLabel() {
+        val list = listOf(
+            ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false, isMissed = true),
+            ReminderItem(2L, "Wizyta", "10:00", ReminderCategory.DOCTOR, isDone = false, isNext = true)
+        )
+        show(list)
+
+        rule.onAllNodesWithText(str(R.string.label_missed)).assertCountEquals(1)
+    }
+
+    @Test
     fun clickingAddNew_invokesCallback() {
         var addNewClicked = false
         show(onAddNew = { addNewClicked = true })
@@ -93,5 +134,59 @@ class RemindersScreenTest : ScreenTestBase() {
             )
         }
         rule.onNodeWithText(str(R.string.reminders_title_today)).assertIsDisplayed()
+    }
+
+    @Test
+    fun enteringTheScreen_refreshesTheCurrentWeek() {
+        show()
+
+        verify(atLeast = 1) { vm.refreshCurrentWeek() }
+    }
+
+    @Test
+    fun emptyList_messageIsInsideTheScrollableList() {
+        show(emptyList())
+
+        // Same node tree as with items: the message is a row of the list the user can pull down
+        rule.onNodeWithText(str(R.string.reminders_empty_list)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.btn_add_new_reminder)).assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyList_pullingDownAsksForARefresh() {
+        show(emptyList())
+
+        rule.onNodeWithText(str(R.string.reminders_empty_list)).performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 400)
+        }
+        rule.waitForIdle()
+
+        verify(atLeast = 1) { vm.pullToRefresh() }
+    }
+
+    @Test
+    fun withReminders_pullingDownAsksForARefresh() {
+        val list = listOf(
+            ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false, isNext = true)
+        )
+        show(list)
+
+        rule.onNodeWithText("Leki rano").performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 400)
+        }
+        rule.waitForIdle()
+
+        verify(atLeast = 1) { vm.pullToRefresh() }
+    }
+
+    @Test
+    fun whileRefreshing_theListIsStillShown() {
+        val list = listOf(
+            ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false)
+        )
+        refreshingFlow.value = true
+        show(list)
+
+        rule.onNodeWithText("Leki rano").assertIsDisplayed()
     }
 }

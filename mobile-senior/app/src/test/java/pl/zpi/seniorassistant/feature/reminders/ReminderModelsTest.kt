@@ -16,6 +16,8 @@ class ReminderModelsTest {
         assertEquals(ReminderCategory.MEASUREMENT, ReminderCategory.fromName("Measurement"))
         assertEquals(ReminderCategory.DOCTOR, ReminderCategory.fromName("DOCTOR"))
         assertEquals(ReminderCategory.BIRTHDAY, ReminderCategory.fromName("birthday"))
+        assertEquals(ReminderCategory.EVENT, ReminderCategory.fromName("EVENT"))
+        assertEquals(ReminderCategory.EVENT, ReminderCategory.fromName("event"))
         assertEquals(ReminderCategory.OTHER, ReminderCategory.fromName("OTHER"))
     }
 
@@ -32,6 +34,7 @@ class ReminderModelsTest {
         assertEquals(R.string.category_measurement, ReminderCategory.MEASUREMENT.displayNameRes)
         assertEquals(R.string.category_doctor, ReminderCategory.DOCTOR.displayNameRes)
         assertEquals(R.string.category_birthday, ReminderCategory.BIRTHDAY.displayNameRes)
+        assertEquals(R.string.category_event, ReminderCategory.EVENT.displayNameRes)
         assertEquals(R.string.category_other, ReminderCategory.OTHER.displayNameRes)
     }
 

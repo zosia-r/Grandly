@@ -88,7 +88,7 @@ fun ReminderConfirmationScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = reminder.timeStr,
+                        text =  if (reminder.allDay) stringResource(R.string.label_all_day) else reminder.timeStr,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface

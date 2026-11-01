@@ -31,6 +31,103 @@ class DatabaseEntitiesTest {
     }
 
     @Test
+    fun reminderEntity_occurrenceFieldsDefaultToNoBackendData() {
+        val entity = ReminderEntity(
+            title = "Aspiryna",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-10"
+        )
+
+        assertNull(entity.originalScheduledAt)
+        assertNull(entity.scheduledAt)
+        assertNull(entity.description)
+        assertNull(entity.localBatchId)
+        assertNull(entity.completedAt)
+        assertFalse(entity.allDay)
+        assertNull(entity.graceMinutes)
+        assertEquals("PENDING", entity.status)
+    }
+
+    @Test
+    fun reminderEntity_graceMinutesIsKeptAndCopied() {
+        val entity = ReminderEntity(
+            title = "Tabletka",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-12",
+            graceMinutes = 30
+        )
+
+        assertEquals(30, entity.graceMinutes)
+        assertEquals(30, entity.copy(isSynced = true).graceMinutes)
+        assertNull(entity.copy(graceMinutes = null).graceMinutes)
+    }
+
+    @Test
+    fun reminderEntity_allDayIsKeptAndCopied() {
+        val entity = ReminderEntity(
+            title = "Urodziny",
+            categoryName = "BIRTHDAY",
+            timeLabel = "00:00",
+            date = "2025-05-12",
+            allDay = true
+        )
+
+        assertTrue(entity.allDay)
+        assertTrue(entity.copy(isSynced = true).allDay)
+    }
+
+    @Test
+    fun reminderEntity_completedAtIsKeptAndCopied() {
+        val entity = ReminderEntity(
+            title = "Tabletka",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-12",
+            completedAt = "2025-05-12T06:05:00Z"
+        )
+
+        assertEquals("2025-05-12T06:05:00Z", entity.completedAt)
+        assertEquals("2025-05-12T06:05:00Z", entity.copy(isSynced = true).completedAt)
+    }
+
+    @Test
+    fun reminderEntity_localBatchIdIsKeptAndCopied() {
+        val entity = ReminderEntity(
+            title = "Tabletka",
+            categoryName = "MEDICATION",
+            timeLabel = "08:00",
+            date = "2025-05-12",
+            localBatchId = "batch-1"
+        )
+
+        assertEquals("batch-1", entity.localBatchId)
+        assertEquals("batch-1", entity.copy(isSynced = true).localBatchId)
+    }
+
+    @Test
+    fun reminderEntity_occurrenceFieldsAreKeptAndCopied() {
+        val entity = ReminderEntity(
+            remoteId = "r1",
+            originalScheduledAt = "2026-11-02T07:00:00Z",
+            scheduledAt = "2026-11-02T08:30:00Z",
+            status = "DONE",
+            description = "Po jedzeniu",
+            title = "Tabletka",
+            categoryName = "MEDICATION",
+            timeLabel = "09:30",
+            date = "2026-11-02"
+        )
+
+        assertEquals("2026-11-02T07:00:00Z", entity.originalScheduledAt)
+        assertEquals("2026-11-02T08:30:00Z", entity.scheduledAt)
+        assertEquals("DONE", entity.status)
+        assertEquals("Po jedzeniu", entity.description)
+        assertEquals("MISSED", entity.copy(status = "MISSED").status)
+    }
+
+    @Test
     fun reminderEntity_customValuesAndCopy() {
         val entity = ReminderEntity(
             id = 5L,

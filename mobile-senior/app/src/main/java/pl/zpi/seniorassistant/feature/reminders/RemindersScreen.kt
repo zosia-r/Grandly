@@ -24,7 +24,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.theme.seniorColors
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RemindersScreen(
     onAddNewClick: () -> Unit,
@@ -33,6 +39,10 @@ fun RemindersScreen(
     viewModel: RemindersViewModel = hiltViewModel()
 ) {
     val reminders by viewModel.reminders.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshCurrentWeek()
+    }
 
     Column(
         modifier = modifier
@@ -56,35 +66,37 @@ fun RemindersScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (reminders.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.reminders_empty_list),
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        } else {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::pullToRefresh,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = if (reminders.isEmpty()) Arrangement.Center else Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(reminders, key = { it.id }) { reminder ->
-                    ReminderCard(
-                        reminder = reminder,
-                        onClick = { onReminderClick(reminder.id) }
-                    )
-                }
-
-                item {
-                    Spacer(modifier = Modifier.height(20.dp))
+                if (reminders.isEmpty()) {
+                    item {
+                        Text(
+                            text =   stringResource(R.string.reminders_empty_list),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    items(reminders, key = { it.id }) { reminder ->
+                        ReminderCard(
+                            reminder = reminder,
+                            onClick = { onReminderClick(reminder.id) }
+                        )
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
                 }
             }
         }
@@ -120,6 +132,7 @@ fun ReminderCard(
 
     val cardColor = when {
         reminder.isDone -> MaterialTheme.colorScheme.surface
+        reminder.isMissed -> MaterialTheme.seniorColors.red.border
         reminder.isNext -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
@@ -131,9 +144,11 @@ fun ReminderCard(
             .fillMaxWidth()
             .clickable { onClick() }
             .then(
-                if (reminder.isNext && !reminder.isDone) {
-                    Modifier.border(4.dp, MaterialTheme.colorScheme.primary, cardShape)
-                } else Modifier
+                when {
+                    reminder.isNext && !reminder.isDone -> Modifier.border(4.dp, MaterialTheme.colorScheme.primary, cardShape)
+                    reminder.isMissed && !reminder.isDone -> Modifier.border(4.dp, MaterialTheme.seniorColors.red.strong, cardShape)
+                    else -> Modifier
+                }
             ),
         shape = cardShape,
         colors = CardDefaults.elevatedCardColors(containerColor = cardColor),
@@ -164,7 +179,7 @@ fun ReminderCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = reminder.timeStr,
+                    text = if (reminder.allDay) stringResource(R.string.label_all_day) else reminder.timeStr,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
@@ -174,6 +189,14 @@ fun ReminderCard(
                     fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
                 )
+                if (reminder.isMissed) {
+                    Text(
+                        text = stringResource(R.string.label_missed),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.seniorColors.red.strong
+                    )
+                }
             }
 
             Button(

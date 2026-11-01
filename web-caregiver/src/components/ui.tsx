@@ -16,19 +16,16 @@ export const PageContainer = ({ children }: { children: React.ReactNode }) => (
 // Page title with the selected senior's name; `children` are the actions on the right
 export const PageHeader = ({
   title,
-  seniorName,
   subtitle,
   children,
 }: {
   title: React.ReactNode;
-  seniorName?: string;
   subtitle?: React.ReactNode;
   children?: React.ReactNode;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 className="text-2xl font-bold text-gray-800">{title}</h1>
-      {seniorName && <p className="text-[#6B4D8C] font-medium mt-1">{seniorName}</p>}
       {subtitle && <p className="text-gray-500 mt-1">{subtitle}</p>}
     </div>
     {children && <div className="ml-auto flex flex-wrap items-center justify-end gap-3">{children}</div>}
@@ -108,22 +105,65 @@ export const PrimaryButton = ({
   </button>
 );
 
+const secondaryVariantClass = {
+  purple: 'border-[#6B4D8C] text-[#6B4D8C] hover:bg-[#F2F0F8]',
+  gray: 'border-gray-300 text-gray-600 hover:bg-gray-50',
+};
+
 export const SecondaryButton = ({
   children,
   onClick,
   className = '',
+  variant = 'purple',
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   className?: string;
+  variant?: keyof typeof secondaryVariantClass;
 }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center justify-center gap-2 bg-white border border-[#6B4D8C] text-[#6B4D8C] hover:bg-[#F2F0F8] transition-colors text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
+    className={`flex items-center justify-center gap-2 bg-white border ${secondaryVariantClass[variant]} transition-colors text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
   >
     {children}
   </button>
+);
+
+export const DangerButton = ({
+  children,
+  onClick,
+  icon,
+  className = '',
+  type = 'button',
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  icon?: React.ReactNode;
+  className?: string;
+  type?: 'button' | 'submit';
+  disabled?: boolean;
+}) => (
+  <button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    className={`flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-white text-sm font-semibold px-5 py-2.5 rounded-xl ${className}`}
+  >
+    {icon}
+    {children}
+  </button>
+);
+
+export const DangerZone = ({ subtitle, children }: { subtitle?: string; children: React.ReactNode }) => (
+  <Card className="border border-rose-200">
+    <div className="mb-4">
+      <h2 className="text-xs font-bold text-rose-600 tracking-wide uppercase">Strefa niebezpieczna</h2>
+      {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
+    </div>
+    {children}
+  </Card>
 );
 
 // ============================================================
@@ -317,8 +357,6 @@ export const Switch = ({
   </button>
 );
 
-// Height animates via grid rows, inert keeps the hidden content out of tab order.
-// Clips only while closed, so popovers inside (e.g. a date picker) are not cut off when open
 export const Collapse = ({ open, children }: { open: boolean; children: React.ReactNode }) => (
   <div
     inert={!open}
@@ -401,7 +439,6 @@ export const Dropdown = <T extends string>({
       </button>
 
       {open && createPortal(
-        // overflow-hidden on the rounded box, scrolling on the inner list, so the scrollbar doesn't cut the corners
         <div
           ref={listRef}
           style={position}

@@ -1,5 +1,9 @@
 package pl.zpi.seniorassistant.feature.calendar
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.delay
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -78,6 +82,66 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun eventsFlow_showsOnlyDoctorBirthdayAndOther() = runTest(dispatcher) {
+        val entities = listOf(
+            ReminderEntity(id = 1L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10"),
+            ReminderEntity(id = 2L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "10:00", date = "2025-05-10"),
+            ReminderEntity(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "11:00", date = "2025-05-10"),
+            ReminderEntity(id = 4L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
+            ReminderEntity(id = 5L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
+            ReminderEntity(id = 6L, title = "Impreza", categoryName = "EVENT", timeLabel = "18:00", date = "2025-05-10")
+        )
+        every { repository.getAllReminders() } returns flowOf(entities)
+
+        val vm = CalendarViewModel(repository)
+        val job = launch { vm.events.collect() }
+        advanceUntilIdle()
+
+        val titles = vm.events.value[LocalDate.of(2025, 5, 10)]!!.map { it.title }
+
+        assertEquals(listOf("Lekarz", "Urodziny", "Spacer"), titles)
+
+        job.cancel()
+    }
+
+    @Test
+    fun eventsFlow_onlyReminderCategories_leavesTheCalendarEmpty() = runTest(dispatcher) {
+        val entities = listOf(
+            ReminderEntity(id = 1L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
+            ReminderEntity(id = 2L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
+            ReminderEntity(id = 3L, title = "Impreza", categoryName = "EVENT", timeLabel = "18:00", date = "2025-05-11")
+        )
+        every { repository.getAllReminders() } returns flowOf(entities)
+
+        val vm = CalendarViewModel(repository)
+        val job = launch { vm.events.collect() }
+        advanceUntilIdle()
+
+        assertEquals(emptyMap<LocalDate, List<CalendarEvent>>(), vm.events.value)
+
+        job.cancel()
+    }
+
+    @Test
+    fun eventsFlow_passesTheAllDayFlagToTheEvent() = runTest(dispatcher) {
+        val entities = listOf(
+            ReminderEntity(id = 1L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "00:00", date = "2025-05-10", allDay = true),
+            ReminderEntity(id = 2L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10")
+        )
+        every { repository.getAllReminders() } returns flowOf(entities)
+
+        val vm = CalendarViewModel(repository)
+        val job = launch { vm.events.collect() }
+        advanceUntilIdle()
+
+        val byTitle = vm.events.value.getValue(LocalDate.of(2025, 5, 10)).associateBy { it.title }
+        assertEquals(true, byTitle.getValue("Urodziny").allDay)
+        assertEquals(false, byTitle.getValue("Lekarz").allDay)
+
+        job.cancel()
+    }
+
+    @Test
     fun loadEventsForWeek_invokesRepositoryWithWeekStartAndEnd() = runTest(dispatcher) {
         coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
 
@@ -120,6 +184,120 @@ class CalendarViewModelTest {
                 date = "2025-06-15",
                 rule = null
             )
+        }
+    }
+
+    @Test
+    fun isRefreshing_isOffAtTheStart() = runTest(dispatcher) {
+        val vm = CalendarViewModel(repository)
+
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_downloadsTheWeekOfTheGivenMonday() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 19))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            repository.fetchAndSyncRemindersForRange(
+                LocalDate.of(2025, 5, 19),
+                LocalDate.of(2025, 5, 25)
+            )
+        }
+    }
+
+    @Test
+    fun pullToRefresh_showsTheSpinnerWhileTheDownloadRuns() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(100) }
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        runCurrent()
+
+        assertTrue(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_hidesTheSpinnerWhenTheDownloadIsOver() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(100) }
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        advanceUntilIdle()
+
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun loadEventsForWeek_isQuiet_noSpinner() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(100) }
+        val vm = CalendarViewModel(repository)
+
+        vm.loadEventsForWeek(LocalDate.of(2025, 5, 12))
+        runCurrent()
+
+        assertFalse(vm.isRefreshing.value)
+        advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_canBeDoneAgainAfterTheFirstOneEnded() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(100) }
+        val vm = CalendarViewModel(repository)
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        advanceUntilIdle()
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 19))
+        runCurrent()
+
+        assertTrue(vm.isRefreshing.value)
+        advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun loadEventsForWeek_aDayInTheMiddleOfTheWeek_stillDownloadsTheWholeWeek() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = CalendarViewModel(repository)
+
+        // A Wednesday, not the Monday the name of the function suggests
+        vm.loadEventsForWeek(LocalDate.of(2025, 5, 14))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
+        }
+    }
+
+    @Test
+    fun pullToRefresh_aDayInTheMiddleOfTheWeek_stillDownloadsTheWholeWeek() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 18))
+        advanceUntilIdle()
+
+        // A Sunday belongs to the week that is ending
+        coVerify(exactly = 1) {
+            repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
+        }
+    }
+
+    @Test
+    fun loadEventsForWeek_weekAcrossTheNewYear_downloadsItInOneRange() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = CalendarViewModel(repository)
+
+        vm.loadEventsForWeek(LocalDate.of(2025, 12, 29))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 12, 29), LocalDate.of(2026, 1, 4))
         }
     }
 }

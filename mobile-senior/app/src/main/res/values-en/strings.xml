@@ -78,6 +78,10 @@
     <string name="category_doctor">Doctor</string>
     <string name="category_birthday">Birthday</string>
     <string name="category_other">Other</string>
+    <string name="category_event">Event</string>
+    <string name="label_missed">MISSED</string>
+    <string name="error_reminder_in_past">You cannot add a reminder for a time that has already passed</string>
+    <string name="error_event_in_past">You cannot add an event in the past</string>
 
     <!-- Recurrence Types -->
     <string name="recurrence_once">Once</string>
@@ -96,6 +100,7 @@
     <string name="title_new_event">New event</string>
     <string name="section_select_date">Select date</string>
     <string name="btn_add_new_event">ADD NEW</string>
+    <string name="label_all_day">All day</string>
 
     <!-- Photos -->
     <string name="photos_loading">PHOTOS LOADING..</string>

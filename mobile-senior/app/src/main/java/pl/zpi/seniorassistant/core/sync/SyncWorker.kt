@@ -6,10 +6,10 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.*
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import pl.zpi.seniorassistant.core.utils.endOfWeek
+import pl.zpi.seniorassistant.core.utils.startOfWeek
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -20,12 +20,10 @@ class SyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
+        repository.refreshAlarms()
         return try {
             val today = LocalDate.now()
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val sunday = monday.plusDays(6)
-
-            repository.fetchAndSyncRemindersForRange(monday, sunday)
+            repository.fetchAndSyncRemindersForRange(today.startOfWeek(), today.endOfWeek())
             Result.success()
         } catch (e: Exception) {
             e.printStackTrace()

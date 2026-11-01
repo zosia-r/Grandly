@@ -45,7 +45,7 @@ class ReminderNotificationReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val isEvent = category.equals("DOCTOR", ignoreCase = true) || category.equals("BIRTHDAY", ignoreCase = true)
+        val isEvent = category.uppercase() in setOf("DOCTOR", "BIRTHDAY", "EVENT")
         val headerText = if (isEvent) "Wydarzenie: $title" else "Przypomnienie: $title"
         val contentText = if (timeLabel.isNotBlank()) "Czas na: $title o $timeLabel" else "Czas na: $title"
 

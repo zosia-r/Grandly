@@ -49,6 +49,10 @@ services:
       # Path inside the container; the key itself is mounted below
       FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
 
+      # Web Push, optional: without them no pushes are sent
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+
     volumes:
       # FIREBASE_CREDENTIALS_PATH in .env is the path on the host
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
@@ -84,6 +88,9 @@ services:
       POSTGRES_PORT: "5432"
 
       FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
+
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
 
     volumes:
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro

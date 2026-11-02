@@ -44,7 +44,7 @@ async def create_sos_alert(
     )
 
     if recent is not None:
-        return _to_response(recent), False
+        return to_alert_response(recent), False
 
     alert = Alert(senior=senior, occurrence=None, type=AlertType.SOS)
     db.add(alert)
@@ -57,7 +57,7 @@ async def create_sos_alert(
         await db.rollback()
         raise
 
-    return _to_response(alert), True
+    return to_alert_response(alert), True
 
 
 async def list_alerts(
@@ -93,7 +93,7 @@ async def list_alerts(
     )
 
     return {
-        "items": [_to_response(alert) for alert in alerts],
+        "items": [to_alert_response(alert) for alert in alerts],
         "total": total,
         "page": page,
         "limit": limit,
@@ -136,7 +136,7 @@ async def mark_alert_read(
             await db.rollback()
             raise
 
-    return _to_response(alert)
+    return to_alert_response(alert)
 
 
 async def mark_all_alerts_read(
@@ -175,7 +175,7 @@ async def _own_senior_ids(
     return select(Senior.id).where(Senior.caregiver_id == caregiver_id)
 
 
-def _to_response(alert: Alert) -> AlertResponse:
+def to_alert_response(alert: Alert) -> AlertResponse:
     occurrence = alert.occurrence
 
     return AlertResponse(

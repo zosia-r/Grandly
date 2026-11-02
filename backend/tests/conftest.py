@@ -1,3 +1,4 @@
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -7,6 +8,7 @@ from uuid import UUID
 import pytest
 from firebase_admin import auth as firebase_auth_module
 from httpx import ASGITransport, AsyncClient
+from pywebpush import WebPushException
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -24,6 +26,7 @@ from app.models import (
     Category,
     Occurrence,
     OccurrenceStatus,
+    PushSubscription,
     Reminder,
     Senior,
     SeniorPairingCode,
@@ -31,6 +34,7 @@ from app.models import (
     WorkerState,
 )
 from app.schemas.caregiver import CaregiverResponse
+from app.services import push_service
 
 
 async def _create_test_database_if_missing() -> None:
@@ -203,6 +207,48 @@ def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
     return fake
 
 
+class FakeWebPush:
+    """Stands in for the browsers' push services: records what would be sent."""
+
+    def __init__(self) -> None:
+        # One dict per message: endpoint, message (parsed JSON), ttl, urgency
+        self.sent: list[dict] = []
+        # Answer of the push service per endpoint: an HTTP status or an exception to raise;
+        # 201 when not given
+        self.answers: dict[str, int | Exception] = {}
+
+    async def __call__(self, subscription_info: dict, data: str, headers: dict, ttl: int, **_) -> None:
+        endpoint = subscription_info["endpoint"]
+        answer = self.answers.get(endpoint, 201)
+        if isinstance(answer, Exception):
+            raise answer
+        if answer > 202:
+            # Like the real one: any status above 202 raises, with the response attached
+            raise WebPushException("Push failed", response=SimpleNamespace(status_code=answer, text=""))
+
+        self.sent.append(
+            {"endpoint": endpoint, "message": json.loads(data), "ttl": ttl, "urgency": headers["Urgency"]}
+        )
+
+
+@pytest.fixture(autouse=True)
+def web_push(monkeypatch, engine) -> FakeWebPush:
+    """Keep every test away from the real push services, with Web Push turned on.
+
+    The immediate SOS push opens its own session; it uses the test database too.
+    """
+    fake = FakeWebPush()
+    monkeypatch.setattr(push_service, "webpush_async", fake)
+    monkeypatch.setattr(settings, "VAPID_PRIVATE_KEY", "test-private-key")
+    monkeypatch.setattr(settings, "VAPID_SUBJECT", "mailto:test@example.com")
+    monkeypatch.setattr(
+        push_service,
+        "AsyncSessionLocal",
+        async_sessionmaker(engine, expire_on_commit=False, autoflush=False),
+    )
+    return fake
+
+
 @pytest.fixture
 def make_caregiver(db):
     """Insert a caregiver directly in the database and return it as the API would.
@@ -307,6 +353,22 @@ def make_reminder(client, db, make_senior, as_caregiver, category_ids):
             response = await client.post("/api/v1/reminders/", json=payload)
         assert response.status_code == 201, response.text
         return response.json()
+
+    return _make
+
+
+@pytest.fixture
+def make_push_subscription(db):
+    """Insert a browser subscribed to the caregiver's notifications; returns its endpoint."""
+    counter = 0
+
+    async def _make(caregiver_id: str) -> str:
+        nonlocal counter
+        counter += 1
+        endpoint = f"https://fcm.googleapis.com/fcm/send/browser-{counter}"
+        db.add(PushSubscription(caregiver_id=UUID(caregiver_id), endpoint=endpoint, p256dh="key", auth="secret"))
+        await db.commit()
+        return endpoint
 
     return _make
 

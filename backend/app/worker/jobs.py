@@ -21,6 +21,7 @@ from app.models.wake_up import WakeUp
 from app.models.worker_state import WorkerState
 from app.services.occurrence_calculation import local_to_utc
 from app.services.occurrence_service import get_saved_until, store_due_occurrences
+from app.services.push_service import PUSH_MAX_AGE, send_alerts
 
 # A deadline passed longer ago than this (e.g. the worker was stopped) still makes the
 # occurrence MISSED, but the caregiver gets no alert about something that old
@@ -137,3 +138,16 @@ async def alert_missing_wake_ups(db: AsyncSession, now: datetime) -> int:
 
     await db.commit()
     return raised
+
+
+async def push_alerts(db: AsyncSession, now: datetime) -> int:
+    """Push the alerts not sent yet to the caregivers' browsers: the ones raised by the jobs
+    above, by the API (LATE_COMPLETION), and an SOS whose immediate push failed.
+    Returns the number sent.
+    """
+    return await send_alerts(
+        db,
+        now,
+        Alert.created_at > now - PUSH_MAX_AGE,
+        Alert.created_at <= now,
+    )

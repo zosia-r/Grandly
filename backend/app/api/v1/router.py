@@ -1,6 +1,15 @@
 from fastapi import APIRouter
 
-from app.api.v1 import alerts, caregivers, categories, pairing, reminders, seniors, wake_ups
+from app.api.v1 import (
+    alerts,
+    caregivers,
+    categories,
+    pairing,
+    push_subscriptions,
+    reminders,
+    seniors,
+    wake_ups,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -11,3 +20,4 @@ api_router.include_router(categories.router)
 api_router.include_router(reminders.router)
 api_router.include_router(alerts.router)
 api_router.include_router(wake_ups.router)
+api_router.include_router(push_subscriptions.router)

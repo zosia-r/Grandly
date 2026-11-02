@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_current_caregiver, get_current_senior
@@ -14,6 +14,7 @@ from app.services.alert_service import (
     mark_alert_read,
     mark_all_alerts_read,
 )
+from app.services.push_service import send_new_alert
 
 router = APIRouter(
     prefix="/alerts",
@@ -48,17 +49,20 @@ async def list_alerts_endpoint(
 )
 async def create_sos_alert_endpoint(
     response: Response,
+    background_tasks: BackgroundTasks,
     senior: Senior = Depends(get_current_senior),
     db: AsyncSession = Depends(get_db),
 ) -> AlertResponse:
     """The senior pressed SOS on the paired phone; the senior comes from the token.
 
     201 with a new alert, or 200 with the unread SOS from the last few minutes if the
-    button was pressed again.
+    button was pressed again. A new alert is pushed to the caregiver right away.
     """
     alert, created = await create_sos_alert(db, senior)
 
-    if not created:
+    if created:
+        background_tasks.add_task(send_new_alert, alert.id)
+    else:
         response.status_code = status.HTTP_200_OK
 
     return alert

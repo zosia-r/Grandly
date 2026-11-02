@@ -36,7 +36,7 @@ from app.models import (
     WakeUp,
 )
 from app.models.senior import DEFAULT_TIMEZONE
-from app.services.occurrence_calculation import local_to_utc
+from app.services.occurrence_calculation import calculate_occurrences, local_to_utc
 
 DEMO_CAREGIVER_EMAIL = "senior.zpi@gmail.com"
 
@@ -63,6 +63,9 @@ class _Seeder:
         self.tz = ZoneInfo(DEFAULT_TIMEZONE)
         self.today = now.astimezone(self.tz).date()
         self.summary = SeedSummary()
+        self.reminders: list[Reminder] = []
+        # (reminder, UTC time) of the occurrences already added
+        self.stored: set[tuple[Reminder, datetime]] = set()
 
     def at(self, days: int, hour: int, minute: int = 0) -> datetime:
         """Local time `days` from today (negative = in the past), without timezone."""
@@ -104,6 +107,7 @@ class _Seeder:
             rrule=rrule,
         )
         self.db.add(reminder)
+        self.reminders.append(reminder)
         self.summary.reminders += 1
         return reminder
 
@@ -120,11 +124,29 @@ class _Seeder:
             original_scheduled_at=scheduled_at,
             scheduled_at=scheduled_at,
             status=status,
-            completed_at=scheduled_at + completed_after if completed_after is not None else None,
+            completed_at=min(scheduled_at + completed_after, self.now) if completed_after is not None else None,
         )
         self.db.add(occurrence)
+        self.stored.add((reminder, scheduled_at))
         self.summary.occurrences += 1
         return occurrence
+
+    def fill_history(self) -> None:
+        """Store the past occurrences not added on purpose, like the worker stores every
+        occurrence whose time has come: tasks to confirm as done on time, the rest PENDING.
+        """
+        for reminder in self.reminders:
+            past = calculate_occurrences(
+                reminder.starts_at_local, reminder.rrule, self.tz, self.utc(reminder.starts_at_local), self.now
+            )
+            for scheduled_at in past:
+                if (reminder, scheduled_at) in self.stored:
+                    continue
+                local_time = scheduled_at.astimezone(self.tz).replace(tzinfo=None)
+                if reminder.category.requires_confirmation:
+                    self.occurrence(reminder, local_time, OccurrenceStatus.DONE, completed_after=timedelta(minutes=5))
+                else:
+                    self.occurrence(reminder, local_time, OccurrenceStatus.PENDING)
 
     def alert(
         self,
@@ -239,6 +261,7 @@ async def seed_demo(db: AsyncSession, caregiver: Caregiver, now: datetime | None
 
     _add_jan(seeder, caregiver)
     _add_maria(seeder, caregiver)
+    seeder.fill_history()
 
     await db.commit()
     return seeder.summary

@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 from math import ceil
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,7 @@ from app.models.occurrence import Occurrence, OccurrenceStatus
 from app.models.reminder import Reminder
 from app.models.senior import Senior
 from app.schemas.reminder import ReminderCreate, ReminderUpdate
+from app.services.occurrence_service import get_saved_until, store_due_occurrences
 from app.services.recurrence import validate_rrule
 from app.services.senior_service import can_access_senior, get_accessible_senior
 
@@ -30,11 +32,16 @@ async def get_accessible_reminder(
 ) -> Reminder:
     """Return the reminder if the caller may use it: the senior's caregiver or the senior's own phone.
 
-    Anyone else gets the same 404 as for a missing reminder.
+    The id of a reminder replaced by an edit leads to its newest version, so an app holding
+    the old id (e.g. from an occurrence in the history) still reads, edits and deletes the
+    reminder as it is now. Anyone else gets the same 404 as for a missing reminder.
     """
     reminder = await db.scalar(
         select(Reminder).where(Reminder.id == reminder_id)
     )
+
+    if reminder is not None and reminder.replaced_by_id is not None:
+        reminder = await db.get(Reminder, reminder.replaced_by_id)
 
     if reminder is None or not await can_access_senior(db, reminder.senior_id, principal):
         raise HTTPException(
@@ -70,7 +77,11 @@ async def list_reminders_for_senior(
 ) -> dict:
     await get_accessible_senior(db, senior_id, principal)
 
-    query = select(Reminder).where(Reminder.senior_id == senior_id)
+    # Versions replaced by an edit only hold history, the newest one stands for them
+    query = select(Reminder).where(
+        Reminder.senior_id == senior_id,
+        Reminder.replaced_by_id.is_(None),
+    )
 
     if not include_inactive:
         query = query.where(Reminder.is_active.is_(True))
@@ -134,6 +145,11 @@ async def update_reminder(
     principal: Caregiver | Senior,
     data: ReminderUpdate,
 ) -> Reminder:
+    """Change the reminder and return it as it is now.
+
+    A reminder with occurrences in the past is replaced by a new version with a new id that
+    holds the changes, so the history does not change. One without any is changed in place.
+    """
     reminder = await get_accessible_reminder(db, reminder_id, principal)
 
     if not reminder.is_active:
@@ -176,6 +192,17 @@ async def update_reminder(
                     detail=str(error),
                 ) from None
 
+    # Values sent unchanged must not make a new version
+    changes = {field: value for field, value in changes.items() if getattr(reminder, field) != value}
+    if not changes:
+        return reminder
+
+    now = datetime.now(timezone.utc)
+    await _store_past_occurrences(db, reminder, now)
+
+    if await _has_past_occurrences(db, reminder, now):
+        reminder = await _replace_with_new_version(db, reminder, now)
+
     for field, value in changes.items():
         setattr(reminder, field, value)
 
@@ -200,6 +227,59 @@ async def update_reminder(
     return reminder
 
 
+async def _store_past_occurrences(db: AsyncSession, reminder: Reminder, now: datetime) -> None:
+    """Store the occurrences up to now that the worker has not reached yet, so the reminder's
+    history is complete before it is closed or replaced."""
+    timezone_name = await db.scalar(select(Senior.timezone).where(Senior.id == reminder.senior_id))
+    await store_due_occurrences(db, reminder, ZoneInfo(timezone_name), await get_saved_until(db), now)
+
+
+async def _has_past_occurrences(db: AsyncSession, reminder: Reminder, now: datetime) -> bool:
+    past = await db.scalar(
+        select(Occurrence.id)
+        .where(Occurrence.reminder_id == reminder.id, Occurrence.original_scheduled_at < now)
+        .limit(1)
+    )
+    return past is not None
+
+
+async def _replace_with_new_version(db: AsyncSession, reminder: Reminder, now: datetime) -> Reminder:
+    """Close the reminder with its history and return a copy that goes on from now.
+
+    The caller applies the changes to the copy, so the past occurrences keep the reminder
+    they happened with: its title, category and rule. Occurrences still ahead that were
+    changed in advance move to the copy.
+    """
+    new_version = Reminder(
+        senior_id=reminder.senior_id,
+        category_id=reminder.category_id,
+        title=reminder.title,
+        description=reminder.description,
+        starts_at_local=reminder.starts_at_local,
+        rrule=reminder.rrule,
+        # The worker stores the new version's occurrences from here on
+        created_at=now,
+    )
+    db.add(new_version)
+    await db.flush()
+
+    reminder.is_active = False
+    reminder.replaced_by_id = new_version.id
+    # Earlier versions point to the newest one too, so any old id is one step from it
+    await db.execute(
+        update(Reminder)
+        .where(Reminder.replaced_by_id == reminder.id)
+        .values(replaced_by_id=new_version.id)
+    )
+    await db.execute(
+        update(Occurrence)
+        .where(Occurrence.reminder_id == reminder.id, Occurrence.original_scheduled_at >= now)
+        .values(reminder_id=new_version.id)
+    )
+
+    return new_version
+
+
 async def delete_reminder(
     db: AsyncSession,
     reminder_id: UUID,
@@ -211,6 +291,7 @@ async def delete_reminder(
     if not reminder.is_active:
         return
 
+    await _store_past_occurrences(db, reminder, datetime.now(timezone.utc))
     reminder.is_active = False
     await delete_future_pending_occurrences(db, reminder.id, keep_moved=False)
 

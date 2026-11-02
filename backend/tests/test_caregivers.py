@@ -602,7 +602,7 @@ async def test_delete_caregiver_also_deletes_seniors_reminder_history(
 
 
 async def test_delete_caregiver_leaves_no_data_behind(
-    client, make_caregiver, make_senior, sign_in, fill_senior_data, count_rows_per_table
+    client, make_caregiver, make_senior, sign_in, fill_senior_data, make_push_subscription, count_rows_per_table
 ):
     user = sign_in()
     caregiver = await make_caregiver(firebase_uid=user.uid)
@@ -610,6 +610,7 @@ async def test_delete_caregiver_leaves_no_data_behind(
     for owner in (caregiver, other_caregiver):
         senior = await make_senior(caregiver_id=owner["id"])
         await fill_senior_data(senior["id"])
+        await make_push_subscription(owner["id"])
     before = await count_rows_per_table()
     # Every table has data, so a table missed by the delete would show up below
     assert all(before.values()), before

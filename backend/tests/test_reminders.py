@@ -462,6 +462,24 @@ async def test_update_reminder_schedule_removes_future_pending_occurrences(
     future_cancelled = await add_occurrence(
         db, reminder["id"], hours_from_now=7, status=OccurrenceStatus.CANCELLED
     )
+
+    response = await client.patch(f"{URL}{reminder['id']}", json=payload)
+
+    assert response.status_code == 200
+    remaining = await remaining_occurrence_ids(db, reminder["id"])
+    assert future_pending not in remaining
+    assert remaining == {future_moved, future_cancelled}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"starts_at_local": "2026-10-20T09:00:00"}, {"rrule": "FREQ=WEEKLY"}],
+    ids=["new-start", "new-rule"],
+)
+async def test_update_reminder_schedule_with_history(client, db, make_reminder, payload):
+    reminder = await make_reminder()
+    future_pending = await add_occurrence(db, reminder["id"], hours_from_now=5)
+    future_moved = await add_occurrence(db, reminder["id"], hours_from_now=6, moved=True)
     past_pending = await add_occurrence(db, reminder["id"], hours_from_now=-5)
     past_done = await add_occurrence(
         db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE
@@ -470,9 +488,11 @@ async def test_update_reminder_schedule_removes_future_pending_occurrences(
     response = await client.patch(f"{URL}{reminder['id']}", json=payload)
 
     assert response.status_code == 200
-    remaining = await remaining_occurrence_ids(db, reminder["id"])
-    assert future_pending not in remaining
-    assert remaining == {future_moved, future_cancelled, past_pending, past_done}
+    new_id = response.json()["id"]
+    assert await remaining_occurrence_ids(db, reminder["id"]) == {past_pending, past_done}
+    remaining_new = await remaining_occurrence_ids(db, new_id)
+    assert future_pending not in remaining_new
+    assert remaining_new == {future_moved}
 
 
 async def test_update_reminder_title_keeps_occurrences(client, db, make_reminder):
@@ -483,6 +503,164 @@ async def test_update_reminder_title_keeps_occurrences(client, db, make_reminder
 
     assert response.status_code == 200
     assert await remaining_occurrence_ids(db, reminder["id"]) == {future_pending}
+
+
+# ============================================================
+# VERSIONS: an edit of a reminder with history makes a new one
+# ============================================================
+# The default reminder starts on 20 October 2026, daily at 8:00 in Warsaw (6:00 UTC then)
+
+def occurrences_url(senior_id: str) -> str:
+    return f"/api/v1/seniors/{senior_id}/occurrences"
+
+
+async def add_occurrence_at(
+    db, reminder_id: str, original_scheduled_at: datetime, status: OccurrenceStatus
+) -> UUID:
+    occurrence = Occurrence(
+        reminder_id=UUID(reminder_id),
+        original_scheduled_at=original_scheduled_at,
+        scheduled_at=original_scheduled_at,
+        status=status,
+    )
+    db.add(occurrence)
+    await db.commit()
+    return occurrence.id
+
+
+async def load_reminder(db, reminder_id: str) -> Reminder:
+    db.expire_all()
+    return await db.get(Reminder, UUID(reminder_id))
+
+
+async def test_update_reminder_with_history_makes_new_version(client, db, make_reminder):
+    reminder = await make_reminder()
+    await add_occurrence(db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE)
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] != reminder["id"]
+    assert body["title"] == "Vitamin D"
+    assert body["is_active"] is True
+    assert {key: body[key] for key in ("senior_id", "category_id", "starts_at_local", "rrule")} == {
+        key: reminder[key] for key in ("senior_id", "category_id", "starts_at_local", "rrule")
+    }
+    old = await load_reminder(db, reminder["id"])
+    assert old.title == reminder["title"]
+    assert old.is_active is False
+    assert str(old.replaced_by_id) == body["id"]
+
+
+async def test_update_reminder_without_history_changes_it_in_place(client, db, make_reminder):
+    reminder = await make_reminder()
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})
+
+    assert response.json()["id"] == reminder["id"]
+    assert await db.scalar(select(func.count()).select_from(Reminder)) == 1
+
+
+async def test_update_reminder_with_unchanged_values_makes_no_version(client, db, make_reminder):
+    reminder = await make_reminder()
+    await add_occurrence(db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE)
+
+    response = await client.patch(
+        f"{URL}{reminder['id']}", json={"title": reminder["title"], "rrule": reminder["rrule"]}
+    )
+
+    assert response.status_code == 200
+    assert response.json() == reminder
+
+
+async def test_history_keeps_values_from_before_the_edit(client, db, make_reminder, category_ids):
+    reminder = await make_reminder()
+    await add_occurrence_at(
+        db, reminder["id"], datetime(2026, 10, 22, 6, 0, tzinfo=timezone.utc), OccurrenceStatus.DONE
+    )
+
+    response = await client.patch(
+        f"{URL}{reminder['id']}",
+        json={"title": "Vitamin D", "category_id": category_ids["MEASUREMENT"], "starts_at_local": "2026-10-20T09:00:00"},
+    )
+
+    new_id = response.json()["id"]
+    past = (
+        await client.get(
+            occurrences_url(reminder["senior_id"]),
+            params={"from": "2026-10-22T00:00:00Z", "to": "2026-10-23T00:00:00Z"},
+        )
+    ).json()
+    assert [(o["reminder_id"], o["title"], o["category"]["code"], o["scheduled_at"], o["status"]) for o in past] == [
+        (reminder["id"], "Blood pressure pills", "MEDICATION", "2026-10-22T06:00:00Z", "DONE"),
+    ]
+    future = (
+        await client.get(
+            occurrences_url(reminder["senior_id"]),
+            params={"from": "2027-01-10T00:00:00Z", "to": "2027-01-11T00:00:00Z"},
+        )
+    ).json()
+    # 9:00 in Warsaw in winter is 8:00 UTC
+    assert [(o["reminder_id"], o["title"], o["scheduled_at"]) for o in future] == [
+        (new_id, "Vitamin D", "2027-01-10T08:00:00Z"),
+    ]
+
+
+async def test_edit_stores_occurrences_the_worker_has_not_reached(client, db, make_reminder):
+    reminder = await make_reminder()
+    # Made two days ago, the worker has never run
+    stored = await load_reminder(db, reminder["id"])
+    stored.created_at = datetime.now(timezone.utc) - timedelta(days=2)
+    await db.commit()
+
+    response = await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})
+
+    assert response.json()["id"] != reminder["id"]
+    rows = (
+        await db.scalars(select(Occurrence).where(Occurrence.reminder_id == UUID(reminder["id"])))
+    ).all()
+    assert len(rows) == 2
+    assert {row.status for row in rows} == {OccurrenceStatus.PENDING}
+
+
+async def test_second_edit_points_every_old_version_to_newest(client, db, make_reminder):
+    reminder = await make_reminder()
+    await add_occurrence(db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE)
+    second = (await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})).json()
+    await add_occurrence(db, second["id"], hours_from_now=-3, status=OccurrenceStatus.DONE)
+
+    third = (await client.patch(f"{URL}{second['id']}", json={"title": "Vitamin D3"})).json()
+
+    assert third["id"] not in (reminder["id"], second["id"])
+    assert str((await load_reminder(db, reminder["id"])).replaced_by_id) == third["id"]
+    assert str((await load_reminder(db, second["id"])).replaced_by_id) == third["id"]
+
+
+async def test_old_id_leads_to_newest_version(client, db, make_reminder):
+    reminder = await make_reminder()
+    await add_occurrence(db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE)
+    newest = (await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})).json()
+
+    read = await client.get(f"{URL}{reminder['id']}")
+    edited = await client.patch(f"{URL}{reminder['id']}", json={"description": "After lunch"})
+    deleted = await client.delete(f"{URL}{reminder['id']}")
+
+    assert read.json()["id"] == newest["id"]
+    assert edited.json()["id"] == newest["id"]
+    assert edited.json()["description"] == "After lunch"
+    assert deleted.status_code == 204
+    assert (await load_reminder(db, newest["id"])).is_active is False
+
+
+async def test_list_senior_reminders_shows_only_newest_version(client, db, make_reminder):
+    reminder = await make_reminder()
+    await add_occurrence(db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE)
+    newest = (await client.patch(f"{URL}{reminder['id']}", json={"title": "Vitamin D"})).json()
+
+    for params in ({}, {"include_inactive": True}):
+        listed = (await client.get(senior_reminders_url(reminder["senior_id"]), params=params)).json()
+        assert [r["id"] for r in listed["items"]] == [newest["id"]]
 
 
 # ============================================================

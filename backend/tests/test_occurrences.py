@@ -450,6 +450,27 @@ async def test_complete_deleted_reminder_returns_409(client, daily_pills):
     assert response.status_code == 409
 
 
+async def test_complete_history_of_edited_reminder_with_old_id(client, db, daily_pills):
+    # A phone that has not loaded the new version yet confirms an occurrence from before the edit
+    stored_id = await add_stored(db, daily_pills["id"], utc(2026, 9, 10, 6, 0))
+    await client.patch(f"/api/v1/reminders/{daily_pills['id']}", json={"title": "Vitamin D"})
+
+    response = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-10T06:00:00Z"}
+    )
+    without_row = await client.post(
+        complete_url(daily_pills["id"]), json={"original_scheduled_at": "2026-09-11T06:00:00Z"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["id"], body["reminder_id"], body["title"], body["status"]) == (
+        stored_id, daily_pills["id"], daily_pills["title"], "DONE"
+    )
+    # Later occurrences are the new version's
+    assert without_row.status_code == 404
+
+
 @pytest.mark.parametrize(
     "payload",
     [

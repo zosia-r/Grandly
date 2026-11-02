@@ -56,5 +56,37 @@ services:
     ports:
       - "8000:8000"
 
+  # The same image as the backend, running the background jobs instead of the API
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: zpi_worker
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    # Passes docker stop on to Python, so the worker stops right away
+    init: true
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # The backend applies the migrations on start; until then the jobs fail and are retried
+      backend:
+        condition: service_started
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+
+      FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
+
+    volumes:
+      - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
+
 volumes:
   pgdata:

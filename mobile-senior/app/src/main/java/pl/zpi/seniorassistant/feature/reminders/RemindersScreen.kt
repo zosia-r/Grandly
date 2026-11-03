@@ -15,7 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,6 +27,10 @@ import pl.zpi.seniorassistant.ui.theme.seniorColors
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
@@ -60,7 +64,8 @@ fun RemindersScreen(
                 text = stringResource(R.string.reminders_title_today),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -128,25 +133,29 @@ fun ReminderCard(
     reminder: ReminderItem,
     onClick: () -> Unit
 ) {
-    val alpha = if (reminder.isDone) 0.5f else 1f
-
     val cardColor = when {
-        reminder.isDone -> MaterialTheme.colorScheme.surface
-        reminder.isMissed -> MaterialTheme.seniorColors.red.border
+        reminder.isMissed -> MaterialTheme.seniorColors.red.soft
         reminder.isNext -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
 
     val cardShape = RoundedCornerShape(20.dp)
+    val nextLabel = stringResource(R.string.reminder_next)
 
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(
+                onClickLabel = stringResource(R.string.open_reminder),
+                role = Role.Button
+            ) { onClick() }
+            .semantics {
+                if (reminder.isNext) stateDescription = nextLabel
+            }
             .then(
                 when {
-                    reminder.isNext && !reminder.isDone -> Modifier.border(4.dp, MaterialTheme.colorScheme.primary, cardShape)
-                    reminder.isMissed && !reminder.isDone -> Modifier.border(4.dp, MaterialTheme.seniorColors.red.strong, cardShape)
+                    reminder.isNext -> Modifier.border(4.dp, MaterialTheme.colorScheme.primary, cardShape)
+                    reminder.isMissed -> Modifier.border(4.dp, MaterialTheme.seniorColors.red.strong, cardShape)
                     else -> Modifier
                 }
             ),
@@ -154,67 +163,97 @@ fun ReminderCard(
         colors = CardDefaults.elevatedCardColors(containerColor = cardColor),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (reminder.isNext) 8.dp else 4.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        if (LocalDensity.current.fontScale > 1.3f) {
+            Column(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(reminder.category.color.copy(alpha = alpha)),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
-                Icon(
-                    imageVector = reminder.category.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (reminder.allDay) stringResource(R.string.label_all_day) else reminder.timeStr,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
-                )
-                Text(
-                    text = reminder.title,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
-                )
-                if (reminder.isMissed) {
-                    Text(
-                        text = stringResource(R.string.label_missed),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.seniorColors.red.strong
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ReminderCategoryBadge(reminder)
+                    Spacer(modifier = Modifier.width(16.dp))
+                    ReminderTexts(reminder, Modifier.weight(1f))
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                ReminderActionButton(onClick, Modifier.fillMaxWidth())
             }
-
-            Button(
-                onClick = onClick,
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (reminder.isDone) MaterialTheme.seniorColors.green.border else MaterialTheme.seniorColors.green.strong,
-                    contentColor = if (reminder.isDone) MaterialTheme.seniorColors.green.strong else MaterialTheme.colorScheme.onPrimary
-                ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (reminder.isDone) stringResource(R.string.btn_task_done) else stringResource(R.string.btn_task_do),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
+                ReminderCategoryBadge(reminder)
+                Spacer(modifier = Modifier.width(16.dp))
+                ReminderTexts(reminder, Modifier.weight(1f))
+                ReminderActionButton(onClick)
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderCategoryBadge(reminder: ReminderItem) {
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(reminder.category.color),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = reminder.category.icon,
+            contentDescription = stringResource(reminder.category.displayNameRes),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(32.dp)
+        )
+    }
+}
+
+@Composable
+private fun ReminderTexts(reminder: ReminderItem, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = if (reminder.allDay) stringResource(R.string.label_all_day) else reminder.timeStr,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            softWrap = false
+        )
+        Text(
+            text = reminder.title,
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (reminder.isMissed) {
+            Text(
+                text = stringResource(R.string.label_missed),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.seniorColors.red.strong
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReminderActionButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.seniorColors.green.strong,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.btn_task_do),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimary
+        )
     }
 }

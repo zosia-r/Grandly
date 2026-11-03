@@ -144,6 +144,7 @@ class CalendarScreenTest : ScreenTestBase() {
         show()
 
         rule.onNodeWithContentDescription(str(R.string.calendar_next_week)).performClick()
+        rule.waitForIdle()
 
         verify(atLeast = 1) { vm.loadEventsForWeek(thisMonday().plusWeeks(1)) }
     }

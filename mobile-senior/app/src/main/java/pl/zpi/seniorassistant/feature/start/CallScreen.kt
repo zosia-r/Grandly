@@ -18,12 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
 import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
 import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
@@ -66,34 +69,37 @@ fun CallScreen(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ElevatedButton(
-                onClick = onBackClick,
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+        LimitedFontScale {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                Spacer(modifier = Modifier.width(8.dp))
+                ElevatedButton(
+                    onClick = onBackClick,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.btn_back),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+
                 Text(
-                    text = stringResource(R.string.btn_back),
-                    fontWeight = FontWeight.Bold,
+                    text = stringResource(R.string.title_who_to_call),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp
+                    lineHeight = 24.sp,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Text(
-                text = stringResource(R.string.title_who_to_call),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 24.sp
-            )
         }
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -118,7 +124,8 @@ fun CallScreen(
                             text = stringResource(R.string.section_favorites),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
                 }
@@ -169,7 +176,9 @@ fun CallScreen(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                            modifier = Modifier
+                                .padding(top = 8.dp, bottom = 4.dp)
+                                .semantics { heading() }
                         )
                     }
                 }

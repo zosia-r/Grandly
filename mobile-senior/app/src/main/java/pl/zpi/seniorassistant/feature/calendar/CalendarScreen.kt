@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
@@ -125,14 +127,14 @@ fun CalendarScreen(
                 onClick = {
                     currentMonday = today.startOfWeek()
                 },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = stringResource(R.string.calendar_back_to_today).uppercase(),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 16.sp
                 )
             }
         }
@@ -201,11 +203,15 @@ fun CalendarDayRow(
     val cardShape = RoundedCornerShape(20.dp)
     val cardBg = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     val borderModifier = if (isToday) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier
+    val todayLabel = stringResource(R.string.calendar_today_state)
 
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .then(borderModifier),
+            .then(borderModifier)
+            .semantics(mergeDescendants = true) {
+                if (isToday) stateDescription = todayLabel
+            },
         shape = cardShape,
         colors = CardDefaults.elevatedCardColors(containerColor = cardBg),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (isToday) 6.dp else 2.dp)

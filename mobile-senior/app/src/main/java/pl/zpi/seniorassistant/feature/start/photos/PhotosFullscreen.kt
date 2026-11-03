@@ -71,7 +71,7 @@ internal fun PhotosFullscreen(
     ) {
         AsyncImage(
             model = photo.uri,
-            contentDescription = null,
+            contentDescription = photoDescription(photo),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()

@@ -295,6 +295,7 @@ private fun QRScannerContent(
                             textAlign = TextAlign.Center
                         )
                         ElevatedButton(
+                            modifier = Modifier.heightIn(min = 56.dp),
                             onClick = onRequestPermission,
                             shape = RoundedCornerShape(24.dp),
                             colors = ButtonDefaults.elevatedButtonColors(

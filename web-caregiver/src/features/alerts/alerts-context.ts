@@ -4,6 +4,9 @@ import type { PushStatus } from './usePushNotifications';
 
 interface AlertsContextValue {
   alerts: AlertItem[];
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   pushStatus: PushStatus;

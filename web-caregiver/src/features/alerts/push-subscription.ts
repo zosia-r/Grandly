@@ -1,4 +1,4 @@
-import { savePushSubscription } from '../../api/pushSubscriptions';
+import { deletePushSubscription, savePushSubscription } from '../../api/pushSubscriptions';
 
 const VAPID_PUBLIC_KEY: string = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
 
@@ -35,4 +35,18 @@ export const subscribeToPush = async (): Promise<NotificationPermission> => {
 
   await savePushSubscription(subscription);
   return permission;
+};
+
+// Call before signing out (the request needs the token). The browser keeps its subscription,
+// so the next login saves it again for whoever signs in. Never throws, so logout is not blocked
+export const unsubscribeFromPush = async (): Promise<void> => {
+  if (!isPushSupported()) return;
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    if (subscription) await deletePushSubscription(subscription.endpoint);
+  } catch (err) {
+    console.error('Could not remove the push subscription:', err);
+  }
 };

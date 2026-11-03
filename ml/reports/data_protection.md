@@ -4,7 +4,7 @@
 ## TL;DR
 - Nagrywamy konkretne zadania, a **nie rozmowy**, przez co minimalizujemy przechowywanie prywatnych treści.
 - Jedna zgoda na moduł przetwarzania głosu: nagrywanie, analiza, przechowywanie wyników i udostępnianie ich opiekunowi.
-- Audio kasujemy po wyciągnięciu cech.
+- Audio i transkrypt kasujemy po przetworzeniu nagrania.
 - Dajemy sygnał, nie diagnozę.
 - Moduł opcjonalny, tylko dla seniora połączonego z opiekunem.
 
@@ -17,36 +17,42 @@
 
 ## 3. Przechowywanie danych
 
-| Dane | Przechowywanie |
-|---|---|
-| Surowe audio | Usuwamy od razu po ekstrakcji cech. |
-| Transkrypt | Usuwamy od razu po ekstrakcji cech. |
-| Cechy akustyczne | Trzymamy (norma osobista), pod ID bez imienia |
-| Wynik / trend | Trzymamy, widzi opiekun |
-| Metadane | Trzymamy: data, wariant zadania, jakość nagrania. |
+| Dane | Miejsce przechowywania | Sposób przechowywania |
+|---|---|---|
+| Surowe audio (telefon) | prywatny katalog aplikacji | Usuwamy po udanym wysłaniu. |
+| Surowe audio (serwer) | Firebase Storage, region UE | Usuwamy po przetworzeniu nagrania. |
+| Transkrypt | Firebase Storage, obok audio | Usuwamy po przetworzeniu nagrania. Zostają tylko liczniki w cechach. |
+| Cechy akustyczne i językowe | PostgreSQL, schemat `voice` | Trzymamy (norma osobista), pod ID bez imienia |
+| Wynik / trend / wskaźniki | PostgreSQL, schemat `voice` | Trzymamy, widzi opiekun |
+| Metadane | PostgreSQL, schemat `voice` | Trzymamy: data, wariant zadania, jakość nagrania. |
+| Zgoda | PostgreSQL, schemat `voice` | Trzymamy historię (data, wersja tekstu, data wycofania). |
 
-## 6. Etyka modelu
+- Wycofanie zgody lub usunięcie konta → usuwamy dane seniora ze schematu `voice` (cascade) i jego pliki z Firebase Storage.
+
+## 4. Etyka modelu
 - **Fałszywy alarm = realna szkoda**. Alert tylko przy utrzymującym się odchyleniu, nie po jednej sesji.
 - **Komunikat bez etykiet** (żadnego „MCI”, „demencja”). Przykład: „Zauważyliśmy zmiany w ćwiczeniach. Mogą wynikać ze zmęczenia, snu, leków czy nastroju. Warto porozmawiać z lekarzem.”
+- **Wskaźniki dla opiekuna w zrozumiałej formie** – względem normy seniora („jak zwykle” / „poniżej zwykłego poziomu”), nie jako surowe liczby.
 - **Kontrola jakości nagrań.** Szum, za cicho - wyraźny sygnał, a nie gorsze wyniki.
 - **Przejrzystość.** Senior wie, że ćwiczenie służy też analizie.
 - **Nie trenujemy** modelu dalej na danych użytkowników.
 
-## 7. Tekst zgody dla seniora
+## 5. Tekst zgody dla seniora
 
 > **Ćwiczenia głosowe – zgoda**
 >
-> Raz na jakiś czas aplikacja poprosi Panią/Pana o krótkie ćwiczenie, na przykład:
+> Raz w tygodniu aplikacja poprosi Panią/Pana o krótkie ćwiczenie, na przykład:
 > wymienienie jak najwięcej zwierząt w minutę albo opisanie obrazka.
 >
 > **Co robimy z nagraniem?**
 > - Nagrywamy tylko ćwiczenie, nie Pani/Pana rozmowy.
+> - Nagranie trafia na chwilę na zabezpieczony serwer.
 > - Komputer sprawdza w nagraniu m.in. tempo mówienia, przerwy i liczbę słów.
-> - Nagranie usuwamy w ciągu **X** dni. Zostają tylko wyniki ćwiczeń.
+> - Nagranie i jego zapis tekstowy usuwamy zaraz po sprawdzeniu. Zostają tylko wyniki ćwiczeń.
 > - Wyniki porównujemy z Pani/Pana wcześniejszymi ćwiczeniami.
 >
 > **Kto widzi wyniki?**
-> - Pani/Pana opiekun w aplikacji. Dostanie informację, jeśli wyniki wyraźnie się zmienią.
+> - Pani/Pana opiekun w aplikacji. Widzi wyniki ćwiczeń i dostanie informację, jeśli wyraźnie się zmienią.
 >
 > **Ważne**
 > - To **nie jest badanie lekarskie** i nie stawia diagnozy. Zmiany w wynikach mogą mieć

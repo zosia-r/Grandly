@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -15,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
@@ -46,8 +49,11 @@ internal fun PhotosMessageLayout(
         ) {
             when (state) {
                 PhotosUiState.Loading -> {
+                    val loadingLabel = stringResource(R.string.photos_loading)
                     CircularProgressIndicator(
-                        modifier = Modifier.size(64.dp),
+                        modifier = Modifier
+                            .size(64.dp)
+                            .semantics { contentDescription = loadingLabel },
                         strokeWidth = 6.dp
                     )
                 }
@@ -81,7 +87,7 @@ internal fun PhotosMessageLayout(
             onClick = onTakePhotoClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = 64.dp)
         )
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
@@ -63,14 +65,17 @@ internal fun PhotosGrid(
                 itemsIndexed(photos, key = { _, photo -> photo.id }) { index, photo ->
                     AsyncImage(
                         model = photo.uri,
-                        contentDescription = null,
+                        contentDescription = photoDescription(photo),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(cellHeight)
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.outlineVariant)
-                            .clickable { onPhotoClick(index) }
+                            .clickable(
+                                onClickLabel = stringResource(R.string.open_photo),
+                                role = Role.Button
+                            ) { onPhotoClick(index) }
                     )
                 }
             }
@@ -82,7 +87,7 @@ internal fun PhotosGrid(
             onClick = onTakePhotoClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = 64.dp)
         )
     }
 }

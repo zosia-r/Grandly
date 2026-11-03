@@ -20,6 +20,7 @@
     <string name="empty_contacts">Brak kontaktów w telefonie.</string>
     <string name="section_favorites">ULUBIONE KONTAKTY</string>
     <string name="section_other_contacts">POZOSTAŁE KONTAKTY</string>
+    <string name="remove_digit">USUŃ CYFRĘ</string>
 
     <!-- SMS screen -->
     <string name="title_send_sms">WYŚLIJ SMS</string>
@@ -27,11 +28,12 @@
     <string name="hint_type_message">Wpisz wiadomość...</string>
     <string name="btn_dictate">DYKTUJ GŁOSOWO</string>
     <string name="btn_send">WYŚLIJ</string>
+    <string name="read_mesage">Przeczytaj wiadomość.</string>
+    <string name="no_voice">Na tym telefonie nie ma polskiego głosu do czytania. Zainstaluj go w ustawieniach telefonu.</string>
 
     <!-- Reminders screen -->
     <string name="title_todays_tasks">DZISIEJSZE ZADANIA</string>
     <string name="title_todays_progress">POSTĘP DNIA</string>
-    <string name="btn_task_done">WYKONANO</string>
     <string name="btn_task_do">ZROBIONE</string>
 
     <!-- OnboardingScreen -->
@@ -64,13 +66,13 @@
     <string name="pairing_success_title">Udało się połączyć z opiekunem</string>
     <string name="btn_ok">OK</string>
 
-    <!-- SmsScreen (dodatkowe komunikaty) -->
-    <string name="error_no_sms_permission">Brak uprawnień do wysłania SMS</string>
+    <!-- SmsScreen -->
+    <string name="error_no_sms_permission">Brak uprawnień do wysłania SMS. Zezwól na wysyłanie SMS w ustawieniach telefonu.</string>
     <string name="sms_select_contact_prompt">Wybierz osobę z listy powyżej,\naby zobaczyć rozmowę.</string>
     <string name="sms_no_messages_prompt">Brak wiadomości z: %1$s.\nNapisz pierwszą wiadomość poniżej!</string>
 
     <string name="speech_prompt">Mów teraz...</string>
-    <string name="speech_not_supported">Twoje urządzenie nie obsługuje dyktowania</string>
+    <string name="speech_not_supported">Twoje urządzenie nie obsługuje dyktowania. Wpisz wiadomość ręcznie.</string>
 
     <!-- Call Dialog -->
     <string name="call_confirm_title">POTWIERDZENIE</string>
@@ -97,8 +99,9 @@
     <string name="category_other">Inne</string>
     <string name="category_event">Wydarzenie</string>
     <string name="label_missed">ZALEGŁE</string>
-    <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła</string>
-    <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości</string>
+    <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła. Wybierz późniejszą godzinę.</string>
+    <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości. Wybierz późniejszą datę i godzinę.</string>
+    <string name="open_reminder">Otwórz przypomnienie</string>
 
     <!-- Recurrence Types -->
     <string name="recurrence_once">Tylko raz</string>
@@ -126,10 +129,22 @@
     <string name="btn_photos_try_again">SPRÓBUJ PONOWNIE</string>
     <string name="btn_photos_previous">POPRZEDNIE</string>
     <string name="btn_photos_next">NASTĘPNE</string>
+    <string name="btn_photos_switch_camera">ZMIEŃ APARAT</string>
     <string name="btn_photos_take">ZRÓB ZDJĘCIE</string>
     <string name="photos_camera_not_found">Nie znaleziono aplikacji aparatu</string>
+    <string name="photos_camera_permission_needed">Aby zrobić zdjęcie, aplikacja potrzebuje dostępu do aparatu.</string>
+    <string name="btn_photos_allow_camera">ZEZWÓL NA APARAT</string>
+    <string name="photos_camera_error">Nie udało się zrobić zdjęcia. Spróbuj ponownie.</string>
     <string name="photos_title">ZDJĘCIA</string>
     <string name="photos_all_title">WSZYSTKIE ZDJĘCIA</string>
     <string name="btn_photos_all">WSZYSTKIE ZDJĘCIA</string>
     <string name="btn_photos_return">POWRÓT</string>
+    <string name="photo_description">Zdjęcie z %1$s.</string>
+    <string name="open_photo">Otwórz zdjęcie.</string>
+    <string name="show_photo">Pokaż zdjęcie na pełnym ekranie.</string>
+    <string name="reminder_next">Następne</string>
+    <string name="sms_sent">Wysłana</string>
+    <string name="sms_received">Odebrana</string>
+    <string name="calendar_today_state">Dzisiaj</string>
+    <string name="tts_not_available">Na tym telefonie nie ma głosu do czytania wiadomości. Zainstaluj go w ustawieniach telefonu.</string>
 </resources>

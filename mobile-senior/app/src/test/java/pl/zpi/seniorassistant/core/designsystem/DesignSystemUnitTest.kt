@@ -41,7 +41,6 @@ class DesignSystemUnitTest : ScreenTestBase() {
         }
 
         rule.onNodeWithText("Połączenia").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Połączenia").assertIsDisplayed()
 
         rule.onNodeWithText("Połączenia").performClick()
         assertEquals(true, clicked)

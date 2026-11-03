@@ -1,8 +1,8 @@
 package pl.zpi.seniorassistant.feature.calendar
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -14,7 +14,6 @@ import org.junit.Test
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
-import org.robolectric.shadows.ShadowToast
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -63,9 +62,10 @@ class AddEventScreenTest : ScreenTestBase() {
     fun allEventCategories_areOffered() {
         show()
 
-        rule.onNodeWithText(str(R.string.category_doctor)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.category_birthday)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.category_other)).assertIsDisplayed()
+        listOf(R.string.category_doctor, R.string.category_birthday, R.string.category_other)
+            .forEach { id ->
+                rule.onNode(hasText(str(id)) and !hasSetTextAction()).assertIsDisplayed()
+            }
     }
 
     @Test
@@ -174,7 +174,7 @@ class AddEventScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
-        assertEquals(str(R.string.error_event_in_past), ShadowToast.getTextOfLatestToast())
+        rule.onNodeWithText(str(R.string.error_event_in_past)).assertIsDisplayed()
     }
 
     @Test

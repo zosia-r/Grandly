@@ -20,6 +20,7 @@
     <string name="empty_contacts">No contacts found on the phone.</string>
     <string name="section_favorites">FAVORITE CONTACTS</string>
     <string name="section_other_contacts">OTHER CONTACTS</string>
+    <string name="remove_digit">DELETE</string>
 
     <!-- SMS screen -->
     <string name="title_send_sms">SEND SMS</string>
@@ -31,7 +32,6 @@
     <!-- Reminders screen -->
     <string name="title_todays_tasks">TODAYS TASKS</string>
     <string name="title_todays_progress">TODAYS PROGRESS</string>
-    <string name="btn_task_done">DONE</string>
     <string name="btn_task_do">DO</string>
 
     <!-- OnboardingScreen -->
@@ -48,12 +48,12 @@
     <string name="btn_skip_for_now">SKIP FOR NOW</string>
 
     <!-- SmsScreen (additional messages) -->
-    <string name="error_no_sms_permission">No permission to send SMS</string>
+    <string name="error_no_sms_permission">No permission to send SMS. Allow sending SMS in the phone settings.</string>
     <string name="sms_select_contact_prompt">Select a person from the list above\nto view the conversation.</string>
     <string name="sms_no_messages_prompt">No messages with: %1$s.\nWrite the first message below!</string>
 
     <string name="speech_prompt">Speak now...</string>
-    <string name="speech_not_supported">Your device doesn\'t support speech input</string>
+    <string name="speech_not_supported">Your device doesn\'t support speech input. Type the message instead.</string>
 
     <!-- Call Dialog -->
     <string name="call_confirm_title">CONFIRMATION</string>
@@ -80,8 +80,12 @@
     <string name="category_other">Other</string>
     <string name="category_event">Event</string>
     <string name="label_missed">MISSED</string>
-    <string name="error_reminder_in_past">You cannot add a reminder for a time that has already passed</string>
-    <string name="error_event_in_past">You cannot add an event in the past</string>
+    <string name="error_reminder_in_past">You cannot add a reminder for a time that has already passed. Choose a time in the future.</string>
+    <string name="error_event_in_past">You cannot add an event in the past. Choose a date and time in the future.</string>
+    <string name="open_reminder">Open reminder</string>
+    <string name="read_mesage">Read message.</string>
+    <string name="no_voice">There is no english voice on this phone. Install it in the phone settings.</string>
+
 
     <!-- Recurrence Types -->
     <string name="recurrence_once">Once</string>
@@ -109,11 +113,22 @@
     <string name="btn_photos_try_again">TRY AGAIN</string>
     <string name="btn_photos_previous">PREVIOUS</string>
     <string name="btn_photos_next">NEXT</string>
+    <string name="btn_photos_switch_camera">SWITCH CAMERA</string>
     <string name="btn_photos_take">TAKE A PHOTO</string>
     <string name="photos_camera_not_found">Camera app not found</string>
+    <string name="photos_camera_permission_needed">To take a photo, the app needs access to the camera.</string>
+    <string name="btn_photos_allow_camera">ALLOW CAMERA</string>
+    <string name="photos_camera_error">Could not take the photo. Please try again.</string>
     <string name="photos_title">PHOTOS</string>
     <string name="photos_all_title">ALL PHOTOS</string>
     <string name="btn_photos_all">ALL PHOTOS</string>
     <string name="btn_photos_return">RETURN</string>
-
+    <string name="photo_description">Photo from %1$s.</string>
+    <string name="open_photo">Open photo.</string>
+    <string name="show_photo">Show photo on the full screen.</string>
+    <string name="reminder_next">Next</string>
+    <string name="sms_sent">Sent</string>
+    <string name="sms_received">Received</string>
+    <string name="calendar_today_state">Today</string>
+    <string name="tts_not_available">This phone has no voice for reading messages aloud. Install one in the phone settings.</string>
 </resources>

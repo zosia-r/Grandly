@@ -18,11 +18,9 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.data.model.Photo
 import pl.zpi.seniorassistant.data.repository.PhotosRepository
@@ -232,7 +230,7 @@ class PhotosScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun noCameraApp_showsToastAndDoesNotReload() {
+    fun noCameraApp_showsDialogAndDoesNotReload() {
         ctx.granted += READ_MEDIA_IMAGES
         registry.onLaunchHook = { input ->
             if (input is Intent) throw ActivityNotFoundException("no camera")
@@ -242,19 +240,19 @@ class PhotosScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
         rule.waitForIdle()
 
-        assertEquals(str(R.string.photos_camera_not_found), ShadowToast.getTextOfLatestToast())
+        rule.onNodeWithText(str(R.string.photos_camera_not_found)).assertIsDisplayed()
         coVerify(exactly = 1) { repository.getPhotos() }
     }
 
     @Test
-    fun cameraAvailable_showsNoToast() {
+    fun cameraAvailable_showsNoDialog() {
         ctx.granted += READ_MEDIA_IMAGES
         show()
 
         rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
         rule.waitForIdle()
 
-        assertNull(ShadowToast.getLatestToast())
+        rule.onNodeWithText(str(R.string.photos_camera_not_found)).assertDoesNotExist()
     }
 }
 

@@ -8,8 +8,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Aplikacja webowa nie ma trybu ciemnego, więc mobilka też jest zawsze jasna, a paleta marki
-// jest stała na wszystkich wersjach Androida (bez dynamic color / Material You).
 private val SeniorLightColorScheme = lightColorScheme(
     primary = BrandMid,
     onPrimary = Color.White,
@@ -37,7 +35,7 @@ private val SeniorLightColorScheme = lightColorScheme(
     onError = Color.White,
     errorContainer = StatusRed.soft,
     onErrorContainer = StatusRed.strong,
-    outline = BorderHover,
+    outline = BrandAccent,
     outlineVariant = SoftBorder,
     scrim = Color.Black,
     surfaceBright = SurfaceWhite,

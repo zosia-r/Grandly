@@ -82,7 +82,7 @@ private fun ContactAvatar(
     if (!photoUri.isNullOrEmpty()) {
         AsyncImage(
             model = photoRequest(photoUri),
-            contentDescription = name,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = modifier
                 .size(size)
@@ -127,29 +127,31 @@ private fun CallButton(
     val buttonColor = if (isMessage) MessageBlue else CallGreen
     val buttonTextRes = if (isMessage) R.string.title_send_sms else R.string.btn_call
     
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = buttonColor,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(contentPadding),
-            horizontalArrangement = horizontalArrangement,
-            verticalAlignment = Alignment.CenterVertically
+    LimitedFontScale {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = buttonColor,
+            modifier = modifier
         ) {
-            Icon(
-                imageVector = actionIcon,
-                contentDescription = stringResource(id = buttonTextRes),
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(iconSize)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = stringResource(id = buttonTextRes),
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.padding(contentPadding),
+                horizontalArrangement = horizontalArrangement,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = actionIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(iconSize)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(id = buttonTextRes),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -238,17 +240,17 @@ private fun FavoriteTilePhotoContent(name: String, photoUri: String, actionIcon:
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(FAVOURITE_TILE_HEIGHT)
+            .heightIn(min = FAVOURITE_TILE_HEIGHT)
     ) {
         AsyncImage(
             model = photoRequest(photoUri),
-            contentDescription = name,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.matchParentSize()
         )
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(Color.Transparent, Color(0xCC000000)),
@@ -294,7 +296,7 @@ private fun FavoriteTileInitialsContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(FAVOURITE_TILE_HEIGHT)
+            .heightIn(min = FAVOURITE_TILE_HEIGHT)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

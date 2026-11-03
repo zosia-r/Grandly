@@ -51,20 +51,19 @@ class RemindersScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun withReminders_rendersItemsAndStatusButtons() {
+    fun withReminders_rendersItemsAndActionButtons() {
         val list = listOf(
             ReminderItem(1L, "Leki rano", "08:00", ReminderCategory.MEDICATION, isDone = false, isNext = true),
-            ReminderItem(2L, "Pomiar ciśnienia", "12:00", ReminderCategory.MEASUREMENT, isDone = true, isNext = false)
+            ReminderItem(2L, "Pomiar ciśnienia", "12:00", ReminderCategory.MEASUREMENT, isDone = false, isNext = false)
         )
         show(list)
 
         rule.onNodeWithText("08:00").assertIsDisplayed()
         rule.onNodeWithText("Leki rano").assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.btn_task_do)).assertIsDisplayed()
 
         rule.onNodeWithText("12:00").assertIsDisplayed()
         rule.onNodeWithText("Pomiar ciśnienia").assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.btn_task_done)).assertIsDisplayed()
+        rule.onAllNodesWithText(str(R.string.btn_task_do)).assertCountEquals(2)
     }
 
     @Test

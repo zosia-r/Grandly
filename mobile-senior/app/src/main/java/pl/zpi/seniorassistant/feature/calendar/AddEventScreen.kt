@@ -1,7 +1,7 @@
 package pl.zpi.seniorassistant.feature.calendar
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,7 +22,6 @@ import pl.zpi.seniorassistant.feature.common.rememberTimeState
 import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
 import java.time.LocalDateTime
 
-// Events that last the whole day are stored at midnight, the same as on the web
 private const val ALL_DAY_TIME = "00:00"
 
 private val EVENT_CATEGORIES = listOf(
@@ -39,7 +38,6 @@ fun AddEventScreen(
     now: () -> LocalDateTime = { LocalDateTime.now() },
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
     val pastMessage = stringResource(R.string.error_event_in_past)
     var selectedCategory by remember { mutableStateOf(EVENT_CATEGORIES.first()) }
     val defaultCategoryName = stringResource(selectedCategory.displayNameRes)
@@ -49,13 +47,19 @@ fun AddEventScreen(
     val isAllDay = selectedCategory == ReminderCategory.BIRTHDAY
 
     var selectedDate by remember { mutableStateOf(now().toLocalDate()) }
+    var showPastError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(selectedDate, time.hour, time.minute, isAllDay) {
+        showPastError = false
+    }
+
 
     AddFormScreen(
         title = stringResource(R.string.title_new_event),
         onBackClick = onBackClick,
         onSaveClick = {
             if (isInThePast(selectedDate, time.hour, time.minute, isAllDay, now())) {
-                Toast.makeText(context, pastMessage, Toast.LENGTH_LONG).show()
+                showPastError = true
             } else {
                 viewModel.addEvent(
                     title = title,
@@ -66,6 +70,7 @@ fun AddEventScreen(
                 onEventSaved()
             }
         },
+        errorMessage = if (showPastError) pastMessage else null,
         modifier = modifier
     ) {
         FormSection(title = stringResource(R.string.section_select_type)) {

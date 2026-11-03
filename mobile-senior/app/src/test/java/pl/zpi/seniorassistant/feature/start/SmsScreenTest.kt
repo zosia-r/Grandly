@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Telephony
 import android.speech.RecognizerIntent
 import androidx.activity.result.ActivityResult
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,6 +28,8 @@ import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.data.model.SmsMessage
+import pl.zpi.seniorassistant.feature.start.sms.SmsBubble
+import pl.zpi.seniorassistant.feature.start.sms.SmsScreen
 
 class SmsScreenTest : ScreenTestBase() {
 
@@ -274,6 +277,35 @@ class SmsScreenTest : ScreenTestBase() {
     }
 
     @Test
+    fun smsBubble_click_invokesOnClick() {
+        var clicks = 0
+        setScreen {
+            SmsBubble(SmsMessage(1, "do przeczytania", 1L, false), onClick = { clicks++ })
+        }
+
+        rule.onNodeWithText("do przeczytania").performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun smsBubble_whileSpeaking_showsBodyAndStaysClickable() {
+        var clicks = 0
+        setScreen {
+            SmsBubble(
+                SmsMessage(1, "czytana wiadomość", 1L, true),
+                isSpeaking = true,
+                onClick = { clicks++ }
+            )
+        }
+
+        rule.onNodeWithText("czytana wiadomość").assertIsDisplayed()
+        rule.onNodeWithText("czytana wiadomość").performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
     fun contentObserver_reloadsMessagesOnlyWithReadSmsPermission() {
         show()
         openConversation()
@@ -458,7 +490,7 @@ class SmsScreenTest : ScreenTestBase() {
         setScreen {
             SmsScreen(
                 onBackClick = {},
-                modifier = androidx.compose.ui.Modifier,
+                modifier = Modifier,
                 viewModel = vm
             )
         }

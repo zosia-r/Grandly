@@ -19,7 +19,7 @@ import pl.zpi.seniorassistant.feature.reminders.RemindersScreen
 import pl.zpi.seniorassistant.feature.start.CallConfirmationScreen
 import pl.zpi.seniorassistant.feature.start.CallScreen
 import pl.zpi.seniorassistant.feature.start.DialpadScreen
-import pl.zpi.seniorassistant.feature.start.SmsScreen
+import pl.zpi.seniorassistant.feature.start.sms.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 import pl.zpi.seniorassistant.feature.calendar.CalendarScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosScreen

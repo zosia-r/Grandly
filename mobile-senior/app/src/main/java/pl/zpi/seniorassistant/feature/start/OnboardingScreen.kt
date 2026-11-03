@@ -1,12 +1,18 @@
 package pl.zpi.seniorassistant.feature.start
 
 import android.Manifest
+import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.provider.Telephony
+import android.util.Log
+import androidx.core.app.ActivityCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -24,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -75,7 +83,15 @@ fun OnboardingScreen(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         arePermissionsGranted = checkAdditionalPermissions(context)
-        isDefaultSms = Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+        isDefaultSms = isDefaultSmsAppSafe(context)
+        if (!arePermissionsGranted) {
+            val activity = context.findActivity()
+            val permanentlyDenied = activity != null && neededPermissions().any {
+                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+            }
+            if (permanentlyDenied) openAppSettings(context)
+        }
     }
 
     val defaultSmsLauncher = rememberLauncherForActivityResult(
@@ -83,11 +99,7 @@ fun OnboardingScreen(
     ) {
         isDefaultSms = isDefaultSmsAppSafe(context)
 
-        val neededPermissions = mutableListOf(Manifest.permission.READ_CONTACTS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            neededPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        permissionLauncher.launch(neededPermissions.toTypedArray())
+        permissionLauncher.launch(neededPermissions().toTypedArray())
     }
 
     Surface(
@@ -106,7 +118,8 @@ fun OnboardingScreen(
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -162,7 +175,8 @@ fun OnboardingScreen(
                             text = stringResource(R.string.onboarding_steps_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
 
@@ -196,25 +210,33 @@ fun OnboardingScreen(
                 ElevatedButton(
                     onClick = {
                         if (!isDefaultSms) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                val roleManager = context.getSystemService(RoleManager::class.java)
-                                if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
-                                    defaultSmsLauncher.launch(
-                                        roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS)
-                                    )
+                            val launched = try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    val roleManager = context.getSystemService(RoleManager::class.java)
+                                    if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
+                                        defaultSmsLauncher.launch(
+                                            roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS)
+                                        )
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                } else {
+                                    val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).apply {
+                                        putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, context.packageName)
+                                    }
+                                    defaultSmsLauncher.launch(intent)
+                                    true
                                 }
-                            } else {
-                                val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).apply {
-                                    putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, context.packageName)
-                                }
-                                defaultSmsLauncher.launch(intent)
+                            } catch (e: Exception) {
+                                Log.e("Onboarding", "Default SMS request failed", e)
+                                false
+                            }
+                            if (!launched) {
+                                openDefaultAppsSettings(context)
                             }
                         } else {
-                            val neededPermissions = mutableListOf(Manifest.permission.READ_CONTACTS)
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                neededPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                            permissionLauncher.launch(neededPermissions.toTypedArray())
+                            permissionLauncher.launch(neededPermissions().toTypedArray())
                         }
                     },
                     modifier = Modifier
@@ -325,6 +347,52 @@ private fun InstructionStep(
             modifier = Modifier.weight(1f)
         )
     }
+}
+
+private fun neededPermissions(): List<String> {
+    val permissions = mutableListOf(Manifest.permission.READ_CONTACTS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    return permissions
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
+private fun startSafely(context: Context, intent: Intent): Boolean {
+    return try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: Exception) {
+        Log.e("Onboarding", "Cannot start $intent", e)
+        false
+    }
+}
+
+private fun openAppSettings(context: Context) {
+    startSafely(
+        context,
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    )
+}
+
+private fun openDefaultAppsSettings(context: Context) {
+    val opened = startSafely(context, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) ||
+        startSafely(
+            context,
+            Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(
+                Telephony.Sms.Intents.EXTRA_PACKAGE_NAME,
+                context.packageName
+            )
+        )
+    if (!opened) openAppSettings(context)
 }
 
 private fun checkAdditionalPermissions(context: Context): Boolean {

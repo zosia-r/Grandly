@@ -11,7 +11,6 @@ import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import org.robolectric.shadows.ShadowToast
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 import java.time.LocalDateTime
 
@@ -108,7 +107,7 @@ class AddReminderScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
-        assertEquals(str(R.string.error_reminder_in_past), ShadowToast.getTextOfLatestToast())
+        rule.onNodeWithText(str(R.string.error_reminder_in_past)).assertIsDisplayed()
     }
 
     @Test

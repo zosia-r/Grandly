@@ -3,9 +3,10 @@ import { IconTile } from '../../components/ui';
 import { getTone, type Tone } from '../../components/tone';
 import { alertAccentTone, alertIcon, formatAlertTime, type AlertItem } from './alerts-data';
 import { useAlerts } from './alerts-context';
+import { useSeniors } from '../seniors/seniors-context';
 import { AlertDetailsModal } from './AlertDetailsModal';
 
-const AlertListRow = ({ alert, onClick }: { alert: AlertItem; onClick: () => void }) => {
+const AlertListRow = ({ alert, timeZone, onClick }: { alert: AlertItem; timeZone: string; onClick: () => void }) => {
   const accent = alertAccentTone(alert.severity);
   const tone: Tone = alert.isRead ? 'gray' : accent;
 
@@ -26,13 +27,14 @@ const AlertListRow = ({ alert, onClick }: { alert: AlertItem; onClick: () => voi
         <span className="block text-sm mt-0.5 text-gray-700 font-medium">{alert.title}</span>
       </span>
 
-      <span className="text-xs text-gray-400 italic flex-shrink-0">{formatAlertTime(alert.timestamp)}</span>
+      <span className="text-xs text-gray-400 italic flex-shrink-0">{formatAlertTime(alert.timestamp, timeZone)}</span>
     </button>
   );
 };
 
 export const AlertList = ({ alerts }: { alerts: AlertItem[] }) => {
   const { alerts: allAlerts, markAsRead } = useAlerts();
+  const timeZone = useSeniors().selectedSenior?.timezone ?? 'UTC';
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const selected = allAlerts.find((a) => a.id === selectedId);
@@ -46,11 +48,11 @@ export const AlertList = ({ alerts }: { alerts: AlertItem[] }) => {
     <>
       <div className="flex flex-col gap-3">
         {alerts.map((alert) => (
-          <AlertListRow key={alert.id} alert={alert} onClick={() => openAlert(alert)} />
+          <AlertListRow key={alert.id} alert={alert} timeZone={timeZone} onClick={() => openAlert(alert)} />
         ))}
       </div>
 
-      {selected && <AlertDetailsModal alert={selected} onClose={() => setSelectedId(null)} />}
+      {selected && <AlertDetailsModal alert={selected} timeZone={timeZone} onClose={() => setSelectedId(null)} />}
     </>
   );
 };

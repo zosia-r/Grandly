@@ -9,11 +9,11 @@
 - Moduł opcjonalny, tylko dla seniora połączonego z opiekunem.
 
 ## 2. Zgoda
-- Jedna zgoda na cały moduł głosu: nagrywanie, analizę, przechowywanie wyników i udostępnianie ich opiekunowi. Tekst niżej (§7).
+- Jedna zgoda na cały moduł głosu: nagrywanie, analizę, przechowywanie wyników i udostępnianie ich opiekunowi. Tekst niżej.
 - Moduł jest **opcjonalny**. Bez zgody reszta aplikacji działa normalnie.
 - Zgoda czytana też głosem - wytyczne WCAG.
-- Zgoda odnawiana co 6 mies. i po każdej istotnej zmianie.
-- Proste wycofanie zgody - usuwamy wszystkie dane.
+- **Zgoda wygasa po pół roku** (i po każdej istotnej zmianie tekstu). Wygasła zgoda działa jak brak zgody: nowe ćwiczenia są zablokowane, a aplikacja prosi o zgodę jeszcze raz. Dotychczasowe wyniki i norma zostają do ponownej zgody.
+- Proste wycofanie zgody - usuwamy wszystkie nagrania i wyniki. Zostaje tylko zapis o zgodzie i jej wycofaniu.
 
 ## 3. Przechowywanie danych
 
@@ -21,18 +21,21 @@
 |---|---|---|
 | Surowe audio (telefon) | prywatny katalog aplikacji | Usuwamy po udanym wysłaniu. |
 | Surowe audio (serwer) | Firebase Storage, region UE | Usuwamy po przetworzeniu nagrania. |
-| Transkrypt | Firebase Storage, obok audio | Usuwamy po przetworzeniu nagrania. Zostają tylko liczniki w cechach. |
+| Transkrypt | Tylko na naszym serwerze (voice-worker), nie trafia do chmury | Usuwamy zaraz po wyliczeniu cech. Zostają tylko liczniki w cechach. |
 | Cechy akustyczne i językowe | PostgreSQL, schemat `voice` | Trzymamy (norma osobista), pod ID bez imienia |
-| Wynik / trend / wskaźniki | PostgreSQL, schemat `voice` | Trzymamy, widzi opiekun |
+| Wynik / trend / wskaźniki | PostgreSQL, schemat `voice` | Trzymamy, widzi opiekun w panelu |
 | Metadane | PostgreSQL, schemat `voice` | Trzymamy: data, wariant zadania, jakość nagrania. |
-| Zgoda | PostgreSQL, schemat `voice` | Trzymamy historię (data, wersja tekstu, data wycofania). |
+| Zgoda | PostgreSQL, schemat `voice` | Trzymamy historię (data, wersja tekstu, data wygaśnięcia, data wycofania). |
 
-- Wycofanie zgody lub usunięcie konta → usuwamy dane seniora ze schematu `voice` (cascade) i jego pliki z Firebase Storage.
+- **Wycofanie zgody** → usuwamy sesje, nagrania, cechy, wyniki i normę seniora oraz jego pliki z Firebase Storage. Historia zgody zostaje (z datą wycofania).
+- **Usunięcie konta** → usuwamy wszystkie dane seniora ze schematu `voice` (cascade), łącznie z historią zgód, i jego pliki z Firebase Storage.
+- **Wygaśnięcie zgody** → niczego nie usuwamy, dane czekają na ponowną zgodę.
 
 ## 4. Etyka modelu
-- **Fałszywy alarm = realna szkoda**. Alert tylko przy utrzymującym się odchyleniu, nie po jednej sesji.
-- **Komunikat bez etykiet** (żadnego „MCI”, „demencja”). Przykład: „Zauważyliśmy zmiany w ćwiczeniach. Mogą wynikać ze zmęczenia, snu, leków czy nastroju. Warto porozmawiać z lekarzem.”
-- **Wskaźniki dla opiekuna w zrozumiałej formie** – względem normy seniora („jak zwykle” / „poniżej zwykłego poziomu”), nie jako surowe liczby.
+- **Fałszywy alarm = realna szkoda**. Nie wysyłamy alertów ani powiadomień, opiekun widzi wyniki tylko po wejściu do panelu. Zmianę pokazujemy dopiero przy utrzymującym się odchyleniu (3 kolejne sesje), nie po jednej sesji.
+- **Opis w panelu bez etykiet** (żadnego „MCI”, „demencja”). Przykład: „Zauważyliśmy zmiany w ćwiczeniach. Mogą wynikać ze zmęczenia, snu, leków czy nastroju. Warto porozmawiać z lekarzem.”
+- **Wskaźniki dla opiekuna w zrozumiałej formie** – względem normy seniora („jak zwykle” / „ostatnio trochę niżej niż zwykle”).
+- **Prawdopodobieństwo z modelu** opiekun też widzi, ale jako sygnał pomocniczy, z wyraźnym opisem, że to nie diagnoza i że model nie był sprawdzany na polskiej mowie.
 - **Kontrola jakości nagrań.** Szum, za cicho - wyraźny sygnał, a nie gorsze wyniki.
 - **Przejrzystość.** Senior wie, że ćwiczenie służy też analizie.
 - **Nie trenujemy** modelu dalej na danych użytkowników.
@@ -52,13 +55,15 @@
 > - Wyniki porównujemy z Pani/Pana wcześniejszymi ćwiczeniami.
 >
 > **Kto widzi wyniki?**
-> - Pani/Pana opiekun w aplikacji. Widzi wyniki ćwiczeń i dostanie informację, jeśli wyraźnie się zmienią.
+> - Pani/Pana opiekun w aplikacji. Widzi wyniki ćwiczeń i to, jak zmieniają się w czasie.
 >
 > **Ważne**
 > - To **nie jest badanie lekarskie** i nie stawia diagnozy. Zmiany w wynikach mogą mieć
 >   wiele zwykłych przyczyn, np. zmęczenie, gorszy sen albo leki.
 >   W razie wątpliwości warto porozmawiać z lekarzem.
 > - Ćwiczenia są **dobrowolne**. Bez nich aplikacja działa tak samo.
+> - Zgoda jest ważna **pół roku**. Potem zapytamy Panią/Pana o nią jeszcze raz.
+>   Do tego czasu zachowamy wyniki ćwiczeń.
 > - W każdej chwili może Pani/Pan **wycofać zgodę** w Ustawieniach.
 >   Wtedy usuniemy wszystkie nagrania i wyniki ćwiczeń.
 > - Może Pani/Pan też poprosić o wgląd w swoje dane lub ich usunięcie.
@@ -71,4 +76,4 @@
 
 - Przycisk „Zgadzam się” nieaktywny, dopóki nie zaznaczy się checkboxa. „Nie teraz” musi być tak samo widoczny.
 - Przycisk „Przeczytaj na głos” (TTS) nad tekstem.
-- Zapisujemy w bazie: datę zgody, wersję tekstu zgody, datę wycofania.
+- Zapisujemy w bazie: datę zgody, wersję tekstu zgody, datę wygaśnięcia (data zgody + 6 mies.), datę wycofania.

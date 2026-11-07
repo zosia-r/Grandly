@@ -105,15 +105,47 @@ dc exec backend python -m app.db.seed_demo
 
 ## Updating
 
-After a merge to `main`:
+Once [automatic deployment](#automatic-deployment) is set up, every merge to `main` updates the server. By hand, on the server:
 
 ```
-cd ~/zpi
-git pull
-dc up -d --build
+~/zpi/deploy/update.sh
 ```
 
-The backend applies new migrations when it starts.
+It pulls `main`, rebuilds what changed and removes old images. The backend applies new migrations when it starts.
+
+## Automatic deployment
+
+The `Deploy` GitHub Action (`.github/workflows/deploy.yml`) connects to the server after every merge to `main` and runs `deploy/update.sh`, then checks that the site answers. It can also be started by hand: Actions > Deploy > Run workflow. Until `DEPLOY_HOST` is set it is skipped.
+
+GitHub gets its own SSH key, which the server lets run **only** `deploy/update.sh`: a leaked key could do nothing but a normal deployment.
+
+1. On your computer, create the key pair (no passphrase, GitHub has to use it unattended):
+
+   ```
+   ssh-keygen -t ed25519 -N "" -C "github-deploy" -f grandly-deploy
+   ```
+
+2. On the server, allow the public key (`grandly-deploy.pub`) for the script only: add one line to `~/.ssh/authorized_keys`, the word `restrict` and the command in front of the key:
+
+   ```
+   command="/home/azureuser/zpi/deploy/update.sh",restrict ssh-ed25519 AAAA... github-deploy
+   ```
+
+3. On your computer, get the server's own key, so GitHub can check it is talking to our server:
+
+   ```
+   ssh-keyscan <DOMAIN>
+   ```
+
+4. In the repository on GitHub: Settings > Secrets and variables > Actions (needs admin rights to the repository):
+   - **Secrets:** `DEPLOY_SSH_KEY` = the whole content of the private key file `grandly-deploy`; `DEPLOY_KNOWN_HOSTS` = the output of step 3.
+   - **Variables:** `DEPLOY_HOST` = `<DOMAIN>`; `DEPLOY_USER` = `azureuser`.
+
+5. Delete both `grandly-deploy` files from your computer; the key now lives only in GitHub and the server.
+
+6. Test it: Actions > Deploy > Run workflow.
+
+To turn it off, delete the `DEPLOY_HOST` variable.
 
 ## Backup
 
@@ -133,3 +165,4 @@ Copy the file to your computer with `scp`. To restore it into an empty database:
 - **No certificate / the site does not open:** `dc logs web`. Ports 80 and 443 must be open in the VM's Networking, and `DOMAIN` must be exactly the VM's DNS name.
 - **API errors:** `dc logs backend`, `dc logs worker`.
 - **Google sign-in fails in the panel:** the domain is missing in Firebase's Authorized domains.
+- **The Deploy action fails:** its log shows the output of `deploy/update.sh`. `Host key verification failed` means `DEPLOY_KNOWN_HOSTS` does not match the server (e.g. the VM was recreated): repeat step 3 of [Automatic deployment](#automatic-deployment).

@@ -1,0 +1,49 @@
+name: Deploy
+
+# Updates the production server after every merge to main; can also be started by hand
+# (Actions > Deploy > Run workflow). Setup: deploy/README.md, "Automatic deployment".
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      # The mobile app is not on the server
+      - "mobile-senior/**"
+  workflow_dispatch:
+
+# One deployment at a time, the next one waits instead of cancelling a running one
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Off until the server is set up and DEPLOY_HOST is set
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 30
+
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      SERVER_USER: ${{ vars.DEPLOY_USER }}
+
+    steps:
+      - name: Update the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # The server's own key, so the connection cannot be taken over on the way
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          # The server lets this key run only deploy/update.sh, whatever is asked for
+          ssh -i ~/.ssh/deploy_key -o ServerAliveInterval=30 "$SERVER_USER@$HOST"
+
+      - name: Check that the site answers
+        run: >
+          curl --fail --silent --show-error --output /dev/null
+          --retry 10 --retry-delay 6 --retry-all-errors
+          "https://$HOST/openapi.json"

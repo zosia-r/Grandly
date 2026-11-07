@@ -81,6 +81,21 @@ How it works:
 - Browsers that unsubscribed (the push service answers 404 or 410) are removed.
 - Web Push needs `https://` or `localhost`; on an iPhone only in the panel added to the Home Screen.
 
+## Voice exercise
+
+The weekly voice exercise of the senior (design: `voice_architecture.md`). Its tables live in a separate PostgreSQL schema, `voice`, all hanging on `seniors` with `ON DELETE CASCADE`.
+
+Available so far, all from the senior's own phone:
+
+- `GET / POST /api/v1/voice/consent` - the consent's state (`NONE`, `ACTIVE`, `EXPIRED`, `WITHDRAWN`) and granting it for 6 months. Granting again while it is valid returns the same consent.
+- `POST /api/v1/voice/sessions` - starts a session with a recording for each task (SFT, PFT, CTD) in the next variant of its rotation; the senior's open session is returned instead of a new one. Needs a valid consent.
+- `GET /api/v1/voice/sessions/current` - the open session, e.g. after an app restart.
+- `POST /api/v1/voice/sessions/{id}/complete` - closes the session for processing, also with 1-2 recordings uploaded.
+
+The worker closes sessions left open for 24 hours: with an uploaded recording they are queued, without one they expire.
+
+Not there yet: uploading recordings, withdrawing the consent, the task variants themselves (to be seeded once chosen), the voice-worker and the caregiver's trend.
+
 ## Running tests
 
 ### First-time setup

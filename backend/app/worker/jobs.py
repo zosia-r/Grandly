@@ -11,12 +11,14 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Interval, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.alert import Alert, AlertType
 from app.models.category import Category
 from app.models.occurrence import Occurrence, OccurrenceStatus
 from app.models.reminder import Reminder
 from app.models.senior import Senior
+from app.models.voice import OPEN_SESSION_STATUSES, VoiceSession, VoiceSessionStatus
 from app.models.wake_up import WakeUp
 from app.models.worker_state import WorkerState
 from app.services.occurrence_calculation import local_to_utc
@@ -26,6 +28,9 @@ from app.services.push_service import PUSH_MAX_AGE, send_alerts
 # A deadline passed longer ago than this (e.g. the worker was stopped) still makes the
 # occurrence MISSED, but the caregiver gets no alert about something that old
 ALERT_MAX_DELAY = timedelta(hours=24)
+
+# A voice session the phone has not closed by then is closed by the worker
+VOICE_SESSION_MAX_OPEN = timedelta(hours=24)
 
 
 async def save_due_occurrences(db: AsyncSession, now: datetime) -> int:
@@ -138,6 +143,31 @@ async def alert_missing_wake_ups(db: AsyncSession, now: datetime) -> int:
 
     await db.commit()
     return raised
+
+
+async def close_abandoned_voice_sessions(db: AsyncSession, now: datetime) -> int:
+    """Close voice sessions the phone has not closed within a day: with an uploaded
+    recording they go to the voice-worker's queue, without one they expire.
+    Returns the number closed.
+    """
+    sessions = await db.scalars(
+        select(VoiceSession)
+        .where(
+            VoiceSession.status.in_(OPEN_SESSION_STATUSES),
+            VoiceSession.created_at <= now - VOICE_SESSION_MAX_OPEN,
+        )
+        .options(selectinload(VoiceSession.recordings))
+    )
+
+    closed = 0
+    for session in sessions:
+        uploaded = any(recording.uploaded_at is not None for recording in session.recordings)
+        session.status = VoiceSessionStatus.QUEUED if uploaded else VoiceSessionStatus.EXPIRED
+        session.completed_at = now
+        closed += 1
+
+    await db.commit()
+    return closed
 
 
 async def push_alerts(db: AsyncSession, now: datetime) -> int:

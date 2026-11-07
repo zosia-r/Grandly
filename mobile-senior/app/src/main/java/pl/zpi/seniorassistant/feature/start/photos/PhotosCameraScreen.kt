@@ -5,7 +5,6 @@ import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.MediaStore
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -64,7 +63,6 @@ private fun requiredCameraPermissions(): Array<String> {
 
 @Composable
 internal fun PhotosCameraScreen(
-    onPhotoTaken: () -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
@@ -90,8 +88,6 @@ internal fun PhotosCameraScreen(
     LaunchedEffect(Unit) {
         if (!hasPermissions) permissionLauncher.launch(requiredCameraPermissions())
     }
-
-    BackHandler(onBack = onCancel)
 
     val cameraController = remember {
         LifecycleCameraController(context).apply {
@@ -181,10 +177,7 @@ internal fun PhotosCameraScreen(
                 takePicture(
                     context = context,
                     controller = cameraController,
-                    onSaved = {
-                        isSaving = false
-                        onPhotoTaken()
-                    },
+                    onSaved = { isSaving = false },
                     onError = {
                         isSaving = false
                         hasError = true

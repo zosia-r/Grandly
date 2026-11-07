@@ -85,6 +85,8 @@
     <string name="open_reminder">Open reminder</string>
     <string name="read_mesage">Read message.</string>
     <string name="no_voice">There is no english voice on this phone. Install it in the phone settings.</string>
+    <string name="error_title_required">Enter a description to save.</string>
+
 
 
     <!-- Recurrence Types -->

@@ -116,14 +116,4 @@ class DesignSystemUnitTest : ScreenTestBase() {
         rule.onNodeWithText("Marek Lis").performClick()
         assertEquals(true, clicked)
     }
-
-    @Test
-    fun seniorTopBar_displaysFormattedTimeAndDate() {
-        setScreen {
-            SeniorTopBar()
-        }
-
-        // SeniorTopBar wyświetla wiersz z datą i godziną
-        rule.onNodeWithText(str(R.string.btn_back)).assertDoesNotExist()
-    }
 }

@@ -12,19 +12,46 @@ class NavRouteTest {
 
     @Test
     fun navRoute_staticRouteStrings() {
+        assertEquals("onboarding", NavRoute.Onboarding.route)
+        assertEquals("pairing", NavRoute.Pairing.route)
         assertEquals("start", NavRoute.Start.route)
         assertEquals("call", NavRoute.Call.route)
         assertEquals("sms", NavRoute.Sms.route)
         assertEquals("reminders", NavRoute.Reminders.route)
         assertEquals("add_reminder", NavRoute.AddReminder.route)
         assertEquals("calendar", NavRoute.Calendar.route)
-        assertEquals("add_event", NavRoute.AddEvent.route)
+        assertEquals("add_event?date={date}", NavRoute.AddEvent.route)
         assertEquals("alarm", NavRoute.Alarm.route)
+    }
+
+    @Test
+    fun addEvent_createRoute_withAndWithoutDate() {
+        assertEquals("add_event", NavRoute.AddEvent.createRoute())
+        assertEquals(
+            "add_event?date=2026-11-10",
+            NavRoute.AddEvent.createRoute(java.time.LocalDate.of(2026, 11, 10))
+        )
     }
 
     @Test
     fun photos_routeString() {
         assertEquals("photos", NavRoute.Photos.route)
+    }
+
+    @Test
+    fun smsConversation_createRoute_encodesNameAndNumber() {
+        assertEquals(
+            "sms_conversation/Jan%20Kowalski/%2B48%20500%20100%20200",
+            NavRoute.SmsConversation.createRoute("Jan Kowalski", "+48 500 100 200")
+        )
+        assertEquals("sms_conversation/Anna/123", NavRoute.SmsConversation.createRoute("Anna", "123"))
+    }
+
+    @Test
+    fun photosRoutes_formatIndexInPath() {
+        assertEquals("photos_viewer/2", NavRoute.PhotosViewer.createRoute(2L))
+        assertEquals("photos_fullscreen/17", NavRoute.PhotosFullscreen.createRoute(17L))
+        assertEquals("photos_camera", NavRoute.PhotosCamera.route)
     }
 
     @Test

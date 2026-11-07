@@ -30,13 +30,9 @@ interface ReminderDao {
     @Query("DELETE FROM reminders WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
-    // Updates the rows in place instead of deleting and inserting them again: the local id of
-    // an occurrence must stay the same across downloads, because the screens and the alarms
-    // refer to it (a new id made the open "details" screen lose its reminder)
     @Transaction
     suspend fun replaceRemindersForRange(startDate: String, endDate: String, newReminders: List<ReminderEntity>) {
         val inRange = getSyncedInRange(startDate, endDate)
-        // The whole table, not only the range: a moved occurrence may be stored outside of it
         val idsByKey = getAllWithRemoteKey().associate { (it.remoteId to it.originalScheduledAt) to it.id }
 
         val incoming = newReminders.map { reminder ->

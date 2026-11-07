@@ -36,9 +36,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +62,7 @@ import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
 import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -76,6 +79,84 @@ class TimeState(initialHour: Int = 12, initialMinute: Int = 0) {
 @Composable
 fun rememberTimeState(initialHour: Int = 12, initialMinute: Int = 0): TimeState =
     remember { TimeState(initialHour, initialMinute) }
+
+@Stable
+class EntryFormState(
+    initialCategory: ReminderCategory,
+    initialDate: LocalDate,
+    val time: TimeState
+) {
+    var category by mutableStateOf(initialCategory)
+    var date by mutableStateOf(initialDate)
+    var title by mutableStateOf("")
+    var showTitleError by mutableStateOf(false)
+    var showPastError by mutableStateOf(false)
+
+    fun updateTitle(value: String) {
+        title = value
+        if (value.isNotBlank()) showTitleError = false
+    }
+
+    fun clearPastError() {
+        showPastError = false
+    }
+
+    fun saveIfValid(allDay: Boolean, now: LocalDateTime, onValid: () -> Unit) {
+        val titleMissing = title.isBlank()
+        val inThePast = isInThePast(date, time.hour, time.minute, allDay, now)
+        showTitleError = titleMissing
+        showPastError = inThePast
+        if (!titleMissing && !inThePast) onValid()
+    }
+}
+
+@Composable
+fun rememberEntryFormState(
+    categories: List<ReminderCategory>,
+    initialDate: LocalDate
+): EntryFormState {
+    val time = rememberTimeState()
+    val state = remember { EntryFormState(categories.first(), initialDate, time) }
+    LaunchedEffect(state.date, state.time.hour, state.time.minute, state.category) {
+        state.clearPastError()
+    }
+    return state
+}
+
+@Composable
+fun EntryFormSections(
+    state: EntryFormState,
+    categories: List<ReminderCategory>,
+    minDate: LocalDate,
+    showTime: Boolean = true,
+    dateTitle: String = stringResource(R.string.section_select_date)
+) {
+    FormSection(title = stringResource(R.string.section_select_type)) {
+        CategoryPicker(
+            categories = categories,
+            selected = state.category,
+            onSelect = { category, _ -> state.category = category }
+        )
+    }
+
+    FormSection(title = stringResource(R.string.section_name)) {
+        TitleField(value = state.title, onValueChange = state::updateTitle, isError = state.showTitleError)
+    }
+
+    FormSection(title = dateTitle) {
+        DatePickerButton(
+            date = state.date,
+            onDateSelected = { state.date = it },
+            minDate = minDate
+        )
+    }
+
+    if (showTime) {
+        FormSection(title = stringResource(R.string.section_select_time)) {
+            TimePickerButton(time = state.time)
+        }
+    }
+}
 
 @Composable
 fun AddFormScreen(
@@ -282,16 +363,19 @@ private fun CategoryCard(
 fun TitleField(
     value: String,
     onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isError: Boolean = false
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
+        isError = isError,
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            errorBorderColor = MaterialTheme.seniorColors.red.strong
         ),
         textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
     )
@@ -393,7 +477,9 @@ fun DatePickerButton(
 private fun FormErrorMessage(text: String) {
 
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth().semantics{ liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.seniorColors.red.soft),
         border = BorderStroke(2.dp, MaterialTheme.seniorColors.red.strong)

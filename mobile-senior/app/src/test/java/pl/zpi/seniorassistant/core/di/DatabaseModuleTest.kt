@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import pl.zpi.seniorassistant.data.database.AppDatabase
+import pl.zpi.seniorassistant.data.database.CategoryDao
 import pl.zpi.seniorassistant.data.database.ReminderDao
 
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +34,26 @@ class DatabaseModuleTest {
         assertNotNull(db)
         assertNotNull(db.openHelper)
         assertEquals("senior_assistant_db", db.openHelper.databaseName)
+        db.close()
+    }
+
+    @Test
+    fun provideCategoryDao_returnsDaoFromAppDatabase() {
+        val mockDatabase = mockk<AppDatabase>()
+        val mockDao = mockk<CategoryDao>()
+        every { mockDatabase.categoryDao() } returns mockDao
+
+        val dao = DatabaseModule.provideCategoryDao(mockDatabase)
+
+        assertEquals(mockDao, dao)
+        verify(exactly = 1) { mockDatabase.categoryDao() }
+    }
+
+    @Test
+    fun provideAppDatabase_hasTheCategoriesTable() {
+        val db = DatabaseModule.provideAppDatabase(context)
+
+        assertNotNull(db.categoryDao())
         db.close()
     }
 

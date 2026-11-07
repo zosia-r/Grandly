@@ -102,6 +102,7 @@
     <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła. Wybierz późniejszą godzinę.</string>
     <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości. Wybierz późniejszą datę i godzinę.</string>
     <string name="open_reminder">Otwórz przypomnienie</string>
+    <string name="error_title_required">Wpisz opis, aby zapisać.</string>
 
     <!-- Recurrence Types -->
     <string name="recurrence_once">Tylko raz</string>

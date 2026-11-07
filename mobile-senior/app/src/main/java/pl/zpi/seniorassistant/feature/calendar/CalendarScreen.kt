@@ -2,6 +2,7 @@ package pl.zpi.seniorassistant.feature.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.semantics.Role
 
 data class CalendarEvent(
     val id: Long,
@@ -44,6 +46,7 @@ data class CalendarEvent(
 @Composable
 fun CalendarScreen(
     onAddEventClick: () -> Unit,
+    onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
@@ -155,7 +158,9 @@ fun CalendarScreen(
                     CalendarDayRow(
                         date = date,
                         isToday = date == today,
-                        events = dayEvents
+                        events = dayEvents,
+                        onClick = { onDayClick(date) },
+                        enabled = !date.isBefore(today)
                     )
                 }
             }
@@ -194,6 +199,8 @@ fun CalendarDayRow(
     date: LocalDate,
     isToday: Boolean,
     events: List<CalendarEvent>,
+    onClick: () -> Unit = {},
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val dayNameFormatter = remember {
@@ -209,6 +216,7 @@ fun CalendarDayRow(
         modifier = modifier
             .fillMaxWidth()
             .then(borderModifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 if (isToday) stateDescription = todayLabel
             },

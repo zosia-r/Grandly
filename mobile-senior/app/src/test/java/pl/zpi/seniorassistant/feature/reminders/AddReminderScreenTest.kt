@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class AddReminderScreenTest : ScreenTestBase() {
@@ -31,6 +32,10 @@ class AddReminderScreenTest : ScreenTestBase() {
             now = { now },
             viewModel = vm
         )
+    }
+
+    private fun typeTitle(title: String = "Kontrola") {
+        rule.onNode(hasSetTextAction()).performTextInput(title)
     }
 
     @Test
@@ -77,15 +82,17 @@ class AddReminderScreenTest : ScreenTestBase() {
         var saved = false
         show(onSaved = { saved = true })
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(true, saved)
         verify(exactly = 1) {
             vm.addReminder(
-                title = str(R.string.category_medication),
+                title = "Kontrola",
                 category = ReminderCategory.MEDICATION,
                 timeLabel = "12:00",
-                reccurrenceType = RecurrenceType.ONCE
+                recurrence = RecurrenceType.ONCE,
+                date = LocalDate.of(2025, 5, 12)
             )
         }
     }
@@ -98,13 +105,14 @@ class AddReminderScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(false, saved)
-        verify(exactly = 0) { vm.addReminder(any(), any(), any(), any()) }
+        verify(exactly = 0) { vm.addReminder(any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun timeThatAlreadyPassedToday_showsAMessage() {
         show(now = LocalDateTime.of(2025, 5, 12, 13, 0))
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         rule.onNodeWithText(str(R.string.error_reminder_in_past)).assertIsDisplayed()
@@ -115,9 +123,39 @@ class AddReminderScreenTest : ScreenTestBase() {
         var saved = false
         show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 12, 0, 30))
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(true, saved)
+    }
+
+    @Test
+    fun saveWithoutTitle_isNotSaved() {
+        var saved = false
+        show(onSaved = { saved = true })
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(false, saved)
+        verify(exactly = 0) { vm.addReminder(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun saveWithoutTitle_showsTheTitleMessage() {
+        show()
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_title_required)).assertIsDisplayed()
+    }
+
+    @Test
+    fun saveWithoutTitle_inThePast_showsTheTitleMessageFirst() {
+        show(now = LocalDateTime.of(2025, 5, 12, 13, 0))
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_title_required)).assertIsDisplayed()
     }
 
     @Test

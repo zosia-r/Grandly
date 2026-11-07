@@ -24,8 +24,8 @@ class OccurrenceStatus(str, enum.Enum):
 class Occurrence(Base):
     """One concrete instance of a reminder.
 
-    Rows exist only for the near window and for instances with a status,
-    everything further ahead is calculated from the reminder's rule.
+    The worker stores every occurrence whose time has come, and the apps store the ones
+    they change in advance; everything further ahead is calculated from the reminder's rule.
     """
 
     __tablename__ = "occurrences"

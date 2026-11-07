@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from sqlalchemy import or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -14,6 +15,7 @@ from app.models.caregiver import Caregiver
 from app.models.occurrence import Occurrence, OccurrenceStatus
 from app.models.reminder import Reminder
 from app.models.senior import Senior
+from app.models.worker_state import WorkerState
 from app.schemas.category import CategoryResponse
 from app.schemas.occurrence import OccurrenceComplete, OccurrenceResponse, OccurrenceUpdate
 from app.services.occurrence_calculation import calculate_occurrences, is_occurrence_time
@@ -21,6 +23,9 @@ from app.services.senior_service import can_access_senior, get_accessible_senior
 
 # Enough for a month view of a calendar with the neighbouring weeks
 MAX_RANGE = timedelta(days=93)
+
+# Rows inserted with one statement, well below the limit of query parameters
+INSERT_BATCH_SIZE = 1000
 
 
 def validate_range(range_start: datetime, range_end: datetime) -> None:
@@ -52,8 +57,10 @@ async def list_occurrences_for_senior(
 ) -> list[OccurrenceResponse]:
     """Occurrences scheduled in [range_start, range_end), sorted by time.
 
-    Combines times calculated from the rules of active reminders with stored rows
-    (statuses, moved and cancelled instances, history of deleted reminders).
+    Combines stored rows (the history, also of deleted reminders and of the versions an
+    edited reminder had before, and instances changed in advance) with times calculated
+    from the rules of active reminders. Times the worker has already stored are not
+    calculated again, so the past stays as it was.
     For the senior's caregiver and the senior's own phone; anyone else gets 404.
     """
     validate_range(range_start, range_end)
@@ -68,6 +75,7 @@ async def list_occurrences_for_senior(
         )
     ).all()
     reminders_by_id = {reminder.id: reminder for reminder in reminders}
+    new_versions = {reminder.replaced_by_id for reminder in reminders if reminder.replaced_by_id}
 
     # Also rows whose original time is in the range: an instance moved out of the
     # range must not be calculated again from the rule
@@ -90,12 +98,22 @@ async def list_occurrences_for_senior(
         if range_start <= row.scheduled_at < range_end
     ]
 
+    saved_until = await get_saved_until(db)
+
     for reminder in reminders:
         if not reminder.is_active:
             continue
 
+        calculate_from = max(range_start, saved_until) if saved_until else range_start
+        if reminder.id in new_versions:
+            # Earlier times belong to the version before the edit
+            calculate_from = max(calculate_from, reminder.created_at)
+
+        if calculate_from >= range_end:
+            continue
+
         for time in calculate_occurrences(
-            reminder.starts_at_local, reminder.rrule, tz, range_start, range_end
+            reminder.starts_at_local, reminder.rrule, tz, calculate_from, range_end
         ):
             if (reminder.id, time) not in stored_keys:
                 items.append(_to_response(reminder, None, time))
@@ -192,15 +210,56 @@ async def update_occurrence(
     return _to_response(reminder, row, row.original_scheduled_at)
 
 
+async def get_saved_until(db: AsyncSession) -> datetime | None:
+    """Up to when the worker has stored every occurrence; None before its first run."""
+    return await db.scalar(select(WorkerState.occurrences_saved_until))
+
+
+async def store_due_occurrences(
+    db: AsyncSession,
+    reminder: Reminder,
+    tz: ZoneInfo,
+    saved_until: datetime | None,
+    until: datetime,
+) -> int:
+    """Store the reminder's occurrences before `until` that the worker has not stored yet,
+    as PENDING rows. Returns the number of new rows.
+
+    Times before the reminder was created were never real tasks, so they are skipped.
+    Rows that already exist (confirmed or moved in advance) are left as they are.
+    Does not commit.
+    """
+    start = max(saved_until, reminder.created_at) if saved_until else reminder.created_at
+    rows = [
+        {"reminder_id": reminder.id, "original_scheduled_at": time, "scheduled_at": time}
+        for time in calculate_occurrences(reminder.starts_at_local, reminder.rrule, tz, start, until)
+    ]
+
+    created = 0
+    for batch_start in range(0, len(rows), INSERT_BATCH_SIZE):
+        result = await db.execute(
+            insert(Occurrence)
+            .values(rows[batch_start:batch_start + INSERT_BATCH_SIZE])
+            .on_conflict_do_nothing(index_elements=["reminder_id", "original_scheduled_at"])
+        )
+        created += result.rowcount
+
+    return created
+
+
 async def _get_active_reminder(
     db: AsyncSession,
     reminder_id: UUID,
     principal: Caregiver | Senior,
 ) -> Reminder:
-    """The caller's reminder with its category; a deleted one gets 409."""
+    """The caller's reminder with its category; a deleted one gets 409.
+
+    A reminder replaced by an edit still accepts changes of its stored occurrences, e.g.
+    a confirmation sent by a phone that has not loaded the new version yet.
+    """
     reminder = await _get_accessible_reminder_with_category(db, reminder_id, principal)
 
-    if not reminder.is_active:
+    if not reminder.is_active and reminder.replaced_by_id is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Reminder is deleted",
@@ -216,7 +275,9 @@ async def _get_or_create_row(
 ) -> Occurrence:
     """The stored row of the occurrence, or a new PENDING one if the rule produces this time.
 
-    A time the rule does not produce gets 404.
+    A time the rule does not produce gets 404, as does a time without a row of a replaced
+    reminder: all its occurrences were stored when it was replaced, later ones are the new
+    version's.
     """
     row = await db.scalar(
         select(Occurrence).where(
@@ -230,7 +291,7 @@ async def _get_or_create_row(
 
     timezone_name = await db.scalar(select(Senior.timezone).where(Senior.id == reminder.senior_id))
 
-    if not is_occurrence_time(
+    if not reminder.is_active or not is_occurrence_time(
         reminder.starts_at_local,
         reminder.rrule,
         ZoneInfo(timezone_name),

@@ -18,22 +18,36 @@ interface ReminderDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(reminders: List<ReminderEntity>)
 
-    @Query("UPDATE reminders SET isDone = :isDone, isSynced = 0 WHERE id = :id")
-    suspend fun updateTaskCompletion(id: Long, isDone: Boolean)
-
-    @Query("UPDATE reminders SET pendingDelete = 1 WHERE id = :id")
-    suspend fun markForDelete(id: Long)
-
     @Query("DELETE FROM reminders WHERE id = :id")
     suspend fun deleteReminderDirectly(id: Long)
 
-    @Query("DELETE FROM reminders WHERE date >= :startDate AND date <= :endDate AND isSynced = 1")
-    suspend fun deleteSyncedRemindersForRange(startDate: String, endDate: String)
+    @Query("SELECT * FROM reminders WHERE date >= :startDate AND date <= :endDate AND isSynced = 1")
+    suspend fun getSyncedInRange(startDate: String, endDate: String): List<ReminderEntity>
+
+    @Query("SELECT * FROM reminders WHERE remoteId IS NOT NULL AND originalScheduledAt IS NOT NULL")
+    suspend fun getAllWithRemoteKey(): List<ReminderEntity>
+
+    @Query("DELETE FROM reminders WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     @Transaction
     suspend fun replaceRemindersForRange(startDate: String, endDate: String, newReminders: List<ReminderEntity>) {
-        deleteSyncedRemindersForRange(startDate, endDate)
-        insertAll(newReminders)
+        val inRange = getSyncedInRange(startDate, endDate)
+        val idsByKey = getAllWithRemoteKey().associate { (it.remoteId to it.originalScheduledAt) to it.id }
+
+        val incoming = newReminders.map { reminder ->
+            val existingId = idsByKey[reminder.remoteId to reminder.originalScheduledAt]
+            if (existingId != null) reminder.copy(id = existingId) else reminder
+        }
+
+        val keptIds = incoming.map { it.id }.toSet()
+        inRange
+            .map { it.id }
+            .filter { it !in keptIds }
+            .chunked(500)
+            .forEach { deleteByIds(it) }
+
+        insertAll(incoming)
     }
 
     @Query("SELECT * FROM reminders WHERE isSynced = 0 AND pendingDelete = 0")
@@ -41,4 +55,28 @@ interface ReminderDao {
 
     @Query("SELECT * FROM reminders WHERE pendingDelete = 1")
     suspend fun getPendingDeleteReminders(): List<ReminderEntity>
+
+    @Query("SELECT * FROM reminders WHERE localBatchId = :batchId")
+    suspend fun getByBatchId(batchId: String): List<ReminderEntity>
+
+    @Query("DELETE FROM reminders WHERE localBatchId = :batchId")
+    suspend fun deleteByBatchId(batchId: String)
+
+    @Query("UPDATE reminders SET isDone = 1, status = 'DONE', completedAt = :completedAt, isSynced = 0 WHERE id = :id")
+    suspend fun markDone(id: Long, completedAt: String)
+
+    @Query("SELECT * FROM reminders WHERE remoteId = :remoteId")
+    suspend fun getByRemoteId(remoteId: String): List<ReminderEntity>
+
+    @Query("UPDATE reminders SET pendingDelete = 1, isSynced = 0 WHERE remoteId = :remoteId")
+    suspend fun markReminderForDelete(remoteId: String)
+
+    @Query("DELETE FROM reminders WHERE remoteId = :remoteId")
+    suspend fun deleteByRemoteId(remoteId: String)
+
+    @Query("SELECT * FROM reminders WHERE pendingDelete = 0")
+    suspend fun getAllOnce(): List<ReminderEntity>
+
+    @Query("DELETE FROM reminders WHERE isSynced = 1")
+    suspend fun deleteAllSynced()
 }

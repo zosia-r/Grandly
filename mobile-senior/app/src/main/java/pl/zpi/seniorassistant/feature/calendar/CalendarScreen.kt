@@ -2,6 +2,7 @@ package pl.zpi.seniorassistant.feature.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,41 +17,51 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import java.time.DayOfWeek
+import pl.zpi.seniorassistant.core.utils.daysOfWeek
+import pl.zpi.seniorassistant.core.utils.startOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.material.icons.filled.Add
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.semantics.Role
 
 data class CalendarEvent(
     val id: Long,
     val title: String,
     val timeStr: String,
-    val date: LocalDate
+    val date: LocalDate,
+    val allDay: Boolean = false
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     onAddEventClick: () -> Unit,
+    onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
 
     val events by viewModel.events.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     var currentMonday by remember {
-        mutableStateOf(LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
+        mutableStateOf(LocalDate.now().startOfWeek())
     }
 
     val today = remember { LocalDate.now() }
 
     val weekDays = remember(currentMonday) {
-        (0..6).map { currentMonday.plusDays(it.toLong()) }
+        currentMonday.daysOfWeek()
     }
 
     val monthYearFormatter = remember {
@@ -58,6 +69,9 @@ fun CalendarScreen(
     }
 
     LaunchedEffect(currentMonday) {
+        viewModel.loadEventsForWeek(currentMonday)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.loadEventsForWeek(currentMonday)
     }
 
@@ -114,35 +128,44 @@ fun CalendarScreen(
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedButton(
                 onClick = {
-                    currentMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    currentMonday = today.startOfWeek()
                 },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = stringResource(R.string.calendar_back_to_today).uppercase(),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 16.sp
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.pullToRefresh(currentMonday) },
+            modifier = Modifier.weight(1f)
         ) {
-            items(weekDays, key = { it.toString() }) { date ->
-                val dayEvents = events[date] ?: emptyList()
-                CalendarDayRow(
-                    date = date,
-                    isToday = date == today,
-                    events = dayEvents
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(weekDays, key = { it.toString() }) { date ->
+                    val dayEvents = events[date] ?: emptyList()
+                    CalendarDayRow(
+                        date = date,
+                        isToday = date == today,
+                        events = dayEvents,
+                        onClick = { onDayClick(date) },
+                        enabled = !date.isBefore(today)
+                    )
+                }
             }
         }
+
         ElevatedButton(
             onClick = onAddEventClick,
             modifier = Modifier
@@ -176,6 +199,8 @@ fun CalendarDayRow(
     date: LocalDate,
     isToday: Boolean,
     events: List<CalendarEvent>,
+    onClick: () -> Unit = {},
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val dayNameFormatter = remember {
@@ -185,11 +210,16 @@ fun CalendarDayRow(
     val cardShape = RoundedCornerShape(20.dp)
     val cardBg = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     val borderModifier = if (isToday) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier
+    val todayLabel = stringResource(R.string.calendar_today_state)
 
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .then(borderModifier),
+            .then(borderModifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                if (isToday) stateDescription = todayLabel
+            },
         shape = cardShape,
         colors = CardDefaults.elevatedCardColors(containerColor = cardBg),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (isToday) 6.dp else 2.dp)
@@ -258,7 +288,7 @@ fun CalendarEventItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = event.timeStr.uppercase(),
+                text = (if (event.allDay) stringResource(R.string.label_all_day) else event.timeStr).uppercase(),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer

@@ -3,34 +3,56 @@ package pl.zpi.seniorassistant.feature.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.zpi.seniorassistant.core.utils.endOfWeek
+import pl.zpi.seniorassistant.core.utils.startOfWeek
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
 import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
+
+private val CALENDAR_CATEGORIES = setOf(
+    ReminderCategory.DOCTOR,
+    ReminderCategory.BIRTHDAY,
+    ReminderCategory.OTHER
+)
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val repository: RemindersRepository
 ) : ViewModel() {
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
     fun loadEventsForWeek(monday: LocalDate) {
-        val sunday = monday.plusDays(6)
+        viewModelScope.launch { fetchWeekOf(monday) }
+    }
+
+    fun pullToRefresh(monday: LocalDate) {
+        val fetch = viewModelScope.launch { fetchWeekOf(monday) }
         viewModelScope.launch {
-            repository.fetchAndSyncRemindersForRange(monday, sunday)
+            _isRefreshing.value = true
+            try {
+                withTimeout(2_000.milliseconds) { fetch.join() }
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 
     val events: StateFlow<Map<LocalDate, List<CalendarEvent>>> = repository.getAllReminders()
         .map { entities ->
             entities.filter { entity ->
-                val category = ReminderCategory.fromName(entity.categoryName)
-                category == ReminderCategory.DOCTOR || category == ReminderCategory.BIRTHDAY
+                ReminderCategory.fromName(entity.categoryName) in CALENDAR_CATEGORIES
             }.mapNotNull { entity ->
                 try {
                     val date = LocalDate.parse(entity.date)
@@ -38,7 +60,8 @@ class CalendarViewModel @Inject constructor(
                         id = entity.id,
                         title = entity.title,
                         timeStr = entity.timeLabel,
-                        date = date
+                        date = date,
+                        allDay = entity.allDay
                     )
                 } catch (e: DateTimeParseException) {
                     null
@@ -67,5 +90,9 @@ class CalendarViewModel @Inject constructor(
                 rule = null
             )
         }
+    }
+
+    private suspend fun fetchWeekOf(date: LocalDate) {
+        repository.fetchAndSyncRemindersForRange(date.startOfWeek(), date.endOfWeek())
     }
 }

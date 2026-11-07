@@ -1,3 +1,4 @@
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -7,6 +8,7 @@ from uuid import UUID
 import pytest
 from firebase_admin import auth as firebase_auth_module
 from httpx import ASGITransport, AsyncClient
+from pywebpush import WebPushException
 from sqlalchemy import func, insert, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -24,12 +26,15 @@ from app.models import (
     Category,
     Occurrence,
     OccurrenceStatus,
+    PushSubscription,
     Reminder,
     Senior,
     SeniorPairingCode,
     WakeUp,
+    WorkerState,
 )
 from app.schemas.caregiver import CaregiverResponse
+from app.services import push_service
 
 
 async def _create_test_database_if_missing() -> None:
@@ -202,6 +207,48 @@ def firebase_auth(monkeypatch) -> FakeFirebaseAuth:
     return fake
 
 
+class FakeWebPush:
+    """Stands in for the browsers' push services: records what would be sent."""
+
+    def __init__(self) -> None:
+        # One dict per message: endpoint, message (parsed JSON), ttl, urgency
+        self.sent: list[dict] = []
+        # Answer of the push service per endpoint: an HTTP status or an exception to raise;
+        # 201 when not given
+        self.answers: dict[str, int | Exception] = {}
+
+    async def __call__(self, subscription_info: dict, data: str, headers: dict, ttl: int, **_) -> None:
+        endpoint = subscription_info["endpoint"]
+        answer = self.answers.get(endpoint, 201)
+        if isinstance(answer, Exception):
+            raise answer
+        if answer > 202:
+            # Like the real one: any status above 202 raises, with the response attached
+            raise WebPushException("Push failed", response=SimpleNamespace(status_code=answer, text=""))
+
+        self.sent.append(
+            {"endpoint": endpoint, "message": json.loads(data), "ttl": ttl, "urgency": headers["Urgency"]}
+        )
+
+
+@pytest.fixture(autouse=True)
+def web_push(monkeypatch, engine) -> FakeWebPush:
+    """Keep every test away from the real push services, with Web Push turned on.
+
+    The immediate SOS push opens its own session; it uses the test database too.
+    """
+    fake = FakeWebPush()
+    monkeypatch.setattr(push_service, "webpush_async", fake)
+    monkeypatch.setattr(settings, "VAPID_PRIVATE_KEY", "test-private-key")
+    monkeypatch.setattr(settings, "VAPID_SUBJECT", "mailto:test@example.com")
+    monkeypatch.setattr(
+        push_service,
+        "AsyncSessionLocal",
+        async_sessionmaker(engine, expire_on_commit=False, autoflush=False),
+    )
+    return fake
+
+
 @pytest.fixture
 def make_caregiver(db):
     """Insert a caregiver directly in the database and return it as the API would.
@@ -311,15 +358,34 @@ def make_reminder(client, db, make_senior, as_caregiver, category_ids):
 
 
 @pytest.fixture
+def make_push_subscription(db):
+    """Insert a browser subscribed to the caregiver's notifications; returns its endpoint."""
+    counter = 0
+
+    async def _make(caregiver_id: str) -> str:
+        nonlocal counter
+        counter += 1
+        endpoint = f"https://fcm.googleapis.com/fcm/send/browser-{counter}"
+        db.add(PushSubscription(caregiver_id=UUID(caregiver_id), endpoint=endpoint, p256dh="key", auth="secret"))
+        await db.commit()
+        return endpoint
+
+    return _make
+
+
+@pytest.fixture
 def count_rows_per_table(db):
-    """Rows in every table except the fixed categories, e.g. {"seniors": 2, ...}."""
+    """Rows in every table that holds someone's data, e.g. {"seniors": 2, ...}.
+
+    Leaves out the fixed categories and the worker's own progress.
+    """
 
     async def _count() -> dict[str, int]:
         db.expire_all()
         return {
             table.name: await db.scalar(select(func.count()).select_from(table))
             for table in Base.metadata.sorted_tables
-            if table.name != Category.__tablename__
+            if table.name not in {Category.__tablename__, WorkerState.__tablename__}
         }
 
     return _count
@@ -335,6 +401,28 @@ def fill_senior_data(db, make_reminder_with_history):
 
     async def _fill(senior_id: str) -> None:
         await make_reminder_with_history(senior_id)
+
+        # A reminder edited once: the version before the edit points to the newest one
+        category_id = await db.scalar(select(Category.id).where(Category.code == "EVENT"))
+        newest = Reminder(
+            senior_id=UUID(senior_id),
+            category_id=category_id,
+            title="Coffee with Ewa",
+            starts_at_local=datetime(2026, 10, 15, 15, 0),
+        )
+        db.add(newest)
+        await db.flush()
+        db.add(
+            Reminder(
+                senior_id=UUID(senior_id),
+                category_id=category_id,
+                title="Coffee with Ewa",
+                starts_at_local=datetime(2026, 10, 15, 14, 0),
+                is_active=False,
+                replaced_by_id=newest.id,
+            )
+        )
+
         db.add_all(
             [
                 Alert(senior_id=UUID(senior_id), type=AlertType.SOS),

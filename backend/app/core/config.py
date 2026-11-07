@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     def resolve_credentials_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else (ROOT_DIR / value).resolve()
 
+    # Web Push keys from `python -m app.core.vapid_keys`; without them no pushes are sent
+    VAPID_PRIVATE_KEY: str | None = None
+    VAPID_SUBJECT: str | None = None
+
     # Separate database for tests
     POSTGRES_TEST_DB: str = "zpi_test"
 

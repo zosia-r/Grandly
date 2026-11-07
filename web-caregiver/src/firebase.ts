@@ -4,6 +4,7 @@ import {
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  reauthenticateWithPopup,
   signOut,
   signInWithPopup,
   signInWithRedirect,
@@ -63,6 +64,25 @@ export const loginWithGoogle = async (): Promise<void> => {
 // Surfaces an error of a redirect login (the popup fallback) once the user is back on the page
 export const completeRedirectLogin = async (): Promise<void> => {
   await getRedirectResult(auth);
+};
+
+// The backend allows irreversible actions (e.g. deleting a senior) only within 5 minutes of signing in;
+// a minute less leaves time for the request itself
+const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
+
+// Asks the caregiver to sign in again with Google when their sign-in is too old for an irreversible action.
+// Popup only: a redirect would leave the page and lose the open dialog
+export const ensureRecentSignIn = async (): Promise<void> => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Not signed in");
+
+  const { authTime } = await user.getIdTokenResult();
+  if (Date.now() - new Date(authTime).getTime() < RECENT_SIGN_IN_MS) return;
+
+  await reauthenticateWithPopup(user, googleProvider);
+  markActivity();
+  // The next request then carries the new auth_time
+  await user.getIdToken(true);
 };
 
 export const logout = async (): Promise<void> => {

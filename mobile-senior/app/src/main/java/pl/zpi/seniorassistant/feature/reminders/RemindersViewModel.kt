@@ -3,55 +3,61 @@ package pl.zpi.seniorassistant.feature.reminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.zpi.seniorassistant.core.utils.endOfWeek
+import pl.zpi.seniorassistant.core.utils.startOfWeek
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withTimeout
+import java.time.Clock
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class RemindersViewModel @Inject constructor(
-    private val repository: RemindersRepository
+    private val repository: RemindersRepository,
+    private val clock: Clock
 ): ViewModel() {
 
-    init {
-        refreshCurrentWeek()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val timer = flow {
+        while(true) {
+            emit(clock.millis())
+            delay(TimeUnit.MINUTES.toMillis(1).milliseconds)
+        }
     }
 
     fun refreshCurrentWeek() {
+        viewModelScope.launch { fetchCurrentWeek() }
+    }
+    fun pullToRefresh() {
+        val fetch = viewModelScope.launch { fetchCurrentWeek() }
         viewModelScope.launch {
-            val today = LocalDate.now()
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val sunday = monday.plusDays(6)
-            repository.fetchAndSyncRemindersForRange(monday, sunday)
+            _isRefreshing.value = true
+            try {
+                withTimeout(2_000.milliseconds) { fetch.join() }
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 
     val reminders: StateFlow<List<ReminderItem>> = repository.getAllReminders()
-        .map { entities ->
-            val todayStr = LocalDate.now().toString()
-            val sortedList = entities
-                .filter { it.date == todayStr }
-                .map { entity ->
-                    ReminderItem(
-                        id = entity.id,
-                        title = entity.title,
-                        timeStr = entity.timeLabel,
-                        category = ReminderCategory.fromName(entity.categoryName),
-                        isDone = entity.isDone
-                    )
-                }.sortedBy { it.timeStr }
-
-            val firstUndoneIndex = sortedList.indexOfFirst { !it.isDone }
-
-            sortedList.mapIndexed { index, item ->
-                item.copy(isNext = (index == firstUndoneIndex && !item.isDone))
-            }
+        .combine(timer) { entities, now ->
+            buildReminderItems(entities, now,
+                Instant.ofEpochMilli(now).atZone(clock.zone).toLocalDate().toString())
         }
         .stateIn(
             scope = viewModelScope,
@@ -63,23 +69,24 @@ class RemindersViewModel @Inject constructor(
         title: String,
         category: ReminderCategory,
         timeLabel: String,
-        reccurrenceType: RecurrenceType
+        recurrence: RecurrenceType,
+        date: LocalDate = LocalDate.now()
     ) {
-        val todayDate = LocalDate.now().toString()
         viewModelScope.launch {
             repository.addReminder(
                 title = title,
                 categoryName = category.name,
                 timeLabel = timeLabel,
-                date = todayDate,
-                rule = reccurrenceType.ruleValue
+                date = date.toString(),
+                rule = recurrence.ruleValue
             )
         }
     }
 
     fun toggleTaskDone(reminderId: Long, currentStatus: Boolean) {
+        if (currentStatus) return
         viewModelScope.launch {
-            repository.toggleTaskCompletion(reminderId, !currentStatus)
+            repository.markDone(reminderId)
         }
     }
 
@@ -87,5 +94,10 @@ class RemindersViewModel @Inject constructor(
         viewModelScope.launch {
             repository.deleteReminder(reminderId)
         }
+    }
+
+    private suspend fun fetchCurrentWeek() {
+        val today = LocalDate.now()
+        repository.fetchAndSyncRemindersForRange(today.startOfWeek(), today.endOfWeek())
     }
 }

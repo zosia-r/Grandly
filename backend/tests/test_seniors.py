@@ -974,12 +974,13 @@ async def test_delete_senior_also_deletes_pairing_code(client, db, caregiver, ma
 
 
 async def test_delete_senior_leaves_no_data_behind(
-    client, caregiver, make_senior, fill_senior_data, count_rows_per_table
+    client, caregiver, make_senior, fill_senior_data, make_push_subscription, count_rows_per_table
 ):
     senior = await make_senior(caregiver["id"])
     other_senior = await make_senior(caregiver["id"])
     for s in (senior, other_senior):
         await fill_senior_data(s["id"])
+    await make_push_subscription(caregiver["id"])
     before = await count_rows_per_table()
     # Every table has data, so a table missed by the delete would show up below
     assert all(before.values()), before
@@ -987,9 +988,10 @@ async def test_delete_senior_leaves_no_data_behind(
     response = await client.delete(f"{URL}{senior['id']}")
 
     assert response.status_code == 204
-    # Half of everything is left: the other senior's data, and the caregiver stays
+    # Half of everything is left: the other senior's data; the caregiver's own stays
+    caregiver_tables = {"caregivers", "push_subscriptions"}
     assert await count_rows_per_table() == {
-        table: count if table == "caregivers" else count // 2 for table, count in before.items()
+        table: count if table in caregiver_tables else count // 2 for table, count in before.items()
     }
 
 

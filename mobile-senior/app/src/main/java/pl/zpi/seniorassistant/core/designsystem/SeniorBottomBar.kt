@@ -26,37 +26,39 @@ fun SeniorBottomBar(
         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
-    NavigationBar(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_start)) },
-            selected = currentRoute == NavRoute.Start,
-            onClick = { onNavigate(NavRoute.Start) },
-            colors = itemColors
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_reminders)) },
-            selected = currentRoute == NavRoute.Reminders,
-            onClick = { onNavigate(NavRoute.Reminders) },
-            colors = itemColors
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_calendar)) },
-            selected = currentRoute == NavRoute.Calendar,
-            onClick = { onNavigate(NavRoute.Calendar) },
-            colors = itemColors
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Alarm, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_alarm)) },
-            selected = currentRoute == NavRoute.Alarm,
-            onClick = { onNavigate(NavRoute.Alarm) },
-            colors = itemColors
-        )
+    LimitedFontScale {
+        NavigationBar(
+            modifier = modifier,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_start)) },
+                selected = currentRoute == NavRoute.Start,
+                onClick = { onNavigate(NavRoute.Start) },
+                colors = itemColors
+            )
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_reminders)) },
+                selected = currentRoute == NavRoute.Reminders,
+                onClick = { onNavigate(NavRoute.Reminders) },
+                colors = itemColors
+            )
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_calendar)) },
+                selected = currentRoute == NavRoute.Calendar,
+                onClick = { onNavigate(NavRoute.Calendar) },
+                colors = itemColors
+            )
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.Alarm, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_alarm)) },
+                selected = currentRoute == NavRoute.Alarm,
+                onClick = { onNavigate(NavRoute.Alarm) },
+                colors = itemColors
+            )
+        }
     }
 }

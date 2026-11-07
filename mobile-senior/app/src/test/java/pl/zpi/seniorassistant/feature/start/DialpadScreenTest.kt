@@ -41,7 +41,7 @@ class DialpadScreenTest : ScreenTestBase() {
     }
 
     private fun tapDelete() {
-        rule.onNodeWithContentDescription("Delete").performTouchInput {
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).performTouchInput {
             down(center)
             up()
         }
@@ -60,7 +60,7 @@ class DialpadScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.btn_enter_number)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_back)).assertIsDisplayed()
         callAction.assertIsDisplayed()
-        rule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).assertDoesNotExist()
     }
 
     @Test
@@ -77,7 +77,7 @@ class DialpadScreenTest : ScreenTestBase() {
         press("5", "0", "*", "#")
 
         rule.onNode(hasText("50*#") and !hasClickAction()).assertIsDisplayed()
-        rule.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).assertIsDisplayed()
     }
 
     @Test
@@ -97,7 +97,7 @@ class DialpadScreenTest : ScreenTestBase() {
 
         tapDelete()
 
-        rule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).assertDoesNotExist()
     }
 
     @Test
@@ -106,10 +106,10 @@ class DialpadScreenTest : ScreenTestBase() {
         press("1", "2", "3", "4")
         rule.mainClock.autoAdvance = false
 
-        rule.onNodeWithContentDescription("Delete").performTouchInput { down(center) }
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).performTouchInput { down(center) }
         rule.mainClock.advanceTimeBy(3000)
 
-        rule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.remove_digit)).assertDoesNotExist()
         rule.mainClock.autoAdvance = true
     }
 

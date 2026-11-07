@@ -16,6 +16,9 @@ export class ApiError extends Error {
   }
 }
 
+// 401 detail of an irreversible action after an old sign-in; the session itself is still valid
+export const RECENT_LOGIN_REQUIRED = "Recent login required";
+
 const send = async (path: string, init: RequestInit, forceTokenRefresh: boolean): Promise<Response> => {
   const user = auth.currentUser;
   if (!user) {
@@ -43,14 +46,14 @@ export const apiFetch = async <T>(path: string, init: RequestInit = {}): Promise
     response = await send(path, init, true);
   }
 
-  if (response.status === 401) {
-    // The backend no longer accepts this session; ProtectedRoute then shows the login screen
-    await logout().catch(() => undefined);
-  }
-
   if (!response.ok) {
     const body: { detail?: unknown } | null = await response.json().catch(() => null);
-    throw new ApiError(response.status, body?.detail ?? null);
+    const detail = body?.detail ?? null;
+    if (response.status === 401 && detail !== RECENT_LOGIN_REQUIRED) {
+      // The backend no longer accepts this session; ProtectedRoute then shows the login screen
+      await logout().catch(() => undefined);
+    }
+    throw new ApiError(response.status, detail);
   }
 
   if (response.status === 204) {

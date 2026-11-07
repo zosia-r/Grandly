@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { createSenior, listSeniors } from '../../api/seniors';
+import { ApiError } from '../../api/client';
+import { createSenior, deleteSenior as deleteSeniorRequest, listSeniors } from '../../api/seniors';
+import { ensureRecentSignIn } from '../../firebase';
 import { SeniorsContext } from './seniors-context';
 import type { Senior, SeniorFormData } from './seniors-data';
 import {
@@ -95,24 +97,30 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     return newSenior;
   }, [selectSenior]);
 
-  // Kept apart from the fetched list, so a reload does not bring back a deleted senior or undo an edit
+  // Kept apart from the fetched list, so a reload does not undo an edit
   const seniors = useMemo(() => applySeniorChanges(fetchedSeniors, localChanges), [fetchedSeniors, localChanges]);
 
   // Mock: changes the page's state only, see senior-local-changes.ts
   const updateSenior = useCallback((id: string, edit: SeniorEdit) => {
-    setLocalChanges((current) => ({
-      ...current,
-      edits: { ...current.edits, [id]: { ...current.edits[id], ...edit } },
-    }));
+    setLocalChanges((current) => ({ ...current, [id]: { ...current[id], ...edit } }));
   }, []);
 
-  // Mock: changes the page's state only, see senior-local-changes.ts.
+  // May open a Google sign-in popup first, the backend requires a recent sign-in.
+  // A senior already deleted elsewhere (404) is removed from the list as well
   const deleteSenior = useCallback(
-    (id: string) => {
+    async (id: string) => {
+      await ensureRecentSignIn();
+      try {
+        await deleteSeniorRequest(id);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+
+      setFetchedSeniors((current) => current.filter((senior) => senior.id !== id));
       setLocalChanges((current) => {
-        const edits = { ...current.edits };
+        const edits = { ...current };
         delete edits[id];
-        return { edits, deletedIds: [...current.deletedIds, id] };
+        return edits;
       });
       if (id !== selectedId) return;
       const nextId = nextSeniorId(seniors, id);

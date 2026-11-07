@@ -6,6 +6,8 @@ from .occurrence import Occurrence, OccurrenceStatus
 from .alert import Alert, AlertType
 from .wake_up import WakeUp
 from .senior_pairing_code import SeniorPairingCode
+from .worker_state import WorkerState
+from .push_subscription import PushSubscription
 
 __all__ = [
     "Caregiver",
@@ -18,4 +20,6 @@ __all__ = [
     "AlertType",
     "WakeUp",
     "SeniorPairingCode",
+    "WorkerState",
+    "PushSubscription",
 ]

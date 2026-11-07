@@ -5,13 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -19,16 +19,11 @@ import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
-import pl.zpi.seniorassistant.core.designsystem.SeniorTopBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
-import pl.zpi.seniorassistant.feature.start.OnboardingScreen
-import pl.zpi.seniorassistant.feature.start.QRScannerScreen
 import pl.zpi.seniorassistant.ui.theme.SeniorAssistantTheme
-import androidx.compose.runtime.setValue
 import javax.inject.Inject
-import androidx.compose.material3.MaterialTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -61,6 +56,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun isAuthRoute(route: String?): Boolean =
+    route == NavRoute.Onboarding.route || route == NavRoute.Pairing.route
+
 @Composable
 fun MainLayout(firebaseAuth: FirebaseAuth) {
 
@@ -69,52 +67,40 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
         context.getSharedPreferences("senior_assistant_prefs", Context.MODE_PRIVATE)
     }
 
-    var isOnboardingCompleted by remember {
-        mutableStateOf(prefs.getBoolean("onboarding_completed", false))
+    val navController = rememberNavController()
+
+    val startDestination = remember {
+        when {
+            !prefs.getBoolean("onboarding_completed", false) -> NavRoute.Onboarding.route
+            firebaseAuth.currentUser == null -> NavRoute.Pairing.route
+            else -> NavRoute.Start.route
+        }
     }
 
-    if (!isOnboardingCompleted) {
-        OnboardingScreen(
-            onFinishOnboarding = {
-                prefs.edit().putBoolean("onboarding_completed", true).apply()
-                isOnboardingCompleted = true
-            }
-        )
-        return
-    }
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRouteString = navBackStackEntry?.destination?.route
 
-    // Paired = signed in to Firebase as the senior; Firebase keeps the session across restarts
-    var isPaired by remember {
-        mutableStateOf(firebaseAuth.currentUser != null)
-    }
-
-    // Back to the scanner when the session ends.
-    DisposableEffect(firebaseAuth) {
+    DisposableEffect(firebaseAuth, navController) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
-            if (auth.currentUser == null) isPaired = false
+            val route = navController.currentDestination?.route
+            if (auth.currentUser == null && route != null && !isAuthRoute(route)) {
+                navController.navigate(NavRoute.Pairing.route) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
         }
         firebaseAuth.addAuthStateListener(listener)
         onDispose { firebaseAuth.removeAuthStateListener(listener) }
     }
 
-    if (!isPaired) {
-        QRScannerScreen(
-            onPaired = { isPaired = true }
-        )
-        return
-    }
-
-    val navController = rememberNavController()
-
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRouteString = navBackStackEntry?.destination?.route
-
     val pendingSmsNumber by SmsNotificationRouter.pendingPhoneNumber.collectAsState()
 
     LaunchedEffect(pendingSmsNumber, currentRouteString) {
-        if (pendingSmsNumber != null && currentRouteString != null) {
+        if (pendingSmsNumber != null && currentRouteString != null && !isAuthRoute(currentRouteString)) {
             if (currentRouteString != NavRoute.Sms.route) {
                 navController.navigate(NavRoute.Sms.route) {
+                    popUpTo(NavRoute.Sms.route)
                     launchSingleTop = true
                 }
             }
@@ -126,37 +112,47 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
         NavRoute.Reminders.route -> NavRoute.Reminders
         NavRoute.Calendar.route -> NavRoute.Calendar
         NavRoute.Alarm.route -> NavRoute.Alarm
-        else -> NavRoute.Start
+        else -> null
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { SeniorTopBar() },
         bottomBar = {
-            SeniorBottomBar(
-                currentRoute = currentNavRoute,
-                onNavigate = { route ->
-                    if (route == NavRoute.Start) {
-                        navController.navigate(route.route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                inclusive = true
+            if (currentNavRoute != null) {
+                SeniorBottomBar(
+                    currentRoute = currentNavRoute,
+                    onNavigate = { route ->
+                        if (route != currentNavRoute) {
+                            navController.navigate(route.route) {
+                                popUpTo(NavRoute.Start.route) { inclusive = false }
+                                launchSingleTop = true
                             }
-                            launchSingleTop = true
-                        }
-                    } else {
-                        navController.navigate(route.route) {
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         SeniorNavHost(
             navController = navController,
-            innerPadding = innerPadding
+            startDestination = startDestination,
+            innerPadding = innerPadding,
+            onOnboardingFinished = {
+                prefs.edit().putBoolean("onboarding_completed", true).apply()
+                val next = if (firebaseAuth.currentUser == null) {
+                    NavRoute.Pairing.route
+                } else {
+                    NavRoute.Start.route
+                }
+                navController.navigate(next) {
+                    popUpTo(NavRoute.Onboarding.route) { inclusive = true }
+                }
+            },
+            onPaired = {
+                navController.navigate(NavRoute.Start.route) {
+                    popUpTo(NavRoute.Pairing.route) { inclusive = true }
+                }
+            }
         )
     }
 }

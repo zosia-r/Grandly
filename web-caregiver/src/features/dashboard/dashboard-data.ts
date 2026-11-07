@@ -10,13 +10,8 @@ export const trendLabel: Record<Trend, string> = {
   FLAT: 'Stabilnie',
 };
 
-// Status and behavioral analysis have no backend endpoint yet, so they are still mocked (see dashboard-mock.ts)
+// Behavioral analysis has no backend endpoint yet, so it is still mocked (see dashboard-mock.ts)
 export interface DashboardSummary {
-  status: {
-    isActive: boolean;
-    message: string;
-    lastActivityMinutesAgo: number;
-  };
   behavioralAnalysis: {
     stabilityScore: number;
     metrics: { label: string; trend: Trend }[];

@@ -19,12 +19,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.data.model.Photo
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val PHOTO_DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("pl", "PL"))
 
 @Composable
 internal fun PhotosTopBar(
@@ -32,22 +42,26 @@ internal fun PhotosTopBar(
     title: String?,
     onBackClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PhotosBackButton(text = backText, onClick = onBackClick)
-        if (title != null) {
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 24.sp,
-                maxLines = 2,
-                modifier = Modifier.weight(1f)
-            )
+    LimitedFontScale {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PhotosBackButton(text = backText, onClick = onBackClick)
+            if (title != null) {
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 24.sp,
+                    maxLines = 2,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+            }
         }
     }
 }
@@ -104,4 +118,11 @@ internal fun PhotosTakePhotoButton(
             textAlign = TextAlign.Center
         )
     }
+}
+
+
+@Composable
+internal fun photoDescription(photo: Photo): String {
+    val date = Instant.ofEpochMilli(photo.dateTaken).atZone(ZoneId.systemDefault())
+    return stringResource(R.string.photo_description, PHOTO_DATE_FORMAT.format(date))
 }

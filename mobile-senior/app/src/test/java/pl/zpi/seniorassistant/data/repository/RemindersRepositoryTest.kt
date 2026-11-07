@@ -32,6 +32,7 @@ import pl.zpi.seniorassistant.core.network.CreateReminderBodyDto
 import pl.zpi.seniorassistant.core.network.OccurrenceDto
 import pl.zpi.seniorassistant.core.network.ReminderResponseDto
 import pl.zpi.seniorassistant.core.notifications.ReminderScheduler
+import pl.zpi.seniorassistant.data.database.CategoryEntity
 import pl.zpi.seniorassistant.data.database.ReminderDao
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -58,6 +59,8 @@ class RemindersRepositoryTest {
     }
     private val categories = mockk<CategoriesRepository> {
         coEvery { idForCode(any()) } returns "cat-1"
+        coEvery { find(any(), any()) } returns null
+        coEvery { refresh() } returns Unit
     }
     private val repository = RemindersRepository(apiService, reminderDao, context, session, categories)
 
@@ -299,6 +302,69 @@ class RemindersRepositoryTest {
 
         coVerify(exactly = 1) { apiService.getOccurrences(any(), any(), any()) }
         coVerify(exactly = 0) { reminderDao.replaceRemindersForRange(any(), any(), any()) }
+    }
+
+    @Test
+    fun addReminder_copiesTakeTheGraceTimeFromTheCategory() = runTest {
+        stubLocalCopies()
+        coEvery { apiService.createReminder(any()) } throws IOException("Offline")
+        coEvery { categories.find("MEDICATION", any()) } returns CategoryEntity("MEDICATION", "id-med", 30, false)
+
+        repository.addReminder("Aspiryna", "MEDICATION", "08:00", "2025-05-12", "FREQ=DAILY")
+
+        val copies = inserted.single()
+        assertEquals(setOf<Int?>(30), copies.map { it.graceMinutes }.toSet())
+        assertEquals(setOf(false), copies.map { it.allDay }.toSet())
+    }
+
+    @Test
+    fun addReminder_copiesTakeTheAllDayFlagFromTheCategory() = runTest {
+        stubLocalCopies()
+        coEvery { apiService.createReminder(any()) } throws IOException("Offline")
+        coEvery { categories.find("BIRTHDAY", any()) } returns CategoryEntity("BIRTHDAY", "id-birthday", null, true)
+
+        repository.addReminder("Urodziny", "BIRTHDAY", "00:00", "2025-05-12", null)
+
+        val copy = inserted.single().single()
+        assertEquals(true, copy.allDay)
+        assertEquals(null, copy.graceMinutes)
+    }
+
+    @Test
+    fun addReminder_categoryNotFound_copiesGetNoGraceTimeAndAreNotAllDay() = runTest {
+        stubLocalCopies()
+        coEvery { apiService.createReminder(any()) } throws IOException("Offline")
+        coEvery { categories.find(any(), any()) } returns null
+
+        repository.addReminder("Cos", "SPORT", "08:00", "2025-05-12", null)
+
+        val copy = inserted.single().single()
+        assertEquals(null, copy.graceMinutes)
+        assertEquals(false, copy.allDay)
+    }
+
+    @Test
+    fun addReminder_looksTheCategoryUpWithoutTheNetwork() = runTest {
+        stubLocalCopies()
+        coEvery { apiService.createReminder(any()) } throws IOException("Offline")
+
+        repository.addReminder("Aspiryna", "MEDICATION", "08:00", "2025-05-12", null)
+
+        coVerify(exactly = 1) { categories.find("MEDICATION", false) }
+    }
+
+    @Test
+    fun addReminder_savesTheCopiesBeforeAskingForTheCategoryIdOverTheNetwork() = runTest {
+        stubLocalCopies()
+        coEvery { apiService.createReminder(any()) } throws IOException("Offline")
+
+        repository.addReminder("Aspiryna", "MEDICATION", "08:00", "2025-05-12", null)
+
+        coVerifyOrder {
+            categories.find("MEDICATION", false)
+            reminderDao.insertAll(any())
+            categories.idForCode("MEDICATION")
+        }
     }
 
     @Test

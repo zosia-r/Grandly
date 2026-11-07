@@ -94,7 +94,7 @@ internal fun PhotosViewer(
                     contentDescription = stringResource(R.string.btn_photos_previous),
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                            pagerState.scrollToPage(pagerState.currentPage - 1)
                         }
                     },
                     modifier = Modifier
@@ -108,7 +108,7 @@ internal fun PhotosViewer(
                     contentDescription = stringResource(R.string.btn_photos_next),
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            pagerState.scrollToPage(pagerState.currentPage + 1)
                         }
                     },
                     modifier = Modifier

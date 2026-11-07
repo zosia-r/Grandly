@@ -1,26 +1,16 @@
 package pl.zpi.seniorassistant.feature.calendar
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.feature.common.AddFormScreen
-import pl.zpi.seniorassistant.feature.common.CategoryPicker
-import pl.zpi.seniorassistant.feature.common.DatePickerButton
-import pl.zpi.seniorassistant.feature.common.FormSection
-import pl.zpi.seniorassistant.feature.common.TimePickerButton
-import pl.zpi.seniorassistant.feature.common.TitleField
-import pl.zpi.seniorassistant.feature.common.isInThePast
-import pl.zpi.seniorassistant.feature.common.rememberTimeState
 import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import java.time.LocalDate
 import java.time.LocalDateTime
+import pl.zpi.seniorassistant.feature.common.EntryFormSections
+import pl.zpi.seniorassistant.feature.common.rememberEntryFormState
 
 private const val ALL_DAY_TIME = "00:00"
 
@@ -34,72 +24,42 @@ private val EVENT_CATEGORIES = listOf(
 fun AddEventScreen(
     onBackClick: () -> Unit,
     onEventSaved: () -> Unit,
+    initialDate: LocalDate? = null,
     modifier: Modifier = Modifier,
     now: () -> LocalDateTime = { LocalDateTime.now() },
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val pastMessage = stringResource(R.string.error_event_in_past)
-    var selectedCategory by remember { mutableStateOf(EVENT_CATEGORIES.first()) }
-    val defaultCategoryName = stringResource(selectedCategory.displayNameRes)
-    var title by remember { mutableStateOf(defaultCategoryName) }
-
-    val time = rememberTimeState()
-    val isAllDay = selectedCategory == ReminderCategory.BIRTHDAY
-
-    var selectedDate by remember { mutableStateOf(now().toLocalDate()) }
-    var showPastError by remember { mutableStateOf(false) }
-
-    LaunchedEffect(selectedDate, time.hour, time.minute, isAllDay) {
-        showPastError = false
-    }
-
+    val form = rememberEntryFormState(EVENT_CATEGORIES, initialDate ?: now().toLocalDate())
+    val isAllDay = form.category == ReminderCategory.BIRTHDAY
+    val titleError = stringResource(R.string.error_title_required)
 
     AddFormScreen(
         title = stringResource(R.string.title_new_event),
         onBackClick = onBackClick,
         onSaveClick = {
-            if (isInThePast(selectedDate, time.hour, time.minute, isAllDay, now())) {
-                showPastError = true
-            } else {
+            form.saveIfValid(isAllDay, now()) {
                 viewModel.addEvent(
-                    title = title,
-                    category = selectedCategory,
-                    timeLabel = if (isAllDay) ALL_DAY_TIME else time.label,
-                    date = selectedDate
+                    title = form.title,
+                    category = form.category,
+                    timeLabel = if (isAllDay) ALL_DAY_TIME else form.time.label,
+                    date = form.date
                 )
                 onEventSaved()
             }
         },
-        errorMessage = if (showPastError) pastMessage else null,
+        errorMessage = when {
+            form.showTitleError -> titleError
+            form.showPastError -> pastMessage
+            else -> null
+        },
         modifier = modifier
     ) {
-        FormSection(title = stringResource(R.string.section_select_type)) {
-            CategoryPicker(
-                categories = EVENT_CATEGORIES,
-                selected = selectedCategory,
-                onSelect = { category, displayName ->
-                    selectedCategory = category
-                    title = displayName
-                }
-            )
-        }
-
-        FormSection(title = stringResource(R.string.section_name)) {
-            TitleField(value = title, onValueChange = { title = it })
-        }
-
-        FormSection(title = stringResource(R.string.section_select_date)) {
-            DatePickerButton(
-                date = selectedDate,
-                onDateSelected = { selectedDate = it },
-                minDate = now().toLocalDate()
-            )
-        }
-
-        if (!isAllDay) {
-            FormSection(title = stringResource(R.string.section_select_time)) {
-                TimePickerButton(time = time)
-            }
-        }
+        EntryFormSections(
+            state = form,
+            categories = EVENT_CATEGORIES,
+            minDate = now().toLocalDate(),
+            showTime = !isAllDay
+        )
     }
 }

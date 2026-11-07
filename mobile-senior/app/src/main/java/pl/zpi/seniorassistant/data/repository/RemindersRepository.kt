@@ -72,9 +72,13 @@ class RemindersRepository @Inject constructor(
             reminderDao.replaceRemindersForRange(startDate.toString(), endDate.toString(), entities)
             session.rememberFetchZone()
             refreshAlarms()
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        }
+        catch (e: Exception) {
             e.printStackTrace()
         }
+        categories.refresh()
     }
 
     suspend fun addReminder(
@@ -85,6 +89,7 @@ class RemindersRepository @Inject constructor(
         rule: String?
     ) {
         withContext(NonCancellable) {
+            val category = categories.find(categoryName, fetchIfMissing = false)
             val startDate = LocalDate.parse(date)
 
             val datesToCreate = mutableListOf<LocalDate>()
@@ -113,7 +118,9 @@ class RemindersRepository @Inject constructor(
                     rule = rule,
                     isDone = false,
                     isSynced = false,
-                    localBatchId = batchId
+                    localBatchId = batchId,
+                    graceMinutes = category?.graceMinutes,
+                    allDay = category?.allDay ?: false
                 )
             }
             reminderDao.insertAll(localEntities)

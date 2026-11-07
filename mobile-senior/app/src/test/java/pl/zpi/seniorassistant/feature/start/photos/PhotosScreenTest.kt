@@ -1,22 +1,18 @@
 package pl.zpi.seniorassistant.feature.start.photos
 
 import android.Manifest
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.provider.MediaStore
-import androidx.activity.result.ActivityResult
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,17 +28,26 @@ class PhotosScreenTest : ScreenTestBase() {
 
     private val repository = mockk<PhotosRepository>()
     private var backClicks = 0
+    private var takePhotoClicks = 0
+    private val openedPhotos = mutableListOf<Long>()
 
     private fun show(photos: List<Photo> = testPhotos(3)): PhotosViewModel {
-        coEvery { repository.getPhotos() } returns photos
+        every { repository.observePhotos() } returns flowOf(photos)
         val viewModel = PhotosViewModel(repository)
-        setScreen { PhotosScreen(onBackClick = { backClicks++ }, viewModel = viewModel) }
+        setScreen {
+            PhotosScreen(
+                onBackClick = { backClicks++ },
+                onPhotoClick = { openedPhotos += it },
+                onTakePhotoClick = { takePhotoClicks++ },
+                viewModel = viewModel
+            )
+        }
         rule.waitForIdle()
         return viewModel
     }
 
-    private fun assertGalleryShown() {
-        rule.onNodeWithText(str(R.string.btn_photos_all)).assertIsDisplayed()
+    private fun assertGridShown() {
+        rule.onNodeWithText(str(R.string.photos_all_title)).assertIsDisplayed()
         rule.onAllNodes(photoImage).onFirst().assertIsDisplayed()
     }
 
@@ -53,8 +58,8 @@ class PhotosScreenTest : ScreenTestBase() {
         show()
 
         assertTrue(registry.permissionRequests.isEmpty())
-        coVerify(exactly = 1) { repository.getPhotos() }
-        assertGalleryShown()
+        verify(exactly = 1) { repository.observePhotos() }
+        assertGridShown()
     }
 
     @Test
@@ -64,8 +69,8 @@ class PhotosScreenTest : ScreenTestBase() {
         show()
 
         assertEquals(listOf(READ_MEDIA_IMAGES), registry.permissionRequests)
-        coVerify(exactly = 1) { repository.getPhotos() }
-        assertGalleryShown()
+        verify(exactly = 1) { repository.observePhotos() }
+        assertGridShown()
     }
 
     @Test
@@ -76,7 +81,7 @@ class PhotosScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.photos_permission_needed)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_photos_try_again)).assertIsDisplayed()
-        coVerify(exactly = 0) { repository.getPhotos() }
+        verify(exactly = 0) { repository.observePhotos() }
     }
 
     @Test
@@ -89,8 +94,8 @@ class PhotosScreenTest : ScreenTestBase() {
         rule.waitForIdle()
 
         assertEquals(listOf(READ_MEDIA_IMAGES, READ_MEDIA_IMAGES), registry.permissionRequests)
-        coVerify(exactly = 1) { repository.getPhotos() }
-        assertGalleryShown()
+        verify(exactly = 1) { repository.observePhotos() }
+        assertGridShown()
     }
 
     @Test
@@ -103,7 +108,7 @@ class PhotosScreenTest : ScreenTestBase() {
 
         assertEquals(2, registry.permissionRequests.size)
         rule.onNodeWithText(str(R.string.photos_permission_needed)).assertIsDisplayed()
-        coVerify(exactly = 0) { repository.getPhotos() }
+        verify(exactly = 0) { repository.observePhotos() }
     }
 
     @Test
@@ -113,14 +118,14 @@ class PhotosScreenTest : ScreenTestBase() {
         show(photos = emptyList())
 
         rule.onNodeWithText(str(R.string.photos_empty)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.btn_photos_all)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.photos_all_title)).assertDoesNotExist()
     }
 
     @Test
-    fun whileLoading_showsProgressIndicatorThenGallery() {
+    fun whileLoading_showsProgressIndicatorThenGrid() {
         ctx.granted += READ_MEDIA_IMAGES
         val gate = CompletableDeferred<List<Photo>>()
-        coEvery { repository.getPhotos() } coAnswers { gate.await() }
+        every { repository.observePhotos() } returns flow { emit(gate.await()) }
         val viewModel = PhotosViewModel(repository)
         rule.mainClock.autoAdvance = false
         setScreen { PhotosScreen(onBackClick = {}, viewModel = viewModel) }
@@ -131,7 +136,7 @@ class PhotosScreenTest : ScreenTestBase() {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
 
-        assertGalleryShown()
+        assertGridShown()
         rule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
     }
 
@@ -156,57 +161,23 @@ class PhotosScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun takePhoto_launchesTheStillImageCameraIntent() {
+    fun clickingPhoto_reportsItsId() {
+        ctx.granted += READ_MEDIA_IMAGES
+        show()
+
+        rule.onAllNodes(photoImage)[2].performClick()
+
+        assertEquals(listOf(3L), openedPhotos)
+    }
+
+    @Test
+    fun takePhoto_invokesCallbackFromGrid() {
         ctx.granted += READ_MEDIA_IMAGES
         show()
 
         rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
 
-        val intent = registry.intentRequests.single()
-        assertEquals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, intent.action)
-    }
-
-    @Test
-    fun afterReturningFromCamera_photosAreReloaded() {
-        ctx.granted += READ_MEDIA_IMAGES
-        show()
-
-        rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
-        rule.waitForIdle()
-
-        coVerify(exactly = 2) { repository.getPhotos() }
-        assertGalleryShown()
-    }
-
-    @Test
-    fun cameraResultOk_alsoReloadsPhotos() {
-        ctx.granted += READ_MEDIA_IMAGES
-        registry.activityResult = { ActivityResult(Activity.RESULT_OK, null) }
-        show()
-
-        rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
-        rule.waitForIdle()
-
-        coVerify(exactly = 2) { repository.getPhotos() }
-    }
-
-    @Test
-    fun newPhotoTakenWithCamera_appearsAfterReload() {
-        ctx.granted += READ_MEDIA_IMAGES
-        val before = testPhotos(1)
-        val after = testPhotos(2)
-        coEvery { repository.getPhotos() } returns before andThen after
-        val viewModel = PhotosViewModel(repository)
-        setScreen { PhotosScreen(onBackClick = {}, viewModel = viewModel) }
-        rule.waitForIdle()
-        val nextArrow = rule.onNodeWithContentDescription(str(R.string.btn_photos_next))
-        nextArrow.assertDoesNotExist()
-
-        rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
-        rule.waitForIdle()
-
-        assertEquals(PhotosUiState.Success(after), viewModel.uiState.value)
-        nextArrow.assertIsDisplayed()
+        assertEquals(1, takePhotoClicks)
     }
 
     @Test
@@ -216,7 +187,7 @@ class PhotosScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
 
-        assertEquals(1, registry.intentRequests.size)
+        assertEquals(1, takePhotoClicks)
     }
 
     @Test
@@ -226,33 +197,7 @@ class PhotosScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
 
-        assertEquals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, registry.intentRequests.single().action)
-    }
-
-    @Test
-    fun noCameraApp_showsDialogAndDoesNotReload() {
-        ctx.granted += READ_MEDIA_IMAGES
-        registry.onLaunchHook = { input ->
-            if (input is Intent) throw ActivityNotFoundException("no camera")
-        }
-        show()
-
-        rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
-        rule.waitForIdle()
-
-        rule.onNodeWithText(str(R.string.photos_camera_not_found)).assertIsDisplayed()
-        coVerify(exactly = 1) { repository.getPhotos() }
-    }
-
-    @Test
-    fun cameraAvailable_showsNoDialog() {
-        ctx.granted += READ_MEDIA_IMAGES
-        show()
-
-        rule.onNodeWithText(str(R.string.btn_photos_take)).performClick()
-        rule.waitForIdle()
-
-        rule.onNodeWithText(str(R.string.photos_camera_not_found)).assertDoesNotExist()
+        assertEquals(1, takePhotoClicks)
     }
 }
 
@@ -262,7 +207,7 @@ class PhotosScreenLegacySdkTest : ScreenTestBase() {
     private val repository = mockk<PhotosRepository>()
 
     private fun show() {
-        coEvery { repository.getPhotos() } returns testPhotos(2)
+        every { repository.observePhotos() } returns flowOf(testPhotos(2))
         val viewModel = PhotosViewModel(repository)
         setScreen { PhotosScreen(onBackClick = {}, viewModel = viewModel) }
         rule.waitForIdle()
@@ -275,7 +220,7 @@ class PhotosScreenLegacySdkTest : ScreenTestBase() {
         show()
 
         assertEquals(listOf(Manifest.permission.READ_EXTERNAL_STORAGE), registry.permissionRequests)
-        coVerify(exactly = 1) { repository.getPhotos() }
+        verify(exactly = 1) { repository.observePhotos() }
     }
 
     @Test
@@ -285,7 +230,7 @@ class PhotosScreenLegacySdkTest : ScreenTestBase() {
         show()
 
         assertTrue(registry.permissionRequests.isEmpty())
-        coVerify(exactly = 1) { repository.getPhotos() }
+        verify(exactly = 1) { repository.observePhotos() }
     }
 
     @Test
@@ -306,6 +251,6 @@ class PhotosScreenLegacySdkTest : ScreenTestBase() {
         show()
 
         rule.onNodeWithText(str(R.string.photos_permission_needed)).assertIsDisplayed()
-        coVerify(exactly = 0) { repository.getPhotos() }
+        verify(exactly = 0) { repository.observePhotos() }
     }
 }

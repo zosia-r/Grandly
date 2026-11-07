@@ -18,9 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withTimeout
 import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
@@ -42,12 +42,12 @@ class RemindersViewModel @Inject constructor(
     fun refreshCurrentWeek() {
         viewModelScope.launch { fetchCurrentWeek() }
     }
-
     fun pullToRefresh() {
+        val fetch = viewModelScope.launch { fetchCurrentWeek() }
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                fetchCurrentWeek()
+                withTimeout(2_000.milliseconds) { fetch.join() }
             } finally {
                 _isRefreshing.value = false
             }
@@ -69,16 +69,16 @@ class RemindersViewModel @Inject constructor(
         title: String,
         category: ReminderCategory,
         timeLabel: String,
-        reccurrenceType: RecurrenceType
+        recurrence: RecurrenceType,
+        date: LocalDate = LocalDate.now()
     ) {
-        val todayDate = LocalDate.now().toString()
         viewModelScope.launch {
             repository.addReminder(
                 title = title,
                 categoryName = category.name,
                 timeLabel = timeLabel,
-                date = todayDate,
-                rule = reccurrenceType.ruleValue
+                date = date.toString(),
+                rule = recurrence.ruleValue
             )
         }
     }

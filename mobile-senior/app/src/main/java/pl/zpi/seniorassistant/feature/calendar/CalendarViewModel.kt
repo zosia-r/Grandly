@@ -17,6 +17,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeout
+import kotlin.time.Duration.Companion.milliseconds
 
 private val CALENDAR_CATEGORIES = setOf(
     ReminderCategory.DOCTOR,
@@ -31,17 +33,16 @@ class CalendarViewModel @Inject constructor(
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
-
-    // Quiet: used when the screen comes to the front or another week is shown
     fun loadEventsForWeek(monday: LocalDate) {
         viewModelScope.launch { fetchWeekOf(monday) }
     }
 
     fun pullToRefresh(monday: LocalDate) {
+        val fetch = viewModelScope.launch { fetchWeekOf(monday) }
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                fetchWeekOf(monday)
+                withTimeout(2_000.milliseconds) { fetch.join() }
             } finally {
                 _isRefreshing.value = false
             }

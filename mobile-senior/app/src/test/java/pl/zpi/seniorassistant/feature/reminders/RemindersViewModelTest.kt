@@ -240,7 +240,7 @@ class RemindersViewModelTest {
             title = "Aspiryna",
             category = ReminderCategory.MEDICATION,
             timeLabel = "09:30",
-            reccurrenceType = RecurrenceType.DAILY
+            recurrence = RecurrenceType.DAILY
         )
         advanceUntilIdle()
 
@@ -369,6 +369,54 @@ class RemindersViewModelTest {
         assertEquals(DayOfWeek.MONDAY, monday.captured.dayOfWeek)
         assertEquals(monday.captured.plusDays(6), sunday.captured)
         coVerify(exactly = 1) { repository.fetchAndSyncRemindersForRange(any(), any()) }
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_hidesTheSpinnerAfterTwoSeconds() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(60_000) }
+        val vm = RemindersViewModel(repository, clock)
+
+        vm.pullToRefresh()
+        advanceTimeBy(1_900)
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(200)
+        runCurrent()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_keepsDownloadingAfterTheSpinnerIsGone() = runTest(dispatcher) {
+        var finished = false
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers {
+            delay(5_000)
+            finished = true
+        }
+        val vm = RemindersViewModel(repository, clock)
+
+        vm.pullToRefresh()
+        advanceTimeBy(2_100)
+        runCurrent()
+        assertFalse(vm.isRefreshing.value)
+        assertFalse(finished)
+
+        advanceUntilIdle()
+        assertTrue(finished)
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_canBeDoneAgainAfterTheSpinnerIsGone() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(60_000) }
+        val vm = RemindersViewModel(repository, clock)
+        vm.pullToRefresh()
+        advanceTimeBy(2_100)
+        runCurrent()
+
+        vm.pullToRefresh()
+        runCurrent()
+
+        assertTrue(vm.isRefreshing.value)
     }
 
     @Test

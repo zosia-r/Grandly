@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -193,6 +194,54 @@ class PhotosRepositoryTest {
         }
 
         assertTrue(cursor.isClosed)
+    }
+
+    @Test
+    fun getPhoto_queriesByIdAndReturnsThePhoto() = runTest {
+        givenCursor(cursorOf(arrayOf(42L, 5_000L, 5L)))
+
+        val photo = repository.getPhoto(42L)
+
+        assertEquals(42L, photo?.id)
+        assertEquals("content://media/external/images/media/42", photo?.uri)
+        assertEquals(5_000L, photo?.dateTaken)
+        verify(exactly = 1) {
+            resolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                columns,
+                "${MediaStore.Images.Media._ID} = ?",
+                arrayOf("42"),
+                null
+            )
+        }
+    }
+
+    @Test
+    fun getPhoto_noMatch_returnsNull() = runTest {
+        givenCursor(cursorOf())
+
+        assertEquals(null, repository.getPhoto(7L))
+    }
+
+    @Test
+    fun observePhotos_emitsTheLibraryAndWatchesTheImagesUri() = runTest {
+        givenCursor(cursorOf(arrayOf(1L, 1_000L, 1L), arrayOf(2L, 2_000L, 2L)))
+
+        val photos = repository.observePhotos().first()
+
+        assertEquals(listOf(2L, 1L), photos.map { it.id })
+        verify(exactly = 1) {
+            resolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, any())
+        }
+    }
+
+    @Test
+    fun observePhoto_emitsTheMatchingPhoto() = runTest {
+        givenCursor(cursorOf(arrayOf(42L, 5_000L, 5L)))
+
+        val photo = repository.observePhoto(42L).first()
+
+        assertEquals(42L, photo?.id)
     }
 
     @Test

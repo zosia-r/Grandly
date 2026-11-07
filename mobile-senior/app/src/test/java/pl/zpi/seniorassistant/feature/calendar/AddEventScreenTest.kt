@@ -37,6 +37,10 @@ class AddEventScreenTest : ScreenTestBase() {
         )
     }
 
+    private fun typeTitle(title: String = "Kontrola") {
+        rule.onNode(hasSetTextAction()).performTextInput(title)
+    }
+
     @Test
     fun showsTitleAndAllSections() {
         show()
@@ -100,11 +104,12 @@ class AddEventScreenTest : ScreenTestBase() {
         show()
         rule.onNodeWithText(str(R.string.category_birthday)).performClick()
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         verify(exactly = 1) {
             vm.addEvent(
-                title = str(R.string.category_birthday),
+                title = "Kontrola",
                 category = ReminderCategory.BIRTHDAY,
                 timeLabel = "00:00",
                 date = today
@@ -117,11 +122,12 @@ class AddEventScreenTest : ScreenTestBase() {
         show()
         rule.onNodeWithText(str(R.string.category_other)).performClick()
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         verify(exactly = 1) {
             vm.addEvent(
-                title = str(R.string.category_other),
+                title = "Kontrola",
                 category = ReminderCategory.OTHER,
                 timeLabel = "12:00",
                 date = today
@@ -144,12 +150,13 @@ class AddEventScreenTest : ScreenTestBase() {
         var saved = false
         show(onSaved = { saved = true })
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(true, saved)
         verify(exactly = 1) {
             vm.addEvent(
-                title = str(R.string.category_doctor),
+                title = "Kontrola",
                 category = ReminderCategory.DOCTOR,
                 timeLabel = "12:00",
                 date = today
@@ -172,6 +179,7 @@ class AddEventScreenTest : ScreenTestBase() {
     fun timeThatAlreadyPassedToday_showsAMessage() {
         show(now = LocalDateTime.of(2025, 5, 12, 13, 0))
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         rule.onNodeWithText(str(R.string.error_event_in_past)).assertIsDisplayed()
@@ -182,6 +190,7 @@ class AddEventScreenTest : ScreenTestBase() {
         var saved = false
         show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 12, 0, 30))
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(true, saved)
@@ -193,17 +202,47 @@ class AddEventScreenTest : ScreenTestBase() {
         show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 23, 30))
         rule.onNodeWithText(str(R.string.category_birthday)).performClick()
 
+        typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
 
         assertEquals(true, saved)
         verify(exactly = 1) {
             vm.addEvent(
-                title = str(R.string.category_birthday),
+                title = "Kontrola",
                 category = ReminderCategory.BIRTHDAY,
                 timeLabel = "00:00",
                 date = today
             )
         }
+    }
+
+    @Test
+    fun saveWithoutTitle_isNotSaved() {
+        var saved = false
+        show(onSaved = { saved = true })
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(false, saved)
+        verify(exactly = 0) { vm.addEvent(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun saveWithoutTitle_showsTheTitleMessage() {
+        show()
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_title_required)).assertIsDisplayed()
+    }
+
+    @Test
+    fun saveWithoutTitle_inThePast_showsTheTitleMessageFirst() {
+        show(now = LocalDateTime.of(2025, 5, 12, 13, 0))
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_title_required)).assertIsDisplayed()
     }
 
     @Test

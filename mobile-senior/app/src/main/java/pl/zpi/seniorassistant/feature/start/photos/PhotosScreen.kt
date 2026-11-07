@@ -8,10 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -20,11 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun PhotosScreen(
     onBackClick: () -> Unit,
+    onPhotoClick: (Long) -> Unit = {},
+    onTakePhotoClick: () -> Unit = {},
     viewModel: PhotosViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showCamera by rememberSaveable { mutableStateOf(false) }
 
     val permission =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -52,22 +49,12 @@ fun PhotosScreen(
         else viewModel.loadPhotos()
     }
 
-    if (showCamera) {
-        PhotosCameraScreen(
-            onPhotoTaken = {
-                showCamera = false
-                viewModel.loadPhotos()
-            },
-            onCancel = { showCamera = false }
-        )
-        return
-    }
-
     PhotosContent(
         state = state,
         onBackClick = onBackClick,
         onRequestPermission = { permissionLauncher.launch(permission) },
-        onTakePhotoClick = { showCamera = true }
+        onPhotoClick = onPhotoClick,
+        onTakePhotoClick = onTakePhotoClick
     )
 }
 
@@ -76,12 +63,14 @@ internal fun PhotosContent(
     state: PhotosUiState,
     onBackClick: () -> Unit,
     onRequestPermission: () -> Unit,
+    onPhotoClick: (Long) -> Unit,
     onTakePhotoClick: () -> Unit
 ) {
     when (state) {
-        is PhotosUiState.Success -> PhotosGallery(
+        is PhotosUiState.Success -> PhotosGrid(
             photos = state.photos,
             onBackClick = onBackClick,
+            onPhotoClick = { index -> onPhotoClick(state.photos[index].id) },
             onTakePhotoClick = onTakePhotoClick
         )
         else -> PhotosMessageLayout(

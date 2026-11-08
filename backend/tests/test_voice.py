@@ -1,10 +1,23 @@
+import io
+import wave
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
-from app.models import VoiceConsent, VoiceRecording, VoiceSession, VoiceTaskVariant
+from app.core.config import settings
+from app.models import (
+    Senior,
+    VoiceBaseline,
+    VoiceConsent,
+    VoiceFeatures,
+    VoiceRecording,
+    VoiceScore,
+    VoiceSession,
+    VoiceTaskVariant,
+)
 from app.models.voice import VoiceSessionStatus, VoiceTask
 from app.worker.jobs import close_abandoned_voice_sessions
 
@@ -15,6 +28,24 @@ SESSIONS_URL = f"{URL}sessions"
 
 def utc(*args) -> datetime:
     return datetime(*args, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def storage(monkeypatch, tmp_path) -> Path:
+    """Recordings go to a temporary folder of the test."""
+    monkeypatch.setattr(settings, "VOICE_STORAGE_DIR", tmp_path)
+    return tmp_path
+
+
+def wav(seconds: float = 2.0, rate: int = 16_000, channels: int = 1, width: int = 2) -> bytes:
+    """A silent WAV file; 16 kHz, mono, 16-bit unless told otherwise."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as recording:
+        recording.setnchannels(channels)
+        recording.setsampwidth(width)
+        recording.setframerate(rate)
+        recording.writeframes(b"\x00" * int(seconds * rate) * channels * width)
+    return out.getvalue()
 
 
 @pytest.fixture
@@ -388,3 +419,204 @@ async def test_abandoned_sessions_closed_after_a_day(client, db, senior, consent
         with_upload["id"]: (VoiceSessionStatus.QUEUED, started_at + timedelta(hours=25)),
         without_upload["id"]: (VoiceSessionStatus.EXPIRED, started_at + timedelta(hours=25)),
     }
+
+
+# ============================================================
+# UPLOADING RECORDINGS
+# ============================================================
+
+def recording_url(session: dict, index: int = 0) -> str:
+    return f"{SESSIONS_URL}/{session['id']}/recordings/{session['recordings'][index]['id']}"
+
+
+async def put_recording(client, url: str, content: bytes, **form):
+    return await client.put(url, files={"file": ("task.wav", content, "audio/wav")}, data=form)
+
+
+def stored_files(storage: Path) -> list[Path]:
+    return [path for path in storage.rglob("*") if path.is_file()]
+
+
+async def test_upload_recording(client, db, storage, senior, consent, variants):
+    session = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(client, recording_url(session), wav(seconds=2.5))
+
+    assert response.status_code == 200
+    recording = response.json()
+    assert recording["duration_s"] == 2.5
+    assert recording["quality_status"] == "OK"
+    assert recording["uploaded_at"] is not None
+    # Stored under the senior, named after the recording
+    stored = storage / senior["id"] / f"{recording['id']}.wav"
+    assert stored_files(storage) == [stored]
+    assert stored.read_bytes() == wav(seconds=2.5)
+
+    current = (await client.get(f"{SESSIONS_URL}/current")).json()
+    assert current["status"] == "UPLOADING"
+    path = await db.scalar(select(VoiceRecording.storage_path).where(VoiceRecording.id == UUID(recording["id"])))
+    assert path == f"{senior['id']}/{recording['id']}.wav"
+
+
+async def test_upload_recording_with_the_phones_quality_check(client, senior, consent, variants):
+    session = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(
+        client, recording_url(session), wav(), quality_status="BAD", quality_reason="za cicho"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["quality_status"] == "BAD"
+
+
+async def test_upload_recording_again_replaces_it(client, storage, senior, consent, variants):
+    session = (await client.post(SESSIONS_URL)).json()
+    await put_recording(client, recording_url(session), wav(seconds=2))
+
+    response = await put_recording(client, recording_url(session), wav(seconds=3))
+
+    assert response.status_code == 200
+    assert response.json()["duration_s"] == 3
+    assert [path.read_bytes() for path in stored_files(storage)] == [wav(seconds=3)]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"not a recording",
+        wav(rate=44_100),
+        wav(channels=2),
+        wav(width=1),
+        wav(seconds=0),
+        wav(seconds=201),
+        b"\x00" * (8 * 1024 * 1024 + 1),
+    ],
+    ids=["not-wav", "44khz", "stereo", "8bit", "empty", "too-long", "too-big"],
+)
+async def test_upload_recording_in_another_format_returns_422(client, storage, senior, consent, variants, content):
+    session = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(client, recording_url(session), content)
+
+    assert response.status_code == 422
+    # Nothing stored, not even a part of the file
+    assert stored_files(storage) == []
+    current = (await client.get(f"{SESSIONS_URL}/current")).json()
+    assert current["status"] == "CREATED"
+    assert current["recordings"][0]["uploaded_at"] is None
+
+
+async def test_upload_recording_to_closed_session_returns_409(client, db, senior, consent, variants):
+    session = await finish_session(client, db, {"SFT"})
+
+    response = await put_recording(client, recording_url(session, 1), wav())
+
+    assert response.status_code == 409
+
+
+async def test_upload_recording_of_other_senior_returns_404(
+    client, senior, consent, variants, make_senior, sign_in_senior
+):
+    session = (await client.post(SESSIONS_URL)).json()
+    sign_in_senior((await make_senior())["id"])
+
+    response = await put_recording(client, recording_url(session), wav())
+
+    assert response.status_code == 404
+
+
+async def test_upload_recording_of_another_session_returns_404(client, db, senior, consent, variants):
+    first = await finish_session(client, db, {"SFT"})
+    second = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(
+        client, f"{SESSIONS_URL}/{second['id']}/recordings/{first['recordings'][0]['id']}", wav()
+    )
+
+    assert response.status_code == 404
+
+
+async def test_complete_session_after_upload(client, senior, consent, variants):
+    session = (await client.post(SESSIONS_URL)).json()
+    await put_recording(client, recording_url(session, 2), wav())
+
+    response = await client.post(f"{SESSIONS_URL}/{session['id']}/complete")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "QUEUED"
+
+
+# ============================================================
+# WITHDRAWING THE CONSENT
+# ============================================================
+
+async def rows(db, model, senior_id: str | None = None) -> int:
+    """Rows of the model, of one senior when given."""
+    db.expire_all()
+    query = select(func.count()).select_from(model)
+    if senior_id is not None:
+        query = query.where(model.senior_id == UUID(senior_id))
+    return await db.scalar(query)
+
+
+async def test_withdraw_consent_deletes_the_collected_data(
+    client, db, storage, senior, consent, variants, make_senior, fill_senior_data
+):
+    session = (await client.post(SESSIONS_URL)).json()
+    await put_recording(client, recording_url(session), wav())
+    db.add(VoiceBaseline(senior_id=UUID(senior["id"]), metric="SFT.correct_words", pipeline_version="1"))
+    await db.commit()
+    # Another senior's data stays
+    other = await make_senior()
+    await fill_senior_data(other["id"])
+    (storage / other["id"]).mkdir()
+    (storage / other["id"] / "kept.wav").write_bytes(wav())
+
+    response = await client.delete(CONSENT_URL)
+
+    assert response.status_code == 204
+    assert (await client.get(CONSENT_URL)).json()["state"] == "WITHDRAWN"
+    assert (await rows(db, VoiceSession, senior["id"]), await rows(db, VoiceBaseline, senior["id"])) == (0, 0)
+    assert not (storage / senior["id"]).exists()
+    # The consent stays as history
+    assert await rows(db, VoiceConsent, senior["id"]) == 1
+
+    assert (await rows(db, VoiceSession, other["id"]), await rows(db, VoiceBaseline, other["id"])) == (1, 1)
+    # Only the other senior's results are left
+    assert (await rows(db, VoiceFeatures), await rows(db, VoiceScore)) == (1, 1)
+    assert (storage / other["id"] / "kept.wav").exists()
+
+
+async def test_withdraw_consent_without_consent_returns_204(client, senior):
+    response = await client.delete(CONSENT_URL)
+
+    assert response.status_code == 204
+    assert (await client.get(CONSENT_URL)).json()["state"] == "NONE"
+
+
+async def test_new_consent_after_withdrawal_starts_from_scratch(client, db, senior, consent, variants):
+    await finish_session(client, db, {"SFT", "PFT", "CTD"})
+    await client.delete(CONSENT_URL)
+
+    granted = await client.post(CONSENT_URL, json={"consent_text_version": "1"})
+    session = (await client.post(SESSIONS_URL)).json()
+
+    assert granted.status_code == 201
+    # The history is gone, so the rotation starts again
+    assert codes(session) == ["SFT_ANIMALS", "PFT_K", "CTD_KITCHEN"]
+
+
+# ============================================================
+# DELETING THE SENIOR
+# ============================================================
+
+async def test_deleting_senior_deletes_recordings(client, db, storage, senior, consent, variants, as_caregiver):
+    session = (await client.post(SESSIONS_URL)).json()
+    await put_recording(client, recording_url(session), wav())
+    caregiver_id = await db.scalar(select(Senior.caregiver_id).where(Senior.id == UUID(senior["id"])))
+
+    async with as_caregiver(str(caregiver_id)):
+        response = await client.delete(f"/api/v1/seniors/{senior['id']}")
+
+    assert response.status_code == 204
+    assert not (storage / senior["id"]).exists()

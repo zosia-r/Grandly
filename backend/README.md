@@ -83,18 +83,22 @@ How it works:
 
 ## Voice exercise
 
-The weekly voice exercise of the senior (design: `voice_architecture.md`). Its tables live in a separate PostgreSQL schema, `voice`, all hanging on `seniors` with `ON DELETE CASCADE`.
+The weekly voice exercise of the senior (design: `ml/reports/voice_architecture.md`). Its tables live in a separate PostgreSQL schema, `voice`, all hanging on `seniors` with `ON DELETE CASCADE`.
 
 Available so far, all from the senior's own phone:
 
 - `GET / POST /api/v1/voice/consent` - the consent's state (`NONE`, `ACTIVE`, `EXPIRED`, `WITHDRAWN`) and granting it for 6 months. Granting again while it is valid returns the same consent.
+- `DELETE /api/v1/voice/consent` - withdraws the consent and deletes the sessions, their results, the personal norm and the audio files; the consent rows stay as history.
 - `POST /api/v1/voice/sessions` - starts a session with a recording for each task (SFT, PFT, CTD) in the next variant of its rotation; the senior's open session is returned instead of a new one. Needs a valid consent.
 - `GET /api/v1/voice/sessions/current` - the open session, e.g. after an app restart.
+- `PUT /api/v1/voice/sessions/{id}/recordings/{recording_id}` - uploads one task's audio (multipart, field `file`): WAV, 16 kHz, mono, 16-bit PCM, at most 8 MB and 200 s. The duration is read from the file; uploading again replaces it while the session is open.
 - `POST /api/v1/voice/sessions/{id}/complete` - closes the session for processing, also with 1-2 recordings uploaded.
 
 The worker closes sessions left open for 24 hours: with an uploaded recording they are queued, without one they expire.
 
-Not there yet: uploading recordings, withdrawing the consent, the task variants themselves (to be seeded once chosen), the voice-worker and the caregiver's trend.
+**Audio files** are stored on the server's own disk, in `VOICE_STORAGE_DIR` as `{senior_id}/{recording_id}.wav` (the path is always made by the backend, never taken from the phone). In Docker that is the `voice_data` volume at `/data/voice`; a locally run backend uses `data/voice` in the project root (git-ignored). Withdrawing the consent or deleting the senior removes the senior's folder.
+
+Not there yet: the task variants themselves (to be seeded once chosen), the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
 
 ## Running tests
 

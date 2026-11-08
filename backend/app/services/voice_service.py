@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from dateutil.relativedelta import relativedelta
-from fastapi import HTTPException, status
-from sqlalchemy import select
+from fastapi import HTTPException, UploadFile, status
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -16,7 +16,9 @@ from sqlalchemy.orm import selectinload
 from app.models.senior import Senior
 from app.models.voice import (
     OPEN_SESSION_STATUSES,
+    VoiceBaseline,
     VoiceConsent,
+    VoiceQualityStatus,
     VoiceRecording,
     VoiceSession,
     VoiceSessionStatus,
@@ -30,6 +32,13 @@ from app.schemas.voice import (
     VoiceConsentStatus,
     VoiceRecordingResponse,
     VoiceSessionResponse,
+)
+from app.services.voice_storage import (
+    InvalidRecording,
+    delete_recording,
+    delete_senior_recordings,
+    recording_path,
+    save_recording,
 )
 
 # After this the app asks for the consent again
@@ -103,6 +112,31 @@ async def grant_consent(
     return consent, True
 
 
+async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
+    """Withdraw the consent and delete everything the exercise collected: the sessions with
+    their recordings, features and scores, the personal norm, and the audio files. The
+    consent rows stay, as the history of what the senior agreed to and when.
+    """
+    now = datetime.now(timezone.utc)
+
+    try:
+        await db.execute(
+            update(VoiceConsent)
+            .where(VoiceConsent.senior_id == senior.id, VoiceConsent.withdrawn_at.is_(None))
+            .values(withdrawn_at=now)
+        )
+        # Recordings, features and scores go with their sessions (cascade)
+        await db.execute(delete(VoiceSession).where(VoiceSession.senior_id == senior.id))
+        await db.execute(delete(VoiceBaseline).where(VoiceBaseline.senior_id == senior.id))
+        await db.commit()
+    except SQLAlchemyError:
+        await db.rollback()
+        raise
+
+    # After the commit: if this fails, only files without any data are left
+    delete_senior_recordings(senior.id)
+
+
 async def _get_valid_consent(db: AsyncSession, senior_id: UUID, now: datetime) -> VoiceConsent | None:
     return await db.scalar(
         select(VoiceConsent)
@@ -174,6 +208,59 @@ async def get_open_session(db: AsyncSession, senior: Senior) -> VoiceSessionResp
         )
 
     return to_session_response(session)
+
+
+async def upload_recording(
+    db: AsyncSession,
+    senior: Senior,
+    session_id: UUID,
+    recording_id: UUID,
+    file: UploadFile,
+    quality_status: VoiceQualityStatus,
+    quality_reason: str | None,
+) -> VoiceRecordingResponse:
+    """Store the audio of one task of the senior's open session. Uploading again replaces
+    it, so the phone can safely retry. 409 once the session is closed: the phone can then
+    delete its copy. 422 for a file that is not a recording in the required format.
+    """
+    session = await _get_session(db, senior.id, session_id)
+    recording = next((r for r in session.recordings if r.id == recording_id), None) if session else None
+    if recording is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Voice recording not found",
+        )
+
+    if session.status not in OPEN_SESSION_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The session is closed, the recording is no longer needed",
+        )
+
+    path = recording_path(senior.id, recording.id)
+    try:
+        duration = await save_recording(file, path)
+    except InvalidRecording as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        ) from None
+
+    recording.storage_path = path
+    recording.duration_s = round(duration, 2)
+    recording.quality_status = quality_status
+    recording.quality_reason = quality_reason
+    recording.uploaded_at = datetime.now(timezone.utc)
+    session.status = VoiceSessionStatus.UPLOADING
+
+    try:
+        await db.commit()
+    except SQLAlchemyError:
+        await db.rollback()
+        delete_recording(path)
+        raise
+
+    return VoiceRecordingResponse.model_validate(recording)
 
 
 async def complete_session(db: AsyncSession, senior: Senior, session_id: UUID) -> VoiceSessionResponse:

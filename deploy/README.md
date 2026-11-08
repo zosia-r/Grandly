@@ -12,8 +12,7 @@ The panel and the API share one address (`https://<DOMAIN>` and `https://<DOMAIN
 ## 1. Azure account (once)
 
 1. In the Azure portal, open the **Azure for Students** subscription.
-2. **Team access:** Subscription > Access control (IAM) > Add role assignment > *Contributor* for each teammate, so the server does not depend on one person's login.
-3. **Budget alerts:** Cost Management > Budgets > Add: amount 100 USD, alerts at 50% and 80% to the team's emails. When the credit runs out, Azure stops everything.
+2. **Budget alerts:** Cost Management > Budgets > Add: amount 100 USD, alerts at 50% and 80% to the team's emails. When the credit runs out, Azure stops everything.
 
 ## 2. Virtual machine
 

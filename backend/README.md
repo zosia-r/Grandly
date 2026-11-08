@@ -2,6 +2,8 @@
 
 FastAPI + PostgreSQL backend. The database and the API run in Docker; tests run locally against the same Postgres container.
 
+This README is about running it locally; for the production server on Azure see [deploy/README.md](../deploy/README.md).
+
 ## Requirements
 
 - Docker Desktop

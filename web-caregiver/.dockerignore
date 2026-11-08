@@ -1,0 +1,7 @@
+# Installed again inside the image
+node_modules/
+dist/
+
+# The production build gets its settings as build arguments, not from a local .env
+.env
+.env.*

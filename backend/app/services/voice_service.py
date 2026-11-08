@@ -3,16 +3,21 @@
 Everything here is called from the senior's own phone, the senior comes from the token.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.models.category import Category
+from app.models.occurrence import Occurrence, OccurrenceStatus
+from app.models.reminder import Reminder
 from app.models.senior import Senior
 from app.models.voice import (
     OPEN_SESSION_STATUSES,
@@ -30,9 +35,14 @@ from app.schemas.voice import (
     VoiceConsentResponse,
     VoiceConsentState,
     VoiceConsentStatus,
+    VoiceAvailability,
     VoiceRecordingResponse,
     VoiceSessionResponse,
+    VoiceUnavailableReason,
 )
+from app.services.occurrence_calculation import calculate_occurrences
+from app.services.recurrence import validate_rrule
+from app.services.reminder_service import deactivate_reminder
 from app.services.voice_storage import (
     InvalidRecording,
     delete_recording,
@@ -43,6 +53,22 @@ from app.services.voice_storage import (
 
 # After this the app asks for the consent again
 CONSENT_VALIDITY = relativedelta(months=6)
+
+# The weekly reminder of the exercise, created with the consent
+VOICE_CATEGORY = "VOICE_EXERCISE"
+REMINDER_TITLE = "Ćwiczenie głosowe"
+REMINDER_DESCRIPTION = "Krótkie ćwiczenie mowy, około 5 minut. Otwórz je w aplikacji."
+
+# Enough to find the weekly reminder's last time, and its next one even when it was moved
+# far ahead
+WINDOW_LOOKBACK = timedelta(days=8)
+WINDOW_LOOKAHEAD = timedelta(days=366)
+
+UNAVAILABLE_DETAILS = {
+    VoiceUnavailableReason.NO_CONSENT: "The senior has no valid consent to the voice exercise",
+    VoiceUnavailableReason.NOT_YET: "The voice exercise is not available yet",
+    VoiceUnavailableReason.DONE: "This week's voice exercise is done",
+}
 
 # Sessions that are already closed; completing one again returns it as it is
 CLOSED_SESSION_STATUSES = (
@@ -102,6 +128,7 @@ async def grant_consent(
         expires_at=now + CONSENT_VALIDITY,
     )
     db.add(consent)
+    await _ensure_weekly_reminder(db, senior, now)
 
     try:
         await db.commit()
@@ -115,11 +142,16 @@ async def grant_consent(
 async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
     """Withdraw the consent and delete everything the exercise collected: the sessions with
     their recordings, features and scores, the personal norm, and the audio files. The
+    weekly reminder stops (its past stays in the calendar like any deleted reminder's). The
     consent rows stay, as the history of what the senior agreed to and when.
     """
     now = datetime.now(timezone.utc)
 
     try:
+        reminder = await _get_weekly_reminder(db, senior.id)
+        if reminder is not None:
+            await deactivate_reminder(db, reminder)
+
         await db.execute(
             update(VoiceConsent)
             .where(VoiceConsent.senior_id == senior.id, VoiceConsent.withdrawn_at.is_(None))
@@ -151,6 +183,138 @@ async def _get_valid_consent(db: AsyncSession, senior_id: UUID, now: datetime) -
 
 
 # ============================================================
+# WEEKLY REMINDER AND AVAILABILITY
+# ============================================================
+
+async def get_availability(db: AsyncSession, senior: Senior) -> VoiceAvailability:
+    """Whether the senior can do the exercise now: from each time of the weekly reminder
+    until the next one, once. A session left open can always be continued.
+    """
+    now = datetime.now(timezone.utc)
+
+    reminder = await _get_weekly_reminder(db, senior.id)
+    if reminder is None or await _get_valid_consent(db, senior.id, now) is None:
+        return VoiceAvailability(
+            available=False,
+            reason=VoiceUnavailableReason.NO_CONSENT,
+            current_window_start=None,
+            next_window_start=None,
+            open_session_id=None,
+        )
+
+    window_start, next_start = _window_around(reminder, ZoneInfo(senior.timezone), now)
+    open_session = await _get_open_session(db, senior.id)
+
+    if open_session is not None:
+        reason = None
+    elif window_start is None:
+        reason = VoiceUnavailableReason.NOT_YET
+    elif await _done_in_window(db, senior.id, window_start):
+        reason = VoiceUnavailableReason.DONE
+    else:
+        reason = None
+
+    return VoiceAvailability(
+        available=reason is None,
+        reason=reason,
+        current_window_start=window_start,
+        next_window_start=next_start,
+        open_session_id=open_session.id if open_session else None,
+    )
+
+
+async def mark_week_done(db: AsyncSession, senior_id: UUID, timezone_name: str, session: VoiceSession) -> None:
+    """Mark the weekly reminder's occurrence the session belongs to as DONE, so the calendar
+    shows the exercise as done. Does not commit.
+    """
+    reminder = await _get_weekly_reminder(db, senior_id)
+    if reminder is None:
+        return
+
+    window_start, _ = _window_around(reminder, ZoneInfo(timezone_name), session.created_at)
+    if window_start is None:
+        return
+
+    completed_at = session.completed_at or datetime.now(timezone.utc)
+    await db.execute(
+        insert(Occurrence)
+        .values(
+            reminder_id=reminder.id,
+            original_scheduled_at=window_start,
+            scheduled_at=window_start,
+            status=OccurrenceStatus.DONE,
+            completed_at=completed_at,
+        )
+        .on_conflict_do_update(
+            index_elements=["reminder_id", "original_scheduled_at"],
+            set_={"status": OccurrenceStatus.DONE, "completed_at": completed_at},
+        )
+    )
+
+
+async def _ensure_weekly_reminder(db: AsyncSession, senior: Senior, now: datetime) -> None:
+    """Add the weekly reminder, at the weekday and time the senior agreed (so the first
+    exercise is available right away), unless it is there already, e.g. after a consent
+    expired and was given again. Does not commit.
+    """
+    if await _get_weekly_reminder(db, senior.id) is not None:
+        return
+
+    starts_at_local = now.astimezone(ZoneInfo(senior.timezone)).replace(tzinfo=None, second=0, microsecond=0)
+    db.add(
+        Reminder(
+            senior_id=senior.id,
+            category_id=await db.scalar(select(Category.id).where(Category.code == VOICE_CATEGORY)),
+            title=REMINDER_TITLE,
+            description=REMINDER_DESCRIPTION,
+            starts_at_local=starts_at_local,
+            rrule=validate_rrule("FREQ=WEEKLY", starts_at_local),
+        )
+    )
+
+
+async def _get_weekly_reminder(db: AsyncSession, senior_id: UUID) -> Reminder | None:
+    """The newest version of the senior's weekly voice exercise reminder, if active."""
+    return await db.scalar(
+        select(Reminder)
+        .join(Category, Category.id == Reminder.category_id)
+        .where(
+            Reminder.senior_id == senior_id,
+            Category.code == VOICE_CATEGORY,
+            Reminder.is_active.is_(True),
+            Reminder.replaced_by_id.is_(None),
+        )
+        .limit(1)
+    )
+
+
+def _window_around(reminder: Reminder, tz: ZoneInfo, at: datetime) -> tuple[datetime | None, datetime | None]:
+    """The reminder's last time at or before `at` (the window it is in) and its next time
+    after it. The last one is None before the reminder's first time.
+    """
+    after = at + timedelta(seconds=1)
+    previous = calculate_occurrences(reminder.starts_at_local, reminder.rrule, tz, at - WINDOW_LOOKBACK, after)
+    upcoming = calculate_occurrences(reminder.starts_at_local, reminder.rrule, tz, after, at + WINDOW_LOOKAHEAD)
+    return (max(previous) if previous else None, min(upcoming) if upcoming else None)
+
+
+async def _done_in_window(db: AsyncSession, senior_id: UUID, window_start: datetime) -> bool:
+    """Whether a session started in this window was closed; an expired one (nothing uploaded)
+    does not count.
+    """
+    done = await db.scalar(
+        select(VoiceSession.id)
+        .where(
+            VoiceSession.senior_id == senior_id,
+            VoiceSession.created_at >= window_start,
+            VoiceSession.status.in_(CLOSED_SESSION_STATUSES),
+        )
+        .limit(1)
+    )
+    return done is not None
+
+
+# ============================================================
 # SESSIONS
 # ============================================================
 
@@ -158,17 +322,19 @@ async def start_session(db: AsyncSession, senior: Senior) -> tuple[VoiceSessionR
     """Start a session with a recording for each task, in the next variant of its rotation.
 
     The senior's open session is returned instead of a new one, e.g. after the app was
-    restarted. Needs a valid consent (409 otherwise). Returns the session and whether it
-    is new.
+    restarted. 409 without a valid consent, before the weekly reminder's time, or when
+    this week's exercise is done (see get_availability). Returns the session and whether
+    it is new.
     """
     existing = await _get_open_session(db, senior.id)
     if existing is not None:
         return to_session_response(existing), False
 
-    if await _get_valid_consent(db, senior.id, datetime.now(timezone.utc)) is None:
+    availability = await get_availability(db, senior)
+    if not availability.available:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="The senior has no valid consent to the voice exercise",
+            detail=UNAVAILABLE_DETAILS[availability.reason],
         )
 
     variants = await _next_variants(db, senior.id)
@@ -291,6 +457,7 @@ async def complete_session(db: AsyncSession, senior: Senior, session_id: UUID) -
 
     session.status = VoiceSessionStatus.QUEUED
     session.completed_at = datetime.now(timezone.utc)
+    await mark_week_done(db, senior.id, senior.timezone, session)
 
     try:
         await db.commit()

@@ -41,6 +41,31 @@ class VoiceConsentStatus(BaseModel):
     consent: VoiceConsentResponse | None
 
 
+class VoiceUnavailableReason(str, enum.Enum):
+    # No valid consent: ask for it (again)
+    NO_CONSENT = "NO_CONSENT"
+    # The weekly reminder's first time has not come yet (e.g. it was moved forward)
+    NOT_YET = "NOT_YET"
+    # This week's exercise is done
+    DONE = "DONE"
+
+
+class VoiceAvailability(BaseModel):
+    """Whether the senior can do the exercise now. It opens at each time of the weekly
+    reminder and stays open until the next one or until a session is done.
+    """
+
+    available: bool
+    # Why not, when not available
+    reason: VoiceUnavailableReason | None
+    # When the current window opened (the reminder's last time)
+    current_window_start: datetime | None
+    # When the next window opens (the reminder's next time); NULL without a consent
+    next_window_start: datetime | None
+    # A session started in this window and not closed yet, to continue
+    open_session_id: UUID | None
+
+
 class VoiceTaskVariantResponse(BaseModel):
     """What the phone needs to run the task: the instruction and the variant's parameters."""
 

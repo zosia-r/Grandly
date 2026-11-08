@@ -77,14 +77,23 @@ async def variants(db) -> dict[str, VoiceTaskVariant]:
 
 
 @pytest.fixture
-async def consent(db, senior) -> None:
-    db.add(
-        VoiceConsent(
-            senior_id=UUID(senior["id"]),
-            consent_text_version="1",
-            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
-        )
-    )
+async def consent(client, senior) -> None:
+    """A consent given now through the API, as the phone does: with the weekly reminder,
+    so the exercise is available right away.
+    """
+    await give_consent(client)
+
+
+async def give_consent(client) -> None:
+    response = await client.post(CONSENT_URL, json={"consent_text_version": "1"})
+    assert response.status_code == 201, response.text
+
+
+async def a_week_later(db) -> None:
+    """Move the sessions so far a week back, as if a week had passed: each week of the
+    reminder allows one exercise.
+    """
+    await db.execute(update(VoiceSession).values(created_at=VoiceSession.created_at - timedelta(days=7)))
     await db.commit()
 
 
@@ -244,6 +253,7 @@ async def test_start_session_leaves_out_tasks_without_active_variants(client, db
 
 async def test_next_session_takes_the_next_variants(client, db, senior, consent, variants):
     await finish_session(client, db, {"SFT", "PFT", "CTD"})
+    await a_week_later(db)
 
     session = (await client.post(SESSIONS_URL)).json()
 
@@ -254,6 +264,7 @@ async def test_next_session_takes_the_next_variants(client, db, senior, consent,
 async def test_rotation_starts_again_after_the_last_variant(client, db, senior, consent, variants):
     for _ in range(2):
         await finish_session(client, db, {"SFT", "PFT", "CTD"})
+        await a_week_later(db)
 
     session = (await client.post(SESSIONS_URL)).json()
 
@@ -262,6 +273,7 @@ async def test_rotation_starts_again_after_the_last_variant(client, db, senior, 
 
 async def test_skipped_task_keeps_its_variant(client, db, senior, consent, variants):
     await finish_session(client, db, {"SFT"})
+    await a_week_later(db)
 
     session = (await client.post(SESSIONS_URL)).json()
 
@@ -280,6 +292,7 @@ async def test_expired_session_does_not_move_rotation(client, db, senior, consen
 
 async def test_rotation_skips_inactive_variants(client, db, senior, consent, variants):
     await finish_session(client, db, {"SFT"})
+    await a_week_later(db)
     variants["SFT_FRUIT"].active = False
     await db.commit()
 
@@ -291,9 +304,8 @@ async def test_rotation_skips_inactive_variants(client, db, senior, consent, var
 async def test_rotation_is_per_senior(client, db, senior, consent, variants, make_senior, sign_in_senior):
     await finish_session(client, db, {"SFT", "PFT", "CTD"})
     other = await make_senior()
-    db.add(VoiceConsent(senior_id=UUID(other["id"]), consent_text_version="1", expires_at=utc(2099, 1, 1)))
-    await db.commit()
     sign_in_senior(other["id"])
+    await give_consent(client)
 
     session = (await client.post(SESSIONS_URL)).json()
 
@@ -382,11 +394,14 @@ async def test_complete_missing_session_returns_404(client, senior):
     assert response.status_code == 404
 
 
-async def test_start_new_session_after_completing(client, db, senior, consent, variants):
+async def test_start_new_session_in_the_next_week(client, db, senior, consent, variants):
     first = await finish_session(client, db, {"SFT"})
+    same_week = await client.post(SESSIONS_URL)
+    await a_week_later(db)
 
     response = await client.post(SESSIONS_URL)
 
+    assert same_week.status_code == 409
     assert response.status_code == 201
     assert response.json()["id"] != first["id"]
 
@@ -399,9 +414,8 @@ async def test_abandoned_sessions_closed_after_a_day(client, db, senior, consent
     with_upload = (await client.post(SESSIONS_URL)).json()
     await upload(db, with_upload["recordings"][0]["id"])
     other = await make_senior()
-    db.add(VoiceConsent(senior_id=UUID(other["id"]), consent_text_version="1", expires_at=utc(2099, 1, 1)))
-    await db.commit()
     sign_in_senior(other["id"])
+    await give_consent(client)
     without_upload = (await client.post(SESSIONS_URL)).json()
     started_at = datetime.fromisoformat(with_upload["created_at"])
 
@@ -527,6 +541,7 @@ async def test_upload_recording_of_other_senior_returns_404(
 
 async def test_upload_recording_of_another_session_returns_404(client, db, senior, consent, variants):
     first = await finish_session(client, db, {"SFT"})
+    await a_week_later(db)
     second = (await client.post(SESSIONS_URL)).json()
 
     response = await put_recording(

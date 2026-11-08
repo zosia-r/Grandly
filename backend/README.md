@@ -96,11 +96,17 @@ Available so far, all from the senior's own phone:
 - `PUT /api/v1/voice/sessions/{id}/recordings/{recording_id}` - uploads one task's audio (multipart, field `file`): WAV, 16 kHz, mono, 16-bit PCM, at most 8 MB and 200 s. The duration is read from the file; uploading again replaces it while the session is open.
 - `POST /api/v1/voice/sessions/{id}/complete` - closes the session for processing, also with 1-2 recordings uploaded.
 
-The worker closes sessions left open for 24 hours: with an uploaded recording they are queued, without one they expire.
+- `GET /api/v1/voice/availability` - whether the exercise can be done now, when the current window opened and when the next one opens; reasons when not: `NO_CONSENT`, `NOT_YET`, `DONE`.
+
+**The weekly reminder.** Granting the consent adds a weekly reminder of the `VOICE_EXERCISE` category, at the weekday and time of the consent, so the first exercise is available right away. The exercise can be done once per week of the reminder: from each of its times until the next one (`POST /voice/sessions` answers 409 otherwise; a session that expired without recordings does not count). Completing a session marks that week's occurrence as DONE, so the calendar shows it. The senior and the caregiver can move the reminder to another time with `PATCH /reminders/{id}` (`starts_at_local` only); any other change and deleting it answer 409. It stops when the consent is withdrawn.
+
+`VOICE_EXERCISE` is a **system category** (`is_system` in `GET /categories`): its reminders are added only by the backend, so the apps should leave it out of their category pickers and offer only moving the time for its reminders.
+
+The worker closes sessions left open for 24 hours: with an uploaded recording they are queued (and the week counts as done), without one they expire.
 
 **Audio files** are stored on the server's own disk, in `VOICE_STORAGE_DIR` as `{senior_id}/{recording_id}.wav` (the path is always made by the backend, never taken from the phone). In Docker that is the `voice_data` volume at `/data/voice`; a locally run backend uses `data/voice` in the project root (git-ignored). Withdrawing the consent or deleting the senior removes the senior's folder.
 
-Not there yet: the task variants themselves (to be seeded once chosen), the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
+Not there yet: the task variants themselves (to be seeded once chosen), the voice-worker and the caregiver's trend.
 
 ## Running tests
 

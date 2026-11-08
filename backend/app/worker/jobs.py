@@ -24,6 +24,7 @@ from app.models.worker_state import WorkerState
 from app.services.occurrence_calculation import local_to_utc
 from app.services.occurrence_service import get_saved_until, store_due_occurrences
 from app.services.push_service import PUSH_MAX_AGE, send_alerts
+from app.services.voice_service import mark_week_done
 
 # A deadline passed longer ago than this (e.g. the worker was stopped) still makes the
 # occurrence MISSED, but the caregiver gets no alert about something that old
@@ -147,23 +148,28 @@ async def alert_missing_wake_ups(db: AsyncSession, now: datetime) -> int:
 
 async def close_abandoned_voice_sessions(db: AsyncSession, now: datetime) -> int:
     """Close voice sessions the phone has not closed within a day: with an uploaded
-    recording they go to the voice-worker's queue, without one they expire.
-    Returns the number closed.
+    recording they go to the voice-worker's queue (and the week counts as done), without
+    one they expire. Returns the number closed.
     """
-    sessions = await db.scalars(
-        select(VoiceSession)
-        .where(
-            VoiceSession.status.in_(OPEN_SESSION_STATUSES),
-            VoiceSession.created_at <= now - VOICE_SESSION_MAX_OPEN,
+    sessions = (
+        await db.execute(
+            select(VoiceSession, Senior.timezone)
+            .join(Senior, Senior.id == VoiceSession.senior_id)
+            .where(
+                VoiceSession.status.in_(OPEN_SESSION_STATUSES),
+                VoiceSession.created_at <= now - VOICE_SESSION_MAX_OPEN,
+            )
+            .options(selectinload(VoiceSession.recordings))
         )
-        .options(selectinload(VoiceSession.recordings))
-    )
+    ).all()
 
     closed = 0
-    for session in sessions:
+    for session, timezone_name in sessions:
         uploaded = any(recording.uploaded_at is not None for recording in session.recordings)
         session.status = VoiceSessionStatus.QUEUED if uploaded else VoiceSessionStatus.EXPIRED
         session.completed_at = now
+        if uploaded:
+            await mark_week_done(db, session.senior_id, timezone_name, session)
         closed += 1
 
     await db.commit()

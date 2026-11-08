@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.models.senior import Senior
 from app.models.voice import VoiceQualityStatus
 from app.schemas.voice import (
+    VoiceAvailability,
     VoiceConsentCreate,
     VoiceConsentResponse,
     VoiceConsentStatus,
@@ -16,6 +17,7 @@ from app.schemas.voice import (
 )
 from app.services.voice_service import (
     complete_session,
+    get_availability,
     get_consent_status,
     get_open_session,
     grant_consent,
@@ -79,6 +81,21 @@ async def withdraw_consent_endpoint(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.get("/availability", response_model=VoiceAvailability)
+async def get_availability_endpoint(
+    senior: Senior = Depends(get_current_senior),
+    db: AsyncSession = Depends(get_db),
+) -> VoiceAvailability:
+    """Whether the exercise can be done now, and when the next window opens.
+
+    The window opens at each time of the weekly reminder (created with the consent) and
+    lasts until the next one or until a session is done. Reasons when not available:
+    NO_CONSENT, NOT_YET (the reminder's first time is ahead), DONE (this week's is done).
+    An open session can always be continued (`open_session_id`).
+    """
+    return await get_availability(db, senior)
+
+
 @router.post(
     "/sessions",
     response_model=VoiceSessionResponse,
@@ -92,7 +109,7 @@ async def start_session_endpoint(
     """Start an exercise: a recording for each task (SFT, PFT, CTD) with its variant.
 
     201 with a new session, or 200 with the session the senior has not closed yet.
-    409 without a valid consent.
+    409 when the exercise is not available now (see GET /voice/availability).
     """
     session, created = await start_session(db, senior)
 

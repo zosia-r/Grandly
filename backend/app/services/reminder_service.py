@@ -24,6 +24,9 @@ NULLABLE_FIELDS = {"description", "rrule"}
 # Changing these makes the already planned occurrences outdated
 SCHEDULE_FIELDS = {"starts_at_local", "rrule"}
 
+# What can be changed in a reminder of a system category
+SYSTEM_REMINDER_FIELDS = {"starts_at_local"}
+
 
 async def get_accessible_reminder(
     db: AsyncSession,
@@ -56,15 +59,24 @@ async def ensure_category_exists(
     db: AsyncSession,
     category_id: UUID,
 ) -> None:
-    result = await db.execute(
-        select(Category.id).where(Category.id == category_id)
-    )
+    """404 for a missing category, 422 for a system one (only the backend adds such reminders)."""
+    is_system = await db.scalar(select(Category.is_system).where(Category.id == category_id))
 
-    if result.scalar_one_or_none() is None:
+    if is_system is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Category not found",
         )
+
+    if is_system:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Reminders of this category are created by the app itself",
+        )
+
+
+async def _is_system_reminder(db: AsyncSession, reminder: Reminder) -> bool:
+    return bool(await db.scalar(select(Category.is_system).where(Category.id == reminder.category_id)))
 
 
 async def list_reminders_for_senior(
@@ -172,6 +184,13 @@ async def update_reminder(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"{field} cannot be null",
             )
+
+    # A system reminder (the weekly voice exercise) can be moved, nothing else
+    if changes.keys() - SYSTEM_REMINDER_FIELDS and await _is_system_reminder(db, reminder):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only the time of this reminder can be changed",
+        )
 
     if "category_id" in changes:
         await ensure_category_exists(db, changes["category_id"])
@@ -285,21 +304,36 @@ async def delete_reminder(
     reminder_id: UUID,
     principal: Caregiver | Senior,
 ) -> None:
-    """Soft delete: the reminder stops producing occurrences, its history stays."""
+    """Soft delete: the reminder stops producing occurrences, its history stays.
+
+    A system reminder (the weekly voice exercise) cannot be deleted: it goes when the
+    senior withdraws the consent.
+    """
     reminder = await get_accessible_reminder(db, reminder_id, principal)
 
     if not reminder.is_active:
         return
 
-    await _store_past_occurrences(db, reminder, datetime.now(timezone.utc))
-    reminder.is_active = False
-    await delete_future_pending_occurrences(db, reminder.id, keep_moved=False)
+    if await _is_system_reminder(db, reminder):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This reminder goes away only when the voice exercise consent is withdrawn",
+        )
+
+    await deactivate_reminder(db, reminder)
 
     try:
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
         raise
+
+
+async def deactivate_reminder(db: AsyncSession, reminder: Reminder) -> None:
+    """Stop the reminder, keeping its history; does not commit."""
+    await _store_past_occurrences(db, reminder, datetime.now(timezone.utc))
+    reminder.is_active = False
+    await delete_future_pending_occurrences(db, reminder.id, keep_moved=False)
 
 
 async def delete_future_pending_occurrences(

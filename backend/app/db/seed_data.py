@@ -14,6 +14,7 @@ DEFAULT_CATEGORIES = [
         "all_day": False,
         "notify_minutes_before": [],
         "show_in_calendar": False,
+        "is_system": False,
     },
     {
         "code": "MEASUREMENT",
@@ -23,6 +24,7 @@ DEFAULT_CATEGORIES = [
         "all_day": False,
         "notify_minutes_before": [],
         "show_in_calendar": False,
+        "is_system": False,
     },
     {
         "code": "DOCTOR",
@@ -32,6 +34,7 @@ DEFAULT_CATEGORIES = [
         "all_day": False,
         "notify_minutes_before": [1440, 60],
         "show_in_calendar": True,
+        "is_system": False,
     },
     {
         "code": "BIRTHDAY",
@@ -41,6 +44,7 @@ DEFAULT_CATEGORIES = [
         "all_day": True,
         "notify_minutes_before": [1440],
         "show_in_calendar": True,
+        "is_system": False,
     },
     {
         "code": "EVENT",
@@ -50,6 +54,7 @@ DEFAULT_CATEGORIES = [
         "all_day": False,
         "notify_minutes_before": [60],
         "show_in_calendar": True,
+        "is_system": False,
     },
     {
         "code": "OTHER",
@@ -59,5 +64,17 @@ DEFAULT_CATEGORIES = [
         "all_day": False,
         "notify_minutes_before": [],
         "show_in_calendar": True,
+        "is_system": False,
+    },
+    {
+        # The weekly voice exercise, created by the backend when the senior agrees to it
+        "code": "VOICE_EXERCISE",
+        "requires_confirmation": False,
+        "grace_minutes": None,
+        "notify_caregiver_on_miss": False,
+        "all_day": False,
+        "notify_minutes_before": [],
+        "show_in_calendar": True,
+        "is_system": True,
     },
 ]

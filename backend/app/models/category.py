@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Integer, String, text, true
+from sqlalchemy import Boolean, Integer, String, false, text, true
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +30,13 @@ class Category(Base):
     # Alarms are sent either way
     show_in_calendar: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
+    )
+
+    # Reminders of this category are created and removed by the backend itself (the weekly
+    # voice exercise): users can only move their time, and the apps leave the category out
+    # of their category pickers
+    is_system: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
 
     # Early notifications, e.g. [1440, 60] = the day before and 1 hour before

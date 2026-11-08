@@ -6,6 +6,11 @@
 
 	@api path /api/* /docs /docs/* /openapi.json
 	handle @api {
+		# The largest request is a voice recording (at most 8 MB); anything bigger is turned
+		# away here, before the backend stores it on the disk
+		request_body {
+			max_size 10MB
+		}
 		reverse_proxy backend:8000
 	}
 

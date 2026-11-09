@@ -148,4 +148,17 @@
     <string name="sms_received">Odebrana</string>
     <string name="calendar_today_state">Dzisiaj</string>
     <string name="tts_not_available">Na tym telefonie nie ma głosu do czytania wiadomości. Zainstaluj go w ustawieniach telefonu.</string>
+
+    <!-- SOS -->
+    <string name="btn_sos">SOS</string>
+    <string name="btn_send_sos">WYŚLIJ SOS</string>
+    <string name="sos_confirm_message">CZY WEZWAĆ POMOC?</string>
+    <string name="sos_sent_message">Wysłano. Opiekun został poinformowany.</string>
+    <string name="sos_failed_message">Nie udało się wysłać. Spróbuj ponownie.</string>
+    <string name="sos_sms_text">POMOCY! %1$s potrzebuje pomocy. Wysłane z aplikacji Grandly.</string>
+    <string name="sos_sms_default_name">Senior</string>
+    <string name="sos_confirm_details">Wyślemy powiadomienie i SMS do opiekuna, a potem do niego zadzwonimy.</string>
+    <string name="sos_confirm_details_push_only">Wyślemy powiadomienie do opiekuna.</string>
+    <string name="sos_auto_send_countdown">SOS zostanie wysłany automatycznie za %1$d s</string>
+
 </resources>

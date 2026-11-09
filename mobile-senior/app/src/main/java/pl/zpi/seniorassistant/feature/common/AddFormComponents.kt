@@ -474,7 +474,7 @@ fun DatePickerButton(
 }
 
 @Composable
-private fun FormErrorMessage(text: String) {
+fun FormErrorMessage(text: String) {
 
     OutlinedCard(
         modifier = Modifier

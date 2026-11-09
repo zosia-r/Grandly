@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.core.designsystem
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,13 +21,20 @@ fun SeniorActionCard(
     icon: ImageVector,
     iconTint: Color,
     onClick: () -> Unit,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    borderColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(24.dp)
+
     ElevatedCard(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = modifier.then(
+            if (borderColor != null) Modifier.border(4.dp, borderColor, shape) else Modifier
+        ),
+        shape = shape,
+        colors = CardDefaults.elevatedCardColors(containerColor = containerColor),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
     ) {
         Column(
@@ -45,7 +53,7 @@ fun SeniorActionCard(
                 text = title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )

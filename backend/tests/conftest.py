@@ -30,9 +30,17 @@ from app.models import (
     Reminder,
     Senior,
     SeniorPairingCode,
+    VoiceBaseline,
+    VoiceConsent,
+    VoiceFeatures,
+    VoiceRecording,
+    VoiceScore,
+    VoiceSession,
+    VoiceTaskVariant,
     WakeUp,
     WorkerState,
 )
+from app.models.voice import VoiceSessionStatus, VoiceTask
 from app.schemas.caregiver import CaregiverResponse
 from app.services import push_service
 
@@ -60,9 +68,11 @@ async def engine():
 
     engine = create_async_engine(settings.TEST_DATABASE_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        # Wipe the whole schema, so tables and enum types removed from the models don't linger
+        # Wipe the whole schemas, so tables and enum types removed from the models don't linger
+        await conn.execute(text("DROP SCHEMA IF EXISTS voice CASCADE"))
         await conn.execute(text("DROP SCHEMA public CASCADE"))
         await conn.execute(text("CREATE SCHEMA public"))
+        await conn.execute(text("CREATE SCHEMA voice"))
         await conn.run_sync(Base.metadata.create_all)
         await conn.execute(insert(Category), DEFAULT_CATEGORIES)
     yield engine
@@ -77,7 +87,7 @@ async def db(engine) -> AsyncGenerator[AsyncSession, None]:
 
     # Empty all tables so each test starts clean (categories are fixed seed data, keep them)
     tables = ", ".join(
-        t.name for t in Base.metadata.sorted_tables if t.name != Category.__tablename__
+        t.fullname for t in Base.metadata.sorted_tables if t.name != Category.__tablename__
     )
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
@@ -377,15 +387,16 @@ def make_push_subscription(db):
 def count_rows_per_table(db):
     """Rows in every table that holds someone's data, e.g. {"seniors": 2, ...}.
 
-    Leaves out the fixed categories and the worker's own progress.
+    Leaves out the fixed categories and voice task variants, and the worker's own progress.
     """
+    not_personal = {Category.__table__, VoiceTaskVariant.__table__, WorkerState.__table__}
 
     async def _count() -> dict[str, int]:
         db.expire_all()
         return {
-            table.name: await db.scalar(select(func.count()).select_from(table))
+            table.fullname: await db.scalar(select(func.count()).select_from(table))
             for table in Base.metadata.sorted_tables
-            if table.name not in {Category.__tablename__, WorkerState.__tablename__}
+            if table not in not_personal
         }
 
     return _count
@@ -439,7 +450,52 @@ def fill_senior_data(db, make_reminder_with_history):
                 ),
             ]
         )
+        await _fill_voice_data(senior_id)
         await db.commit()
+
+    async def _fill_voice_data(senior_id: str) -> None:
+        """A consent and one processed session with all its results."""
+        # Task variants are shared, not senior data: reuse the one of an earlier senior
+        variant = await db.scalar(select(VoiceTaskVariant).where(VoiceTaskVariant.code == "PFT_K"))
+        if variant is None:
+            variant = VoiceTaskVariant(
+                task=VoiceTask.PFT,
+                position=1,
+                code="PFT_K",
+                instruction_text="Wymień jak najwięcej słów na literę K.",
+                params={"letter": "K"},
+            )
+
+        session = VoiceSession(
+            senior_id=UUID(senior_id),
+            status=VoiceSessionStatus.DONE,
+            completed_at=datetime(2026, 10, 15, 9, 0, tzinfo=timezone.utc),
+        )
+        recording = VoiceRecording(
+            session=session,
+            variant=variant,
+            duration_s=60.0,
+            uploaded_at=datetime(2026, 10, 15, 8, 55, tzinfo=timezone.utc),
+        )
+        db.add_all(
+            [
+                VoiceConsent(
+                    senior_id=UUID(senior_id),
+                    consent_text_version="1",
+                    expires_at=datetime(2027, 4, 15, tzinfo=timezone.utc),
+                ),
+                session,
+                recording,
+                VoiceBaseline(senior_id=UUID(senior_id), metric="PFT.correct_words", pipeline_version="1"),
+            ]
+        )
+        await db.flush()
+        db.add_all(
+            [
+                VoiceFeatures(recording_id=recording.id, pipeline_version="1", features={"correct_words": 14}),
+                VoiceScore(session_id=session.id, model_version="1", probability=0.2, task_probabilities={"PFT": 0.2}),
+            ]
+        )
 
     return _fill
 

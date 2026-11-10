@@ -56,6 +56,8 @@ services:
     volumes:
       # FIREBASE_CREDENTIALS_PATH in .env is the path on the host
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
+      # Voice exercise recordings until they are processed (VOICE_STORAGE_DIR)
+      - voice_data:/data/voice
 
     ports:
       - "8000:8000"
@@ -97,3 +99,4 @@ services:
 
 volumes:
   pgdata:
+  voice_data:

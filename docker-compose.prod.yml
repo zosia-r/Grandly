@@ -31,6 +31,9 @@ x-backend: &backend
     VAPID_SUBJECT: ${VAPID_SUBJECT:-}
   volumes:
     - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in deploy/.env}:/run/secrets/firebase-credentials.json:ro
+    # Voice exercise recordings until they are processed (VOICE_STORAGE_DIR); outside the
+    # containers, so an update does not lose them
+    - voice_data:/data/voice
 
 services:
   postgres:
@@ -97,5 +100,6 @@ services:
 
 volumes:
   pgdata:
+  voice_data:
   caddy_data:
   caddy_config:

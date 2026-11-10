@@ -13,6 +13,7 @@ from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.caregiver import CaregiverUpdate
 from app.services.senior_service import delete_senior_phone_accounts
+from app.services.voice_storage import delete_senior_recordings
 
 logger = logging.getLogger(__name__)
 
@@ -232,4 +233,8 @@ async def delete_caregiver(
             firebase_uid,
         )
         raise
+
+    # The seniors' voice recordings are files, not rows; after the commit, as for one senior
+    for senior_id in senior_ids:
+        delete_senior_recordings(senior_id)
     

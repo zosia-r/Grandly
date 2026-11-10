@@ -14,13 +14,25 @@ from sqlalchemy import func, select
 
 import app.models  # noqa: F401  (registers all models, so their relationships resolve)
 from app.db.session import AsyncSessionLocal, engine
-from app.worker.jobs import alert_missing_wake_ups, mark_missed, push_alerts, save_due_occurrences
+from app.worker.jobs import (
+    alert_missing_wake_ups,
+    close_abandoned_voice_sessions,
+    mark_missed,
+    push_alerts,
+    save_due_occurrences,
+)
 
 INTERVAL_SECONDS = 60
 
 # In this order: occurrences are stored before they can be marked missed, and alerts are
 # pushed in the same round they are raised
-JOBS = (save_due_occurrences, mark_missed, alert_missing_wake_ups, push_alerts)
+JOBS = (
+    save_due_occurrences,
+    mark_missed,
+    alert_missing_wake_ups,
+    push_alerts,
+    close_abandoned_voice_sessions,
+)
 
 # Any number shared by all workers; pg_try_advisory_xact_lock takes it
 LOCK_ID = 7_210_001

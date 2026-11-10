@@ -31,6 +31,7 @@ import pl.zpi.seniorassistant.feature.start.photos.PhotosFullscreenScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosViewerScreen
 import java.time.LocalDate
+import pl.zpi.seniorassistant.feature.start.sos.SosConfirmationScreen
 
 @Composable
 fun SeniorNavHost(
@@ -63,7 +64,8 @@ fun SeniorNavHost(
             StartScreen(
                 onCallClick = { navController.navigate(NavRoute.Call.route) },
                 onSmsClick = { navController.navigate(NavRoute.Sms.route) },
-                onPhotosClick = { navController.navigate(NavRoute.Photos.route) }
+                onPhotosClick = { navController.navigate(NavRoute.Photos.route) },
+                onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) }
             )
         }
 
@@ -74,6 +76,12 @@ fun SeniorNavHost(
                 onContactClick = { name, number, contactId ->
                     navController.navigate(NavRoute.CallConfirmation.createRoute(name, number, contactId))
                 }
+            )
+        }
+
+        composable(NavRoute.SosConfirmation.route) {
+            SosConfirmationScreen(
+                onDone = { navController.popBackStack() }
             )
         }
 
@@ -100,6 +108,8 @@ fun SeniorNavHost(
                 onCancelClick = { navController.popBackStack() }
             )
         }
+
+
 
         composable(
             route = NavRoute.Dialpad.route,

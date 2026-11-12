@@ -273,6 +273,62 @@ async def test_update_caregiver_fills_in_missing_last_name(client, sign_in):
     assert response.json()["last_name"] == "Nowak"
 
 
+async def test_new_caregiver_has_no_phone_number(client, sign_in):
+    sign_in()
+
+    response = await client.post(URL)
+
+    assert response.json()["phone_number"] is None
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [
+        ("+48600100200", "+48600100200"),
+        ("+48 600 100 200", "+48600100200"),
+        ("600-100-200", "600100200"),
+        ("(22) 123.45.67", "221234567"),
+    ],
+)
+async def test_update_caregiver_phone_number(client, db, make_caregiver, sign_in, sent, stored):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"phone_number": sent})
+
+    assert response.status_code == 200
+    assert response.json()["phone_number"] == stored
+    assert (await load_caregiver(db, caregiver["id"]))["phone_number"] == stored
+
+
+async def test_update_caregiver_phone_number_to_null_removes_it(client, db, make_caregiver, sign_in):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid, phone_number="+48600100200")
+
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"phone_number": None})
+
+    assert response.status_code == 200
+    assert response.json()["phone_number"] is None
+    assert (await load_caregiver(db, caregiver["id"]))["phone_number"] is None
+
+
+@pytest.mark.parametrize(
+    "phone_number",
+    ["", "abc", "123456", "1234567890123456", "600+100200", "+48 600 100 200 300 400", "+"],
+    ids=["empty", "letters", "too-short", "too-long", "plus-inside", "too-long-with-spaces", "plus-only"],
+)
+async def test_update_caregiver_invalid_phone_number_returns_422(
+    client, db, make_caregiver, sign_in, phone_number
+):
+    user = sign_in()
+    caregiver = await make_caregiver(firebase_uid=user.uid)
+
+    response = await client.patch(f"{URL}{caregiver['id']}", json={"phone_number": phone_number})
+
+    assert response.status_code == 422
+    assert await load_caregiver(db, caregiver["id"]) == caregiver
+
+
 async def test_update_caregiver_does_not_need_recent_sign_in(client, make_caregiver, sign_in):
     # Only the irreversible delete asks for a fresh sign-in
     user = sign_in(auth_time=datetime.now(timezone.utc) - timedelta(days=30))

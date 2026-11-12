@@ -124,6 +124,10 @@ async def get_or_create_caregiver(
     return caregiver, True
 
 
+# Fields that can be cleared with null in PATCH
+NULLABLE_FIELDS = {"phone_number"}
+
+
 async def update_caregiver(
     db: AsyncSession,
     caregiver_id: UUID,
@@ -140,7 +144,7 @@ async def update_caregiver(
         )
 
     for field, value in changes.items():
-        if value is None:
+        if value is None and field not in NULLABLE_FIELDS:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"{field} cannot be null",

@@ -1,9 +1,10 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+import enum
 import uuid
 from datetime import datetime, time
 
-from sqlalchemy import DateTime, String, Text, Time, ForeignKey
+from sqlalchemy import DateTime, Enum as SQLEnum, String, Text, Time, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.db.session import Base
@@ -19,12 +20,19 @@ if TYPE_CHECKING:
 DEFAULT_TIMEZONE = "Europe/Warsaw"
 
 
+class Sex(str, enum.Enum):
+    FEMALE = "FEMALE"
+    MALE = "MALE"
+
+
 class Senior(Base):
     __tablename__ = "seniors"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # NULL = not given
+    sex: Mapped[Sex | None] = mapped_column(SQLEnum(Sex, name="sex"), nullable=True)
     caregiver_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("caregivers.id", ondelete="CASCADE"), nullable=False)
     # IANA timezone name, reminders are calculated in the senior's local time
     timezone: Mapped[str] = mapped_column(

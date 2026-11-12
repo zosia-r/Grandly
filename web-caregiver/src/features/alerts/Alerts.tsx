@@ -8,7 +8,7 @@ import type { PushStatus } from './usePushNotifications';
 import { useSeniors } from '../seniors/seniors-context';
 import { todayKeyInZone } from '../seniors/senior-time';
 
-// Always shown, so the subscription can be retried (clicking again saves it once more)
+// TODO: change after PWA tests 
 const pushButtonLabels: Record<PushStatus, string> = {
   default: 'Włącz powiadomienia',
   enabled: 'Powiadomienia włączone (zapisz ponownie)',

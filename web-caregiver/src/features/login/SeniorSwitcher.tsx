@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Check, ChevronDown, RotateCw, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniors } from '../seniors/seniors-context';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
 import { useSelectSeniorWithPopup } from '../seniors/useSelectSeniorWithPopup';
 import { useDismiss } from '../../hooks/useDismiss';
+import { MenuAction, menuPanelClass } from '../../components/menu';
 import { ROUTES } from '../../routes';
 
 export const SeniorSwitcher = ({
@@ -106,7 +106,7 @@ export const SeniorSwitcher = ({
 
       {isOpen && (
         <div
-          className={`absolute left-0 mt-2 z-40 bg-white ${isTopbar ? 'w-72 max-w-[calc(100vw-2rem)]' : 'right-0'} text-gray-800 rounded-xl shadow-lg ring-1 ring-black/5 overflow-hidden`}
+          className={`absolute left-0 mt-2 z-40 ${isTopbar ? 'w-72 max-w-[calc(100vw-2rem)]' : 'right-0'} ${menuPanelClass}`}
         >
           <ul role="listbox" className="max-h-64 overflow-y-auto py-1">
             {seniors.map((senior) => {
@@ -135,16 +135,13 @@ export const SeniorSwitcher = ({
               );
             })}
           </ul>
-          <Link
+          <MenuAction
             to={ROUTES.seniors}
             onClick={handleManageSeniors}
-            className="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-[#6B4D8C] border-t border-gray-100 cursor-pointer hover:bg-[#F0EBF7] transition-colors"
-          >
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#F2F0F8] text-[#8873AD]">
-              <Users size={15} strokeWidth={1.75} />
-            </div>
-            Zarządzaj seniorami
-          </Link>
+            icon={<Users size={15} strokeWidth={1.75} />}
+            label="Zarządzaj seniorami"
+            className="border-t border-gray-100"
+          />
         </div>
       )}
       {popup}

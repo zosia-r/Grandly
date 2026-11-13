@@ -5,31 +5,13 @@ import logoImage from '../assets/logo_light.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
 import { unsubscribeFromPush } from '../features/alerts/push-subscription';
-import { useAuth } from '../auth/AuthContext';
-import type { Caregiver } from '../api/caregivers';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
 import { useSeniors } from '../features/seniors/seniors-context';
 import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
 import { useAddSeniorFlow } from '../features/seniors/useAddSeniorFlow';
-
-// Names may be empty when the Google account has no display name, so the email is the fallback
-const getDisplayName = (caregiver: Caregiver | null): string => {
-  if (!caregiver) return 'Opiekun';
-  const fullName = [caregiver.first_name, caregiver.last_name].filter(Boolean).join(' ');
-  return fullName || caregiver.email;
-};
-
-const getInitials = (caregiver: Caregiver | null): string => {
-  if (!caregiver) return 'OP';
-  const initials = [caregiver.first_name, caregiver.last_name]
-    .filter(Boolean)
-    .map((name) => name[0])
-    .join('');
-  return (initials || caregiver.email[0]).toUpperCase();
-};
+import { AccountMenu } from '../features/account/AccountMenu';
 
 export const Layout = () => {
-  const { caregiver } = useAuth();
   const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
   const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
   // Owned here so the pairing modal survives NoSeniorsState unmounting after the first senior is added
@@ -158,16 +140,8 @@ export const Layout = () => {
           </div>
 
           <div className="flex items-center gap-3 lg:gap-4">
-            <div className="flex items-center gap-2 lg:gap-3 pl-3 lg:pl-4 border-l border-gray-200">
-              <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
-                {getInitials(caregiver)}
-              </div>
-              <div className="hidden sm:block text-sm min-w-0 max-w-48">
-                <p className="font-semibold text-gray-800 truncate" title={getDisplayName(caregiver)}>
-                  {getDisplayName(caregiver)}
-                </p>
-                <p className="text-xs text-gray-400">Opiekun</p>
-              </div>
+            <div className="pl-3 lg:pl-4 border-l border-gray-200">
+              <AccountMenu />
             </div>
             {logoutError && (
               <span role="alert" className="text-xs text-rose-600 hidden md:block">

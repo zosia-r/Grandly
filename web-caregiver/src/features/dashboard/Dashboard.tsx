@@ -37,7 +37,6 @@ export const Dashboard = () => {
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
   const alertTime = selectedSenior?.wake_up_alert_time ?? null;
-  // The morning card is shown only when the senior's profile has a wake-up alert set
   const showMorning = Boolean(timeZone && alertTime);
 
   const { alerts, loading: alertsLoading, error: alertsError, reload: reloadAlerts } = useAlerts();
@@ -111,7 +110,7 @@ export const Dashboard = () => {
         {/* REMINDERS */}
         <Card className="min-[1100px]:col-span-1 h-fit">
           <SectionHeader
-            title="NAJBLIŻSZE PRZYPOMNIENIA"
+            title="PLAN DNIA"
             badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}
           />
           {remindersError ? (

@@ -10,6 +10,7 @@ import type { Caregiver } from '../api/caregivers';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
 import { useSeniors } from '../features/seniors/seniors-context';
 import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
+import { useAddSeniorFlow } from '../features/seniors/useAddSeniorFlow';
 
 // Names may be empty when the Google account has no display name, so the email is the fallback
 const getDisplayName = (caregiver: Caregiver | null): string => {
@@ -31,6 +32,8 @@ export const Layout = () => {
   const { caregiver } = useAuth();
   const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
   const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
+  // Owned here so the pairing modal survives NoSeniorsState unmounting after the first senior is added
+  const { openAddSenior: openFirstSenior, modals: firstSeniorModals } = useAddSeniorFlow();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -129,7 +132,8 @@ export const Layout = () => {
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-white flex items-center justify-between px-4 lg:px-8 border-b border-gray-100 flex-shrink-0">
-          <div className="flex items-center gap-2 lg:gap-4 truncate">
+          {/* No overflow-hidden here: it would clip the senior switcher's dropdown */}
+          <div className="flex min-w-0 items-center gap-2 lg:gap-4">
             <button
               onClick={() => setIsSidebarOpen(true)}
               className="lg:hidden p-2 -ml-2 text-gray-600 hover:text-[#8873AD]"
@@ -137,11 +141,20 @@ export const Layout = () => {
               <Menu size={24} />
             </button>
 
-            <Calendar size={20} className="text-[#8873AD] hidden sm:block flex-shrink-0" />
-            <span className="font-semibold text-gray-800 text-sm lg:text-base capitalize">
+            {/* Below md the date gives way to the switcher */}
+            <Calendar size={20} className="text-[#8873AD] hidden md:block flex-shrink-0" />
+            <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
               {dateString}
             </span>
-            <span className="text-gray-400 text-sm hidden sm:block">{timeString}</span>
+            {/* tabular-nums: equal-width digits, so the ticking seconds don't shift what follows */}
+            <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
+
+            {/* The sidebar, with its own switcher, is hidden below lg; the divider only when the date is shown */}
+            {!hasNoSeniors && (
+              <div className="min-w-0 lg:hidden md:ml-5 md:pl-6 md:border-l md:border-gray-200">
+                <SeniorSwitcher variant="topbar" />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-3 lg:gap-4">
@@ -179,7 +192,8 @@ export const Layout = () => {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-[#F5F5F9]">
-          {hasNoSeniors ? <NoSeniorsState /> : <Outlet />}
+          {hasNoSeniors ? <NoSeniorsState onAddSenior={openFirstSenior} /> : <Outlet />}
+          {firstSeniorModals}
         </main>
       </div>
     </div>

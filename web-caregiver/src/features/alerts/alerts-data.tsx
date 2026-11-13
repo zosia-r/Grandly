@@ -26,11 +26,10 @@ export interface AlertItem {
   occurrence: AlertOccurrence | null;
 }
 
-// Keep in sync with describeAlert in public/sw.js
 const alertTexts: Record<AlertType, { label: string; title: (task: string) => string }> = {
   SOS: { label: 'PILNE - SOS', title: () => 'Naciśnięto przycisk SOS. Sprawdź, co się dzieje.' },
-  MISSED_TASK: { label: 'ZADANIE - NIEWYKONANE', title: (task) => `„${task}” nie zostało potwierdzone.` },
-  LATE_COMPLETION: { label: 'ZADANIE - PO CZASIE', title: (task) => `„${task}” potwierdzono z opóźnieniem.` },
+  MISSED_TASK: { label: 'ZADANIE - NIEWYKONANE', title: (task) => `Zadanie „${task}” nie zostało potwierdzone.` },
+  LATE_COMPLETION: { label: 'ZADANIE - PO CZASIE', title: (task) => `Zadanie „${task}” potwierdzono z opóźnieniem.` },
   NO_WAKE_UP: { label: 'PORANNA AKTYWNOŚĆ', title: () => 'Brak potwierdzenia porannej aktywności.' },
 };
 
@@ -45,8 +44,6 @@ export const toAlertItem = (alert: AlertResponse): AlertItem => ({
   isRead: alert.read_at !== null,
   occurrence: alert.occurrence,
 });
-
-// Web Push message, forwarded by public/sw.js
 
 export interface NewAlertMessage {
   type: 'NEW_ALERT';

@@ -13,14 +13,13 @@ export const urlBase64ToUint8Array = (base64Url: string): Uint8Array<ArrayBuffer
   return Uint8Array.from(raw, (char) => char.charCodeAt(0));
 };
 
-// Asks for permission (no prompt once decided), then subscribes this browser and saves the subscription.
-// iOS shows the prompt only in an app added to the Home Screen and only after a user gesture.
 export const subscribeToPush = async (): Promise<NotificationPermission> => {
   if (!VAPID_PUBLIC_KEY) {
     throw new Error('VITE_VAPID_PUBLIC_KEY is not set');
   }
 
-  const permission = await Notification.requestPermission();
+  const permission =
+    Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') return permission;
 
   await navigator.serviceWorker.register('/sw.js');
@@ -37,8 +36,6 @@ export const subscribeToPush = async (): Promise<NotificationPermission> => {
   return permission;
 };
 
-// Call before signing out (the request needs the token). The browser keeps its subscription,
-// so the next login saves it again for whoever signs in. Never throws, so logout is not blocked
 export const unsubscribeFromPush = async (): Promise<void> => {
   if (!isPushSupported()) return;
 

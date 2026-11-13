@@ -5,16 +5,14 @@ import { useSeniors } from '../seniors/seniors-context';
 import { toAlertItem, type AlertItem } from './alerts-data';
 
 const LOAD_ERROR = 'Nie udało się pobrać powiadomień. Spróbuj ponownie.';
-// Fetched again in the background, also for browsers where push notifications are off
 const REFRESH_INTERVAL_MS = 60_000;
 
-// The newest alerts of the selected senior. A refresh keeps the shown list until it arrives
+// The newest alerts of the selected senior.
 export const useSeniorAlerts = () => {
   const { selectedSenior } = useSeniors();
   const seniorId = selectedSenior?.id ?? null;
 
   const [reloadCount, setReloadCount] = useState(0);
-  // Bumped by the background refresh; not part of requestKey, so the list is not shown as loading
   const [refreshCount, setRefreshCount] = useState(0);
   const requestKey = seniorId ? `${seniorId}|${reloadCount}` : null;
 
@@ -31,7 +29,6 @@ export const useSeniorAlerts = () => {
       .catch((err) => {
         if (cancelled) return;
         console.error('Failed to load alerts:', err);
-        // A failed background refresh keeps the list it already shows
         setResult((previous) =>
           previous?.key === requestKey && !previous.error
             ? previous

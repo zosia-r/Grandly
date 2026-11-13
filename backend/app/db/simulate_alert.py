@@ -1,7 +1,7 @@
 """Raises a test alert for one of a caregiver's seniors and pushes it right away, to check
 Web Push notifications in the web panel without the senior's phone or waiting for the worker.
 
-    python -m app.db.simulate_alert                          # SOS for the demo account's first senior
+    python -m app.db.simulate_alert                          # SOS for the first senior of the account that turned notifications on last
     python -m app.db.simulate_alert NO_WAKE_UP --senior Eliza
     python -m app.db.simulate_alert MISSED_TASK --caregiver-email you@gmail.com
 
@@ -11,8 +11,16 @@ MISSED_TASK and LATE_COMPLETION use the senior's latest stored occurrence (e.g. 
 
 import argparse
 import asyncio
+import os
 import sys
 from datetime import datetime, timezone
+
+try:
+    import certifi
+
+    os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+except ImportError:
+    pass
 
 from sqlalchemy import func, select
 
@@ -21,20 +29,31 @@ from app.db.session import AsyncSessionLocal
 from app.models import Alert, AlertType, Caregiver, Occurrence, PushSubscription, Reminder, Senior
 from app.services.push_service import push_enabled, send_alerts
 
-DEMO_CAREGIVER_EMAIL = "senior.zpi@gmail.com"
 OCCURRENCE_TYPES = (AlertType.MISSED_TASK, AlertType.LATE_COMPLETION)
 
 
-async def _main(alert_type: AlertType, email: str, senior_name: str | None) -> int:
+async def _main(alert_type: AlertType, email: str | None, senior_name: str | None) -> int:
     if not push_enabled():
         print("Push is off: set VAPID_PRIVATE_KEY and VAPID_SUBJECT in .env and restart the backend.")
         return 1
 
     async with AsyncSessionLocal() as db:
-        caregiver = await db.scalar(select(Caregiver).where(Caregiver.email == email))
-        if caregiver is None:
-            print(f"No caregiver with email {email}. Sign in to the web panel with this account first.")
-            return 1
+        if email is None:
+            caregiver = await db.scalar(
+                select(Caregiver)
+                .join(PushSubscription, PushSubscription.caregiver_id == Caregiver.id)
+                .order_by(PushSubscription.created_at.desc())
+                .limit(1)
+            )
+            if caregiver is None:
+                print("No browser is subscribed yet. Click 'Włącz powiadomienia' in the panel first.")
+                return 1
+            email = caregiver.email
+        else:
+            caregiver = await db.scalar(select(Caregiver).where(Caregiver.email == email))
+            if caregiver is None:
+                print(f"No caregiver with email {email}. Sign in to the web panel with this account first.")
+                return 1
 
         query = select(Senior).where(Senior.caregiver_id == caregiver.id).order_by(Senior.first_name)
         if senior_name:
@@ -89,8 +108,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--caregiver-email",
-        default=DEMO_CAREGIVER_EMAIL,
-        help=f"account whose senior raises the alert (default: {DEMO_CAREGIVER_EMAIL})",
+        help="account whose senior raises the alert (default: the one that turned notifications on last)",
     )
     parser.add_argument("--senior", help="first name of the senior (default: the first one alphabetically)")
     args = parser.parse_args()

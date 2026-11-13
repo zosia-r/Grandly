@@ -4,8 +4,18 @@ import { Dropdown, PrimaryButton, SecondaryButton, PageContainer, PageHeader, Pi
 import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, filterAlerts, groupAlertsByDate, pluralizePl } from './alerts-data';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
+import type { PushStatus } from './usePushNotifications';
 import { useSeniors } from '../seniors/seniors-context';
 import { todayKeyInZone } from '../seniors/senior-time';
+
+// TODO: change after PWA tests 
+const pushButtonLabels: Record<PushStatus, string> = {
+  default: 'Włącz powiadomienia',
+  enabled: 'Powiadomienia włączone (zapisz ponownie)',
+  denied: 'Powiadomienia zablokowane w przeglądarce. Spróbuj ponownie',
+  unsupported: 'Ta przeglądarka nie obsługuje powiadomień. Spróbuj ponownie',
+  failed: 'Nie udało się włączyć powiadomień. Spróbuj ponownie',
+};
 
 export const Alerts = () => {
   const { alerts, loading, error, reload, markAllAsRead, pushStatus, enablePush } = useAlerts();
@@ -28,11 +38,7 @@ export const Alerts = () => {
       >
         <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
         <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
-        {(pushStatus === 'default' || pushStatus === 'failed') && (
-          <SecondaryButton onClick={enablePush}>
-            {pushStatus === 'failed' ? 'Nie udało się włączyć powiadomień. Spróbuj ponownie' : 'Włącz powiadomienia'}
-          </SecondaryButton>
-        )}
+        <SecondaryButton onClick={enablePush}>{pushButtonLabels[pushStatus]}</SecondaryButton>
         <PrimaryButton onClick={markAllAsRead} disabled={unreadCount === 0}>Oznacz jako przeczytane</PrimaryButton>
       </PageHeader>
 

@@ -9,7 +9,6 @@ export interface AlertSenior {
   last_name: string;
 }
 
-// The reminder instance a MISSED_TASK or LATE_COMPLETION alert is about
 export interface AlertOccurrence {
   id: string;
   reminder_id: string;

@@ -2,12 +2,9 @@ const ICON = '/logo.png';
 const ALERTS_URL = '/powiadomienia';
 const DEFAULT_TEXT = { title: 'Grandly', body: 'Masz nowe powiadomienie.' };
 
-// A new worker takes over right away, so clients.navigate() works on tabs opened before it
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-// The backend sends { alert } in the shape of GET /api/v1/alerts items; null when the push
-// has no data, plain text or another shape
 const readAlert = (event) => {
   try {
     const alert = event.data?.json()?.alert;
@@ -18,8 +15,6 @@ const readAlert = (event) => {
 };
 
 const seniorName = (alert) => [alert.senior?.first_name, alert.senior?.last_name].filter(Boolean).join(' ');
-
-// Keep in sync with alertTexts in src/features/alerts/alerts-data.tsx
 const describeAlert = (alert) => {
   const name = seniorName(alert);
   const task = alert.occurrence?.title;
@@ -46,9 +41,7 @@ const handlePush = async (alert) => {
   await self.registration.showNotification(title, {
     body,
     icon: ICON,
-    // The same alert pushed twice (e.g. a retry) replaces its notification instead of adding another
     tag: alert?.id,
-    // An SOS stays on screen until the caregiver reacts to it
     requireInteraction: alert?.type === 'SOS',
     data: { url: ALERTS_URL },
   });

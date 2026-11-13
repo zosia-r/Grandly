@@ -8,6 +8,17 @@ const formatDateTime = (iso: string, timeZone: string) => {
   return `${day}.${month}.${year}, ${timeInZone(iso, timeZone)}`;
 };
 
+// sync with alertTexts
+const alertDescription = (alert: AlertItem, timeZone: string) => {
+  const { occurrence } = alert;
+  if (!occurrence) return alert.title;
+
+  const task = `Zadanie „${occurrence.title}” zaplanowane na ${timeInZone(occurrence.scheduled_at, timeZone)}`;
+  return alert.type === 'LATE_COMPLETION'
+    ? `${task} potwierdzono z opóźnieniem.`
+    : `${task} nie zostało potwierdzone.`;
+};
+
 export const AlertDetailsModal = ({
   alert,
   timeZone,
@@ -24,19 +35,21 @@ export const AlertDetailsModal = ({
     <Modal onClose={onClose}>
       <div className="flex items-start gap-4">
         <IconTile tone={tone}>{alertIcon[alert.type]}</IconTile>
-        <div className="min-w-0">
-          <span className={`text-xs font-semibold tracking-wide ${getTone(tone).softText}`}>{alert.categoryLabel}</span>
-          <p className="text-sm mt-1 text-gray-700 font-medium">{alert.title}</p>
-          <p className="text-xs mt-2 text-gray-400">{formatDateTime(alert.timestamp, timeZone)}</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className={`text-xs font-semibold tracking-wide ${getTone(tone).softText}`}>{alert.categoryLabel}</span>
+            <span className="text-xs text-gray-400 italic flex-shrink-0">{formatDateTime(alert.timestamp, timeZone)}</span>
+          </div>
+          <p className="text-sm mt-3 text-gray-700 font-medium">{alertDescription(alert, timeZone)}</p>
 
           {occurrence && (
-            <div className="mt-4 text-sm text-gray-600 flex flex-col gap-1">
+            <div className="mt-4 text-sm text-gray-700 font-medium flex flex-col gap-1">
               <p>
-                Zaplanowane na: <span className="font-medium">{formatDateTime(occurrence.scheduled_at, timeZone)}</span>
+                Zaplanowane na: {formatDateTime(occurrence.scheduled_at, timeZone)}
               </p>
               {occurrence.completed_at && (
                 <p>
-                  Potwierdzone: <span className="font-medium">{formatDateTime(occurrence.completed_at, timeZone)}</span>
+                  Potwierdzone: {formatDateTime(occurrence.completed_at, timeZone)}
                 </p>
               )}
             </div>

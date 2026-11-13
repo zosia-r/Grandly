@@ -47,6 +47,16 @@ config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 # Metadata wszystkich modeli
 target_metadata = Base.metadata
 
+# Our schemas: public and the voice module's own one
+SCHEMAS = {None, "public", "voice"}
+
+
+def include_name(name, type_, parent_names) -> bool:
+    """Compare only our schemas with the models, not every schema in the database."""
+    if type_ == "schema":
+        return name in SCHEMAS
+    return True
+
 
 # ============================================================
 # OFFLINE
@@ -65,6 +75,8 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_schemas=True,
+        include_name=include_name,
     )
 
     with context.begin_transaction():
@@ -91,6 +103,8 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_schemas=True,
+            include_name=include_name,
         )
 
         with context.begin_transaction():

@@ -26,3 +26,6 @@ venv/
 
 # Local secrets, e.g. the Firebase service account key
 secrets/
+
+# Voice exercise recordings stored by a locally run backend (VOICE_STORAGE_DIR)
+/data/

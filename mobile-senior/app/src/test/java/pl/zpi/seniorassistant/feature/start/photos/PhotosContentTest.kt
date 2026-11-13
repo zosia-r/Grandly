@@ -15,23 +15,26 @@ class PhotosContentTest : ScreenTestBase() {
     private var backClicks = 0
     private var permissionRequests = 0
     private var takePhotoClicks = 0
+    private val openedPhotos = mutableListOf<Long>()
 
     private fun show(state: PhotosUiState) = setScreen {
         PhotosContent(
             state = state,
             onBackClick = { backClicks++ },
             onRequestPermission = { permissionRequests++ },
+            onPhotoClick = { openedPhotos += it },
             onTakePhotoClick = { takePhotoClicks++ }
         )
     }
 
+
     @Test
-    fun success_rendersGalleryWithViewerControls() {
+    fun success_clickingPhoto_reportsItsId() {
         show(PhotosUiState.Success(testPhotos(3)))
 
-        rule.onNodeWithText(str(R.string.btn_photos_all)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.photos_empty)).assertDoesNotExist()
-        rule.onNodeWithText(str(R.string.photos_permission_needed)).assertDoesNotExist()
+        rule.onAllNodes(photoImage)[1].performClick()
+
+        assertEquals(listOf(2L), openedPhotos)
     }
 
     @Test

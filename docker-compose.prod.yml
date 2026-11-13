@@ -1,0 +1,105 @@
+# Production on the server (see deploy/README.md):
+#
+#   docker compose -f docker-compose.prod.yml --env-file deploy/.env up -d --build
+#
+# Only Caddy is reachable from outside (ports 80 and 443); it serves the panel and forwards
+# /api to the backend over the internal network, so the database and the API stay private.
+
+x-logging: &logging
+  # Keep the logs from filling the server's disk
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  restart: always
+  logging: *logging
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in deploy/.env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in deploy/.env}
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    FIREBASE_CREDENTIALS_PATH: /run/secrets/firebase-credentials.json
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  volumes:
+    - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in deploy/.env}:/run/secrets/firebase-credentials.json:ro
+    # Voice exercise recordings until they are processed (VOICE_STORAGE_DIR); outside the
+    # containers, so an update does not lose them
+    - voice_data:/data/voice
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies the migrations on start, then serves the API
+  backend:
+    <<: *backend
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    # Passes docker stop on to Python, so the worker stops right away
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
+  # HTTPS, the caregiver panel and the way in to the API
+  web:
+    build:
+      context: ./web-caregiver
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:?Set VITE_FIREBASE_API_KEY in deploy/.env}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}
+        VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET}
+        VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID}
+        VITE_VAPID_PUBLIC_KEY: ${VITE_VAPID_PUBLIC_KEY:-}
+        # The panel and the API share the address
+        VITE_API_URL: https://${DOMAIN}
+    restart: always
+    logging: *logging
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates; losing them only means getting new ones
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  voice_data:
+  caddy_data:
+  caddy_config:

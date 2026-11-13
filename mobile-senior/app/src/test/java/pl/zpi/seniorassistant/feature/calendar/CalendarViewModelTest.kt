@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -286,6 +287,54 @@ class CalendarViewModelTest {
         coVerify(exactly = 1) {
             repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
         }
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_hidesTheSpinnerAfterTwoSeconds() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(60_000) }
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        advanceTimeBy(1_900)
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(200)
+        runCurrent()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_keepsDownloadingAfterTheSpinnerIsGone() = runTest(dispatcher) {
+        var finished = false
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers {
+            delay(5_000)
+            finished = true
+        }
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        advanceTimeBy(2_100)
+        runCurrent()
+        assertFalse(vm.isRefreshing.value)
+        assertFalse(finished)
+
+        advanceUntilIdle()
+        assertTrue(finished)
+    }
+
+    @Test
+    fun pullToRefresh_slowDownload_canBeDoneAgainAfterTheSpinnerIsGone() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } coAnswers { delay(60_000) }
+        val vm = CalendarViewModel(repository)
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        advanceTimeBy(2_100)
+        runCurrent()
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 19))
+        runCurrent()
+
+        assertTrue(vm.isRefreshing.value)
     }
 
     @Test

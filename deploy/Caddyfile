@@ -1,0 +1,28 @@
+# One HTTPS address for everything: the API under /api (and its docs), the caregiver
+# panel for the rest. Caddy gets and renews the certificate for DOMAIN by itself.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /api/* /docs /docs/* /openapi.json
+	handle @api {
+		# The largest request is a voice recording (at most 8 MB); anything bigger is turned
+		# away here, before the backend stores it on the disk
+		request_body {
+			max_size 10MB
+		}
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+
+		# Always ask for the newest panel and service worker; the hashed assets can be cached
+		@fresh path / /index.html /sw.js /manifest.json
+		header @fresh Cache-Control "no-cache"
+
+		# Paths of the panel's pages are handled by the app itself
+		try_files {path} /index.html
+		file_server
+	}
+}

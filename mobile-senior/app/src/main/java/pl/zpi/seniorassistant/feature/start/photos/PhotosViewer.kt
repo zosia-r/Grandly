@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,11 +77,14 @@ internal fun PhotosViewer(
             ) { page ->
                 AsyncImage(
                     model = photos[page].uri,
-                    contentDescription = null,
+                    contentDescription = photoDescription(photos[page]),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable { onPhotoClick() }
+                        .clickable(
+                            onClickLabel = stringResource(R.string.show_photo),
+                            role = Role.Button
+                        ) { onPhotoClick() }
                 )
             }
 
@@ -89,7 +94,7 @@ internal fun PhotosViewer(
                     contentDescription = stringResource(R.string.btn_photos_previous),
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                            pagerState.scrollToPage(pagerState.currentPage - 1)
                         }
                     },
                     modifier = Modifier
@@ -103,7 +108,7 @@ internal fun PhotosViewer(
                     contentDescription = stringResource(R.string.btn_photos_next),
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            pagerState.scrollToPage(pagerState.currentPage + 1)
                         }
                     },
                     modifier = Modifier
@@ -124,7 +129,7 @@ internal fun PhotosViewer(
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(64.dp)
+                    .heightIn(min = 64.dp)
             ) {
                 Text(
                     text = stringResource(R.string.btn_photos_all),
@@ -139,7 +144,7 @@ internal fun PhotosViewer(
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(64.dp)
+                    .heightIn(min = 64.dp)
             )
         }
     }

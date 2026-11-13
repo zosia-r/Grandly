@@ -2,6 +2,7 @@ package pl.zpi.seniorassistant.feature.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.semantics.Role
 
 data class CalendarEvent(
     val id: Long,
@@ -42,6 +46,7 @@ data class CalendarEvent(
 @Composable
 fun CalendarScreen(
     onAddEventClick: () -> Unit,
+    onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
@@ -125,14 +130,14 @@ fun CalendarScreen(
                 onClick = {
                     currentMonday = today.startOfWeek()
                 },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = stringResource(R.string.calendar_back_to_today).uppercase(),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 16.sp
                 )
             }
         }
@@ -153,7 +158,9 @@ fun CalendarScreen(
                     CalendarDayRow(
                         date = date,
                         isToday = date == today,
-                        events = dayEvents
+                        events = dayEvents,
+                        onClick = { onDayClick(date) },
+                        enabled = !date.isBefore(today)
                     )
                 }
             }
@@ -192,6 +199,8 @@ fun CalendarDayRow(
     date: LocalDate,
     isToday: Boolean,
     events: List<CalendarEvent>,
+    onClick: () -> Unit = {},
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val dayNameFormatter = remember {
@@ -201,11 +210,16 @@ fun CalendarDayRow(
     val cardShape = RoundedCornerShape(20.dp)
     val cardBg = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     val borderModifier = if (isToday) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier
+    val todayLabel = stringResource(R.string.calendar_today_state)
 
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .then(borderModifier),
+            .then(borderModifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                if (isToday) stateDescription = todayLabel
+            },
         shape = cardShape,
         colors = CardDefaults.elevatedCardColors(containerColor = cardBg),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (isToday) 6.dp else 2.dp)

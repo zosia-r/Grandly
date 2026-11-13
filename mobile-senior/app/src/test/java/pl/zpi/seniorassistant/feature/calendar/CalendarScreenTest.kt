@@ -29,15 +29,39 @@ class CalendarScreenTest : ScreenTestBase() {
 
     private fun show(
         eventsMap: Map<LocalDate, List<CalendarEvent>> = emptyMap(),
-        onAddEvent: () -> Unit = {}
+        onAddEvent: () -> Unit = {},
+        onDayClick: (LocalDate) -> Unit = {}
     ) {
         eventsFlow.value = eventsMap
         setScreen {
             CalendarScreen(
                 onAddEventClick = onAddEvent,
+                onDayClick = onDayClick,
                 viewModel = vm
             )
         }
+    }
+
+    @Test
+    fun calendarScreen_clickingToday_reportsTheDate() {
+        val clicked = mutableListOf<LocalDate>()
+        show(onDayClick = { clicked += it })
+
+        rule.onNodeWithText(LocalDate.now().dayOfMonth.toString()).performClick()
+
+        assertEquals(listOf(LocalDate.now()), clicked)
+    }
+
+    @Test
+    fun calendarScreen_clickingPastDay_doesNothing() {
+        val clicked = mutableListOf<LocalDate>()
+        show(onDayClick = { clicked += it })
+        rule.onNodeWithContentDescription(str(R.string.calendar_prev_week)).performClick()
+
+        rule.onNodeWithText(LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1).dayOfMonth.toString())
+            .performClick()
+
+        assertEquals(emptyList<LocalDate>(), clicked)
     }
 
     @Test
@@ -96,6 +120,7 @@ class CalendarScreenTest : ScreenTestBase() {
         setScreen {
             CalendarScreen(
                 onAddEventClick = {},
+                onDayClick = {},
                 modifier = androidx.compose.ui.Modifier,
                 viewModel = vm
             )
@@ -144,6 +169,7 @@ class CalendarScreenTest : ScreenTestBase() {
         show()
 
         rule.onNodeWithContentDescription(str(R.string.calendar_next_week)).performClick()
+        rule.waitForIdle()
 
         verify(atLeast = 1) { vm.loadEventsForWeek(thisMonday().plusWeeks(1)) }
     }

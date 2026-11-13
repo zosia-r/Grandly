@@ -21,6 +21,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
 import pl.zpi.seniorassistant.ui.theme.seniorColors
@@ -68,10 +74,13 @@ fun DialpadScreen(
     val actionTextRes = if (isSmsMode) R.string.title_send_sms else R.string.btn_call
 
     var isDeleting by remember { mutableStateOf(false) }
+    var repeatStarted by remember { mutableStateOf(false) }
+    val removeDigitLabel = stringResource(R.string.remove_digit)
 
     LaunchedEffect(isDeleting) {
         if (isDeleting) {
             delay(400)
+            repeatStarted = true
             while (isDeleting && typedNumber.isNotEmpty()) {
                 typedNumber = typedNumber.dropLast(1)
                 delay(100)
@@ -87,32 +96,35 @@ fun DialpadScreen(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ElevatedButton(
-                onClick = onBackClick,
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+        LimitedFontScale {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                Spacer(modifier = Modifier.width(8.dp))
+                ElevatedButton(
+                    onClick = onBackClick,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.btn_back),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = stringResource(R.string.btn_back),
-                    fontWeight = FontWeight.Bold,
+                    text = stringResource(R.string.btn_enter_number),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = stringResource(R.string.btn_enter_number),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -141,23 +153,37 @@ fun DialpadScreen(
                 if (typedNumber.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(64.dp)
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         awaitFirstDown()
-                                        if (typedNumber.isNotEmpty()) {
+                                        repeatStarted = false
+                                        isDeleting = true
+                                        val up = waitForUpOrCancellation()
+                                        if (up != null && !repeatStarted && typedNumber.isNotEmpty()) {
                                             typedNumber = typedNumber.dropLast(1)
                                         }
-                                        isDeleting = true
-                                        waitForUpOrCancellation()
                                         isDeleting = false
                                     }
+                                }
+                            }
+                            .semantics {
+                                contentDescription = removeDigitLabel
+                                role = Role.Button
+                                onClick {
+                                    typedNumber = typedNumber.dropLast(1)
+                                    true
                                 }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Backspace,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 }
             }

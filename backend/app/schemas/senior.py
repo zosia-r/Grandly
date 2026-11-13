@@ -9,7 +9,7 @@ from pydantic import (
     field_validator,
 )
 
-from app.models.senior import DEFAULT_TIMEZONE
+from app.models.senior import DEFAULT_TIMEZONE, Sex
 
 
 def validate_timezone_name(value: str) -> str:
@@ -26,6 +26,7 @@ class SeniorCreate(BaseModel):
 
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
+    sex: Sex | None = None
     timezone: str = DEFAULT_TIMEZONE
     # Caregiver gets a NO_WAKE_UP alert if there is no check-in by this local time
     wake_up_alert_time: time | None = None
@@ -52,6 +53,8 @@ class SeniorCreate(BaseModel):
 class SeniorUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
+    # null removes it
+    sex: Sex | None = None
     timezone: str | None = None
     wake_up_alert_time: time | None = None
 
@@ -83,6 +86,7 @@ class SeniorResponse(BaseModel):
     id: UUID
     first_name: str
     last_name: str
+    sex: Sex | None
     caregiver_id: UUID
     timezone: str
     wake_up_alert_time: time | None

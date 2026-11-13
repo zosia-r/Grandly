@@ -1,10 +1,9 @@
 package pl.zpi.seniorassistant.core.navigation
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -12,6 +11,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import pl.zpi.seniorassistant.feature.alarm.AlarmScreen
 import pl.zpi.seniorassistant.feature.calendar.AddEventScreen
 import pl.zpi.seniorassistant.feature.reminders.AddReminderScreen
 import pl.zpi.seniorassistant.feature.reminders.ReminderConfirmationScreen
@@ -19,32 +19,53 @@ import pl.zpi.seniorassistant.feature.reminders.RemindersScreen
 import pl.zpi.seniorassistant.feature.start.CallConfirmationScreen
 import pl.zpi.seniorassistant.feature.start.CallScreen
 import pl.zpi.seniorassistant.feature.start.DialpadScreen
-import pl.zpi.seniorassistant.feature.start.SmsScreen
+import pl.zpi.seniorassistant.feature.start.OnboardingScreen
+import pl.zpi.seniorassistant.feature.start.QRScannerScreen
+import pl.zpi.seniorassistant.feature.start.sms.SmsConversationScreen
+import pl.zpi.seniorassistant.feature.start.sms.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 import pl.zpi.seniorassistant.feature.calendar.CalendarScreen
+import pl.zpi.seniorassistant.feature.start.photos.PHOTO_ID_ARG
+import pl.zpi.seniorassistant.feature.start.photos.PhotosCameraScreen
+import pl.zpi.seniorassistant.feature.start.photos.PhotosFullscreenScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosScreen
+import pl.zpi.seniorassistant.feature.start.photos.PhotosViewerScreen
+import java.time.LocalDate
+import pl.zpi.seniorassistant.feature.start.sos.SosConfirmationScreen
 
 @Composable
 fun SeniorNavHost(
     navController: NavHostController,
+    startDestination: String,
     innerPadding: PaddingValues,
+    onOnboardingFinished: () -> Unit,
+    onPaired: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     NavHost(
         navController = navController,
-        startDestination = NavRoute.Start.route,
+        startDestination = startDestination,
         modifier = modifier.padding(innerPadding),
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { fadeOut() }
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None }
     ) {
+
+        composable(NavRoute.Onboarding.route) {
+            OnboardingScreen(onFinishOnboarding = onOnboardingFinished)
+        }
+
+        composable(NavRoute.Pairing.route) {
+            QRScannerScreen(onPaired = onPaired)
+        }
 
         composable(NavRoute.Start.route) {
             StartScreen(
                 onCallClick = { navController.navigate(NavRoute.Call.route) },
                 onSmsClick = { navController.navigate(NavRoute.Sms.route) },
-                onPhotosClick = { navController.navigate(NavRoute.Photos.route) }
+                onPhotosClick = { navController.navigate(NavRoute.Photos.route) },
+                onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) }
             )
         }
 
@@ -55,6 +76,12 @@ fun SeniorNavHost(
                 onContactClick = { name, number, contactId ->
                     navController.navigate(NavRoute.CallConfirmation.createRoute(name, number, contactId))
                 }
+            )
+        }
+
+        composable(NavRoute.SosConfirmation.route) {
+            SosConfirmationScreen(
+                onDone = { navController.popBackStack() }
             )
         }
 
@@ -82,6 +109,8 @@ fun SeniorNavHost(
             )
         }
 
+
+
         composable(
             route = NavRoute.Dialpad.route,
             arguments = listOf(
@@ -101,13 +130,65 @@ fun SeniorNavHost(
         composable(NavRoute.Sms.route) {
             SmsScreen(
                 onBackClick = { navController.popBackStack() },
+                onContactClick = { contact ->
+                    navController.navigate(NavRoute.SmsConversation.createRoute(contact.name, contact.number))
+                },
                 onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = true)) }
+            )
+        }
+
+        composable(
+            route = NavRoute.SmsConversation.route,
+            arguments = listOf(
+                navArgument("contactName") { type = NavType.StringType },
+                navArgument("contactNumber") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val rawName = backStackEntry.arguments?.getString("contactName") ?: ""
+            val rawNumber = backStackEntry.arguments?.getString("contactNumber") ?: ""
+
+            SmsConversationScreen(
+                contactName = android.net.Uri.decode(rawName),
+                contactNumber = android.net.Uri.decode(rawNumber),
+                onBackClick = { navController.popBackStack() }
             )
         }
 
         composable(NavRoute.Photos.route) {
             PhotosScreen(
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onPhotoClick = { photoId ->
+                    navController.navigate(NavRoute.PhotosViewer.createRoute(photoId))
+                },
+                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) }
+            )
+        }
+
+        composable(
+            route = NavRoute.PhotosViewer.route,
+            arguments = listOf(navArgument(PHOTO_ID_ARG) { type = NavType.LongType })
+        ) {
+            PhotosViewerScreen(
+                onBackClick = { navController.popBackStack() },
+                onPhotoClick = { photoId ->
+                    navController.navigate(NavRoute.PhotosFullscreen.createRoute(photoId))
+                },
+                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) }
+            )
+        }
+
+        composable(
+            route = NavRoute.PhotosFullscreen.route,
+            arguments = listOf(navArgument(PHOTO_ID_ARG) { type = NavType.LongType })
+        ) {
+            PhotosFullscreenScreen(
+                onReturnClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(NavRoute.PhotosCamera.route) {
+            PhotosCameraScreen(
+                onCancel = { navController.popBackStack() }
             )
         }
 
@@ -141,17 +222,31 @@ fun SeniorNavHost(
 
         composable(NavRoute.Calendar.route) {
             CalendarScreen(
-                onAddEventClick = { navController.navigate(NavRoute.AddEvent.route) }
+                onAddEventClick = { navController.navigate(NavRoute.AddEvent.createRoute()) },
+                onDayClick = { date ->
+                    navController.navigate(NavRoute.AddEvent.createRoute(date))
+                }
             )
         }
 
-        composable(NavRoute.AddEvent.route) {
+        composable(
+            route = NavRoute.AddEvent.route,
+            arguments = listOf(
+                navArgument("date") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val date = backStackEntry.arguments?.getString("date")?.let(LocalDate::parse)
             AddEventScreen(
+                initialDate = date,
                 onBackClick = { navController.popBackStack() },
                 onEventSaved = { navController.popBackStack() }
             )
         }
 
-        composable(NavRoute.Alarm.route) { Text("Alarm", modifier = Modifier.padding(innerPadding)) }
+        composable(NavRoute.Alarm.route) { AlarmScreen() }
     }
 }

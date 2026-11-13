@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     def resolve_credentials_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else (ROOT_DIR / value).resolve()
 
+    # Recordings of the voice exercise until they are processed. A relative path is resolved
+    # against the repository root; in the container that is /, so /data/voice
+    VOICE_STORAGE_DIR: Path = Path("data/voice")
+
+    @field_validator("VOICE_STORAGE_DIR")
+    @classmethod
+    def resolve_voice_storage_dir(cls, value: Path) -> Path:
+        return value if value.is_absolute() else (ROOT_DIR / value).resolve()
+
     # Web Push keys from `python -m app.core.vapid_keys`; without them no pushes are sent
     VAPID_PRIVATE_KEY: str | None = None
     VAPID_SUBJECT: str | None = None

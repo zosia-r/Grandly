@@ -1,12 +1,8 @@
 package pl.zpi.seniorassistant.feature.start.photos
 
 import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.MediaStore
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -16,11 +12,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pl.zpi.seniorassistant.R
 
 @Composable
 fun PhotosScreen(
     onBackClick: () -> Unit,
+    onPhotoClick: (Long) -> Unit = {},
+    onTakePhotoClick: () -> Unit = {},
     viewModel: PhotosViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -52,23 +49,12 @@ fun PhotosScreen(
         else viewModel.loadPhotos()
     }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        viewModel.loadPhotos()
-    }
-
     PhotosContent(
         state = state,
         onBackClick = onBackClick,
         onRequestPermission = { permissionLauncher.launch(permission) },
-        onTakePhotoClick = {
-            try {
-                cameraLauncher.launch(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-            } catch (e: ActivityNotFoundException) {
-                Toast.makeText(context, R.string.photos_camera_not_found, Toast.LENGTH_SHORT).show()
-            }
-        }
+        onPhotoClick = onPhotoClick,
+        onTakePhotoClick = onTakePhotoClick
     )
 }
 
@@ -77,12 +63,14 @@ internal fun PhotosContent(
     state: PhotosUiState,
     onBackClick: () -> Unit,
     onRequestPermission: () -> Unit,
+    onPhotoClick: (Long) -> Unit,
     onTakePhotoClick: () -> Unit
 ) {
     when (state) {
-        is PhotosUiState.Success -> PhotosGallery(
+        is PhotosUiState.Success -> PhotosGrid(
             photos = state.photos,
             onBackClick = onBackClick,
+            onPhotoClick = { index -> onPhotoClick(state.photos[index].id) },
             onTakePhotoClick = onTakePhotoClick
         )
         else -> PhotosMessageLayout(

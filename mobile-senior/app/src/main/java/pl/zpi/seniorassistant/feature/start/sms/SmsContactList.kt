@@ -1,0 +1,183 @@
+package pl.zpi.seniorassistant.feature.start.sms
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Message
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.data.model.SeniorContact
+import pl.zpi.seniorassistant.ui.theme.seniorColors
+
+@Composable
+fun SmsContactList(
+    contacts: List<SeniorContact>,
+    onContactClick: (SeniorContact) -> Unit,
+    onDialpadClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val favorites = remember(contacts) { contacts.filter { it.isFavorite } }
+    val otherContacts = remember(contacts) { contacts.filter { !it.isFavorite } }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (favorites.isNotEmpty()) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = null,
+                            tint = MaterialTheme.seniorColors.amber.solid,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.section_favorites),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    }
+                }
+
+                if (favorites.size == 1) {
+                    val contact = favorites.first()
+                    item(key = "fav_${contact.id}") {
+                        SeniorFavoriteContactCard(
+                            initials = contact.initials,
+                            name = contact.name,
+                            circleColor = avatarColorFor(contact.id),
+                            onCallClick = { onContactClick(contact) },
+                            isFullWidth = true,
+                            photoUri = contact.photoUri,
+                            actionIcon = Icons.Default.Message
+                        )
+                    }
+                } else {
+                    val pairs = favorites.chunked(2)
+                    items(pairs, key = { pair -> "fav_row_${pair.first().id}" }) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            for (contact in pair) {
+                                SeniorFavoriteContactCard(
+                                    initials = contact.initials,
+                                    name = contact.name,
+                                    circleColor = avatarColorFor(contact.id),
+                                    onCallClick = { onContactClick(contact) },
+                                    modifier = Modifier.weight(1f),
+                                    isFullWidth = false,
+                                    photoUri = contact.photoUri,
+                                    actionIcon = Icons.Default.Message
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (otherContacts.isNotEmpty()) {
+                if (favorites.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.section_other_contacts),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .padding(top = 8.dp, bottom = 4.dp)
+                                .semantics { heading() }
+                        )
+                    }
+                }
+
+                items(otherContacts, key = { "other_${it.id}" }) { contact ->
+                    SeniorContactCard(
+                        initials = contact.initials,
+                        name = contact.name,
+                        circleColor = avatarColorFor(contact.id),
+                        isFavorite = false,
+                        onCallClick = { onContactClick(contact) },
+                        photoUri = contact.photoUri,
+                        actionIcon = Icons.Default.Message
+                    )
+                }
+            }
+
+            if (contacts.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.empty_contacts),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        ElevatedButton(
+            onClick = onDialpadClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Icon(
+                Icons.Default.Dialpad,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = stringResource(R.string.btn_enter_number),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}

@@ -8,7 +8,6 @@ const inputClass = (hasError: boolean) =>
       : 'border-[#E3DEF0] hover:border-[#D2C8E6] focus:border-[#8873AD] focus:ring-[#8873AD]/15'
   }`;
 
-// A labelled text input with its validation message
 export const FormModalField = ({
   id,
   label,
@@ -34,7 +33,6 @@ export const FormModalField = ({
   </div>
 );
 
-// Modal with a form: title, fields (children), a submit error and the Anuluj / submit footer
 export const FormModal = ({
   title,
   titleId,

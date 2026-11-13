@@ -8,13 +8,21 @@ import {
   PrimaryButton,
   SectionHeader,
 } from '../../components/ui';
+import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { useSeniors } from './seniors-context';
 import { getSeniorFullName, type Senior, type SeniorFormData } from './seniors-data';
 import { SeniorAvatar } from './SeniorAvatar';
 import { SeniorFormModal } from './SeniorFormModal';
-import { DeleteSeniorDialog } from './DeleteSeniorDialog';
 import { useAddSeniorFlow } from './useAddSeniorFlow';
 import { useSelectSeniorWithPopup } from './useSelectSeniorWithPopup';
+
+const DELETED_SENIOR_DATA = [
+  'przypomnienia i leki',
+  'wydarzenia w kalendarzu',
+  'powiadomienia',
+  'dane telemetryczne',
+  'nagrania audio',
+];
 
 export const ManageSeniors = () => {
   const { seniors, selectedSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
@@ -107,7 +115,19 @@ export const ManageSeniors = () => {
       </Card>
 
       {editedSenior && <SeniorFormModal senior={editedSenior} onClose={closeEdit} onSubmit={handleEdit} />}
-      {deletedSenior && <DeleteSeniorDialog senior={deletedSenior} onConfirm={handleDelete} onClose={closeDelete} />}
+      {deletedSenior && (
+        <DeleteConfirmDialog
+          title="Usunąć profil podopiecznego?"
+          name={getSeniorFullName(deletedSenior)}
+          description="Profil zostanie trwale usunięty razem ze wszystkimi powiązanymi danymi:"
+          deletedItems={DELETED_SENIOR_DATA}
+          submitLabel="Usuń profil"
+          reauthMessage="Zaloguj się ponownie, aby potwierdzić usunięcie profilu."
+          errorFallback="Nie udało się usunąć profilu. Spróbuj ponownie."
+          onConfirm={handleDelete}
+          onClose={closeDelete}
+        />
+      )}
       {modals}
       {selectedPopup}
     </PageContainer>

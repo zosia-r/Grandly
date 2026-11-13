@@ -14,7 +14,6 @@ import { AccountMenu } from '../features/account/AccountMenu';
 export const Layout = () => {
   const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
   const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
-  // Owned here so the pairing modal survives NoSeniorsState unmounting after the first senior is added
   const { openAddSenior: openFirstSenior, modals: firstSeniorModals } = useAddSeniorFlow();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -114,7 +113,6 @@ export const Layout = () => {
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-white flex items-center justify-between px-4 lg:px-8 border-b border-gray-100 flex-shrink-0">
-          {/* No overflow-hidden here: it would clip the senior switcher's dropdown */}
           <div className="flex min-w-0 items-center gap-2 lg:gap-4">
             <button
               onClick={() => setIsSidebarOpen(true)}
@@ -123,15 +121,12 @@ export const Layout = () => {
               <Menu size={24} />
             </button>
 
-            {/* Below md the date gives way to the switcher */}
             <Calendar size={20} className="text-[#8873AD] hidden md:block flex-shrink-0" />
             <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
               {dateString}
             </span>
-            {/* tabular-nums: equal-width digits, so the ticking seconds don't shift what follows */}
             <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
 
-            {/* The sidebar, with its own switcher, is hidden below lg; the divider only when the date is shown */}
             {!hasNoSeniors && (
               <div className="min-w-0 lg:hidden md:ml-5 md:pl-6 md:border-l md:border-gray-200">
                 <SeniorSwitcher variant="topbar" />

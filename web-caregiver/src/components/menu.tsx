@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 
-// The popover panel of a header/sidebar dropdown (senior switcher, account menu)
 export const menuPanelClass = 'bg-white text-gray-800 rounded-xl shadow-lg ring-1 ring-black/5 overflow-hidden';
 
 const toneClass = {
@@ -14,7 +13,6 @@ const toneClass = {
   },
 };
 
-// A dropdown row with an icon tile; a link when `to` is given, a button otherwise
 export const MenuAction = ({
   icon,
   label,

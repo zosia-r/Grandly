@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { ApiError } from "../api/client";
-import { getCaregiver, registerCaregiver } from "../api/caregivers";
-import type { Caregiver } from "../api/caregivers";
-import { auth, logout } from "../firebase";
+import { deleteCaregiver, getCaregiver, registerCaregiver, updateCaregiver as updateCaregiverRequest } from "../api/caregivers";
+import type { Caregiver, CaregiverFormData } from "../api/caregivers";
+import { auth, ensureRecentSignIn, logout } from "../firebase";
 import { AuthContext } from "./AuthContext";
 import type { AuthContextValue, AuthState } from "./AuthContext";
 import { isSessionIdle, readCaregiverId, storeCaregiverId } from "./session";
@@ -101,7 +101,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useIdleLogout(state.user !== null);
 
   const clearError = useCallback(() => setState((prev) => ({ ...prev, error: null })), []);
-  const value = useMemo<AuthContextValue>(() => ({ ...state, clearError }), [state, clearError]);
+
+  const caregiverId = state.caregiver?.id;
+
+  const updateCaregiver = useCallback(
+    async (data: CaregiverFormData) => {
+      if (!caregiverId) return;
+      const caregiver = await updateCaregiverRequest(caregiverId, data);
+      setState((prev) => ({ ...prev, caregiver }));
+    },
+    [caregiverId],
+  );
+
+  // An account already deleted elsewhere (404) counts as deleted too
+  const deleteAccount = useCallback(async () => {
+    if (!caregiverId) return;
+    await ensureRecentSignIn();
+    try {
+      await deleteCaregiver(caregiverId);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+    }
+    await logout();
+  }, [caregiverId]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ ...state, clearError, updateCaregiver, deleteAccount }),
+    [state, clearError, updateCaregiver, deleteAccount],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

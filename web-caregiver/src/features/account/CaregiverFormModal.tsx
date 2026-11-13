@@ -9,7 +9,6 @@ import {
   type CaregiverFieldErrors,
 } from './account-data';
 
-// Edits the signed-in caregiver's names and phone number
 export const CaregiverFormModal = ({
   caregiver,
   onClose,
@@ -43,7 +42,6 @@ export const CaregiverFormModal = ({
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      // On success the parent closes the modal, so the state is not reset here
       await onSubmit({ ...data, phone_number: data.phone_number && normalizePhoneNumber(data.phone_number) });
     } catch {
       setSubmitError('Nie udało się zapisać zmian. Spróbuj ponownie.');

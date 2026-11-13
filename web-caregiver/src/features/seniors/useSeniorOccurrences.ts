@@ -5,18 +5,15 @@ import { useSeniors } from "./seniors-context";
 import { addDaysToKey, zonedDateTimeToIso } from "./senior-time";
 
 const LOAD_ERROR = "Nie udało się pobrać przypomnień. Spróbuj ponownie.";
-// How often the occurrences are fetched again, so the senior's confirmations from the phone show up
+
 const REFRESH_INTERVAL_MS = 60_000;
 
-// Occurrences of the selected senior between two calendar days in the senior's time zone (both inclusive).
-// Refreshed in the background while the page is visible; a refresh keeps the shown list until it arrives
 export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
   const { selectedSenior: senior } = useSeniors();
   const timeZone = senior?.timezone ?? null;
   const seniorId = senior?.id ?? null;
 
   const [reloadCount, setReloadCount] = useState(0);
-  // Bumped by the background refresh; not part of requestKey, so the list is not shown as loading
   const [refreshCount, setRefreshCount] = useState(0);
   const fromIso = timeZone ? zonedDateTimeToIso(fromKey, "00:00", timeZone) : null;
   const toIso = timeZone ? zonedDateTimeToIso(addDaysToKey(toKey, 1), "00:00", timeZone) : null;
@@ -35,7 +32,6 @@ export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
       .catch((err) => {
         if (cancelled) return;
         console.error("Failed to load occurrences:", err);
-        // A failed background refresh keeps the list it already shows
         setResult((previous) =>
           previous?.key === requestKey && !previous.error
             ? previous

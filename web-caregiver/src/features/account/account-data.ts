@@ -5,7 +5,6 @@ export const CAREGIVER_NAME_MAX_LENGTH = 100;
 
 export type CaregiverFieldErrors = Partial<Record<'first_name' | 'last_name' | 'phone_number', string>>;
 
-// Mirrors the backend: spaces, dashes, dots and brackets are dropped, then 7–15 digits with an optional leading +
 export const normalizePhoneNumber = (value: string): string => value.replace(/[\s\-.()]/g, '');
 const PHONE_NUMBER_PATTERN = /^\+?\d{7,15}$/;
 
@@ -17,7 +16,6 @@ export const validateCaregiverForm = (data: CaregiverFormData): CaregiverFieldEr
   return errors;
 };
 
-// Names may be empty when the Google account has no display name, so the email is the fallback
 export const getCaregiverDisplayName = (caregiver: Caregiver | null): string => {
   if (!caregiver) return 'Opiekun';
   const fullName = [caregiver.first_name, caregiver.last_name].filter(Boolean).join(' ');

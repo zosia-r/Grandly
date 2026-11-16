@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ChevronDown, Trash2, UserCog } from 'lucide-react';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/auth-context';
 import type { CaregiverFormData } from '../../api/caregivers';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { MenuAction, menuPanelClass } from '../../components/menu';

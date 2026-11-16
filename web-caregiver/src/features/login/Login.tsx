@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
 } from "lucide-react";
-import { useAuth } from "../../auth/AuthContext";
+import { useAuth } from "../../auth/auth-context";
 import { completeRedirectLogin, loginWithGoogle } from "../../firebase";
 import logoLight from "../../assets/logo_light.svg";
 import logoDark from "../../assets/logo_dark.svg";

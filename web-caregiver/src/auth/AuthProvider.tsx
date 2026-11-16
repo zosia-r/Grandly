@@ -5,8 +5,8 @@ import { deleteCaregiver, getCaregiver, registerCaregiver, updateCaregiver as up
 import type { Caregiver, CaregiverFormData } from "../api/caregivers";
 import { auth, ensureRecentSignIn, logout } from "../firebase";
 import { queryClient } from "../api/query-client";
-import { AuthContext } from "./AuthContext";
-import type { AuthContextValue, AuthState } from "./AuthContext";
+import { AuthContext } from "./auth-context";
+import type { AuthContextValue, AuthState } from "./auth-context";
 import { isSessionIdle, readCaregiverId, storeCaregiverId } from "./session";
 import { useIdleLogout } from "./useIdleLogout";
 

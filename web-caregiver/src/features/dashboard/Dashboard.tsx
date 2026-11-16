@@ -3,7 +3,7 @@ import { BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../seniors/senior-time';

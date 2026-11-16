@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
-import { FormModal, FormModalField } from '../../components/form-modal';
+import { FormModal, FormModalField } from '../../components/FormModal';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
 import { sanitizePersonName } from '../seniors/seniors-data';
 import { PHONE_INPUT_MAX_LENGTH } from '../../validation/text';

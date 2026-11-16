@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Camera, UserPlus } from 'lucide-react';
 import { Collapse, Dropdown, Switch } from '../../components/ui';
-import { FormModal, FormModalField } from '../../components/form-modal';
+import { FormModal, FormModalField } from '../../components/FormModal';
 import {
   readPhotoAsDataUrl,
   sanitizePersonName,

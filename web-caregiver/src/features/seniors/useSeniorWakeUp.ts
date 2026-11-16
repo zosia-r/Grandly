@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getSeniorWakeUps } from "../../api/wakeUps";
+import { getSeniorWakeUps } from "../../api/wake-ups";
 import { describeApiError } from "../../api/errors";
 import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";

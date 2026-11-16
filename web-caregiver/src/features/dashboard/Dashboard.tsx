@@ -37,10 +37,9 @@ export const Dashboard = () => {
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
 
   const alertTime = selectedSenior?.wake_up_alert_time ?? null;
-  // The morning card is shown only when the senior's profile has a wake-up alert set
   const showMorning = Boolean(timeZone && alertTime);
 
-  const { alerts } = useAlerts();
+  const { alerts, loading: alertsLoading, error: alertsError, reload: reloadAlerts } = useAlerts();
   const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
 
@@ -91,8 +90,14 @@ export const Dashboard = () => {
               badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
             />
           </Link>
-          {alertsPreview.visible.length === 0 && (
-            <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
+          {alertsError ? (
+            <ErrorBanner message={alertsError} onRetry={reloadAlerts} />
+          ) : alertsLoading ? (
+            <LoadingState text="Ładowanie powiadomień…" />
+          ) : (
+            alertsPreview.visible.length === 0 && (
+              <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
+            )
           )}
           <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
             <AlertList alerts={alertsPreview.visible} />
@@ -105,7 +110,7 @@ export const Dashboard = () => {
         {/* REMINDERS */}
         <Card className="min-[1100px]:col-span-1 h-fit">
           <SectionHeader
-            title="NAJBLIŻSZE PRZYPOMNIENIA"
+            title="PLAN DNIA"
             badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}
           />
           {remindersError ? (

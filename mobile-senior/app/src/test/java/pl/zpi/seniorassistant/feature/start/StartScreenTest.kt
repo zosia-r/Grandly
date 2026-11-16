@@ -19,12 +19,21 @@ class StartScreenTest : ScreenTestBase() {
 
     @Test
     fun showsTitleAndAllActions() {
-        setScreen { StartScreen(onCallClick = {}, onSmsClick = {}, onPhotosClick = {}, viewModel = startViewModel()) }
+        setScreen {
+            StartScreen(
+                onCallClick = {},
+                onSmsClick = {},
+                onPhotosClick = {},
+                onSosClick = {},
+                viewModel = startViewModel()
+            )
+        }
 
         rule.onNodeWithText(str(R.string.title_communication)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_call)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_sms)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_photos)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.btn_sos)).assertIsDisplayed()
     }
 
     @Test
@@ -32,21 +41,25 @@ class StartScreenTest : ScreenTestBase() {
         var calls = 0
         var sms = 0
         var photos = 0
+        var sos = 0
         setScreen {
             StartScreen(
                 onCallClick = { calls++ },
                 onSmsClick = { sms++ },
                 onPhotosClick = { photos++ },
+                onSosClick = { sos++ },
                 viewModel = startViewModel()
             )
         }
 
         rule.onNodeWithText(str(R.string.btn_call)).performClick()
-        assertEquals(listOf(1, 0, 0), listOf(calls, sms, photos))
+        assertEquals(listOf(1, 0, 0, 0), listOf(calls, sms, photos, sos))
         rule.onNodeWithText(str(R.string.btn_sms)).performClick()
-        assertEquals(listOf(1, 1, 0), listOf(calls, sms, photos))
+        assertEquals(listOf(1, 1, 0, 0), listOf(calls, sms, photos, sos))
         rule.onNodeWithText(str(R.string.btn_photos)).performClick()
-        assertEquals(listOf(1, 1, 1), listOf(calls, sms, photos))
+        assertEquals(listOf(1, 1, 1, 0), listOf(calls, sms, photos, sos))
+        rule.onNodeWithText(str(R.string.btn_sos)).performClick()
+        assertEquals(listOf(1, 1, 1, 1), listOf(calls, sms, photos, sos))
     }
 
     @Test
@@ -56,6 +69,7 @@ class StartScreenTest : ScreenTestBase() {
                 onCallClick = {},
                 onSmsClick = {},
                 onPhotosClick = {},
+                onSosClick = {},
                 modifier = androidx.compose.ui.Modifier,
                 viewModel = startViewModel()
             )

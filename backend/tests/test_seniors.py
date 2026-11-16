@@ -50,6 +50,7 @@ async def test_create_senior(client, db, caregiver):
     assert body["caregiver_id"] == caregiver["id"]
     assert body["timezone"] == "Europe/Warsaw"
     assert body["wake_up_alert_time"] is None
+    assert body["sex"] is None
     assert "id" in body
 
     stored = await db.get(Senior, UUID(body["id"]))
@@ -491,6 +492,52 @@ async def test_update_senior_wake_up_alert_time(client, caregiver, make_senior):
 
     assert response.status_code == 200
     assert response.json()["wake_up_alert_time"] == "09:30:00"
+
+
+@pytest.mark.parametrize("sex", ["FEMALE", "MALE"])
+async def test_create_senior_with_sex(client, db, caregiver, sex):
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": sex})
+
+    assert response.status_code == 201
+    assert response.json()["sex"] == sex
+    assert (await load_senior(db, response.json()["id"]))["sex"] == sex
+
+
+@pytest.mark.parametrize("sex", ["OTHER", "female", "", 1])
+async def test_create_senior_invalid_sex_returns_422(client, db, caregiver, sex):
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": sex})
+
+    assert response.status_code == 422
+    assert await count_seniors(db) == 0
+
+
+async def test_update_senior_sex(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"], sex="MALE")
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"sex": "FEMALE"})
+
+    assert response.status_code == 200
+    assert response.json()["sex"] == "FEMALE"
+    assert (await load_senior(db, senior["id"]))["sex"] == "FEMALE"
+
+
+async def test_update_senior_sex_to_null_removes_it(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"], sex="FEMALE")
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"sex": None})
+
+    assert response.status_code == 200
+    assert response.json()["sex"] is None
+    assert (await load_senior(db, senior["id"]))["sex"] is None
+
+
+async def test_update_senior_invalid_sex_returns_422(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"])
+
+    response = await client.patch(f"{URL}{senior['id']}", json={"sex": "OTHER"})
+
+    assert response.status_code == 422
+    assert await load_senior(db, senior["id"]) == senior
 
 
 async def test_update_senior_wake_up_alert_time_to_null_turns_alert_off(

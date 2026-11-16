@@ -1,22 +1,11 @@
 import React from 'react';
 import type { Option } from '../../components/ui';
 import type { Tone } from '../../components/tone';
-import { AlertTriangle, Clock, Pill, MapPin, BatteryLow, Smartphone, Activity, Footprints, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CalendarX, Clock, Sunrise } from 'lucide-react';
+import type { AlertOccurrence, AlertResponse, AlertType } from '../../api/alerts';
+import { dateKeyInZone, timeInZone } from '../seniors/senior-time';
 
-// ============================================================
-// GET /api/v1/seniors/{senior_id}/alerts
-// ============================================================
-
-export type AlertType =
-  | 'SOS'
-  | 'INACTIVITY'
-  | 'MEDICATION'
-  | 'LOCATION'
-  | 'DEVICE_BATTERY'
-  | 'APP_USAGE'
-  | 'VITALS'
-  | 'ACTIVITY'
-  | 'ROUTINE';
+export type { AlertType };
 
 export type Severity = 'CRITICAL' | 'WARNING';
 
@@ -27,24 +16,45 @@ export type DateFilter = 'ALL' | 'TODAY' | 'YESTERDAY';
 
 export interface AlertItem {
   id: string;
+  seniorId: string;
   type: AlertType;
   severity: Severity;
   categoryLabel: string;
   title: string;
   timestamp: string; // ISO 8601
   isRead: boolean;
+  occurrence: AlertOccurrence | null;
+}
+
+const alertTexts: Record<AlertType, { label: string; title: (task: string) => string }> = {
+  SOS: { label: 'PILNE - SOS', title: () => 'Naciśnięto przycisk SOS. Sprawdź, co się dzieje.' },
+  MISSED_TASK: { label: 'ZADANIE - NIEWYKONANE', title: (task) => `Zadanie „${task}” nie zostało potwierdzone.` },
+  LATE_COMPLETION: { label: 'ZADANIE - PO CZASIE', title: (task) => `Zadanie „${task}” potwierdzono z opóźnieniem.` },
+  NO_WAKE_UP: { label: 'PORANNA AKTYWNOŚĆ', title: () => 'Brak potwierdzenia porannej aktywności.' },
+};
+
+export const toAlertItem = (alert: AlertResponse): AlertItem => ({
+  id: alert.id,
+  seniorId: alert.senior.id,
+  type: alert.type,
+  severity: alert.type === 'SOS' ? 'CRITICAL' : 'WARNING',
+  categoryLabel: alertTexts[alert.type].label,
+  title: alertTexts[alert.type].title(alert.occurrence?.title ?? ''),
+  timestamp: alert.created_at,
+  isRead: alert.read_at !== null,
+  occurrence: alert.occurrence,
+});
+
+export interface NewAlertMessage {
+  type: 'NEW_ALERT';
+  alert: AlertResponse;
 }
 
 export const alertIcon: Record<AlertType, React.ReactNode> = {
   SOS: <AlertTriangle size={16} />,
-  INACTIVITY: <Clock size={16} />,
-  MEDICATION: <Pill size={16} />,
-  LOCATION: <MapPin size={16} />,
-  DEVICE_BATTERY: <BatteryLow size={16} />,
-  APP_USAGE: <Smartphone size={16} />,
-  VITALS: <Activity size={16} />,
-  ACTIVITY: <Footprints size={16} />,
-  ROUTINE: <CheckCircle2 size={16} />,
+  MISSED_TASK: <CalendarX size={16} />,
+  LATE_COMPLETION: <Clock size={16} />,
+  NO_WAKE_UP: <Sunrise size={16} />,
 };
 
 export const severityOptions: Option<SeverityFilter>[] = [
@@ -59,15 +69,15 @@ export const dateOptions: Option<DateFilter>[] = [
   { value: 'YESTERDAY', label: 'Wczoraj' },
 ];
 
-export const formatAlertTime = (iso: string) => iso.slice(11, 16);
+export const formatAlertTime = (iso: string, timeZone: string) => timeInZone(iso, timeZone);
 
 const DAY_MS = 86400000;
 
 const daysAgo = (dateIso: string, referenceDateIso: string) =>
   Math.round((new Date(referenceDateIso).getTime() - new Date(dateIso).getTime()) / DAY_MS);
 
-const alertDaysAgo = (alert: AlertItem, referenceDateIso: string) =>
-  daysAgo(alert.timestamp.slice(0, 10), referenceDateIso);
+const alertDaysAgo = (alert: AlertItem, referenceDateIso: string, timeZone: string) =>
+  daysAgo(dateKeyInZone(alert.timestamp, timeZone), referenceDateIso);
 
 export const formatGroupLabel = (dateIso: string, referenceDateIso: string) => {
   const diff = daysAgo(dateIso, referenceDateIso);
@@ -84,18 +94,19 @@ export const filterAlerts = (
   alerts: AlertItem[],
   severityFilter: SeverityFilter,
   dateFilter: DateFilter,
-  referenceDate: string
+  referenceDate: string,
+  timeZone: string
 ) =>
   alerts.filter((a) => {
     if (severityFilter !== 'ALL' && a.severity !== severityFilter) return false;
-    if (dateFilter !== 'ALL' && alertDaysAgo(a, referenceDate) !== dateFilterDays[dateFilter]) return false;
+    if (dateFilter !== 'ALL' && alertDaysAgo(a, referenceDate, timeZone) !== dateFilterDays[dateFilter]) return false;
     return true;
   });
 
-export const groupAlertsByDate = (filteredAlerts: AlertItem[], referenceDate: string) => {
+export const groupAlertsByDate = (filteredAlerts: AlertItem[], referenceDate: string, timeZone: string) => {
   const map = new Map<string, AlertItem[]>();
   for (const alert of filteredAlerts) {
-    const label = formatGroupLabel(alert.timestamp.slice(0, 10), referenceDate);
+    const label = formatGroupLabel(dateKeyInZone(alert.timestamp, timeZone), referenceDate);
     if (!map.has(label)) map.set(label, []);
     map.get(label)!.push(alert);
   }

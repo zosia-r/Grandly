@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { User } from "firebase/auth";
-import type { Caregiver } from "../api/caregivers";
+import type { Caregiver, CaregiverFormData } from "../api/caregivers";
 
 export interface AuthState {
   // Set only once the backend has accepted the user, together with their caregiver record
@@ -14,6 +14,9 @@ export interface AuthState {
 
 export interface AuthContextValue extends AuthState {
   clearError: () => void;
+  updateCaregiver: (data: CaregiverFormData) => Promise<void>;
+  // May open a Google sign-in popup first; signs out once the account is gone
+  deleteAccount: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

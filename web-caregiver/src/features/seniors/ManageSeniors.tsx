@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { BellRing, Check, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { BellRing, Check, Pencil, QrCode, Trash2, UserPlus } from 'lucide-react';
 import {
   Card,
   LoadingState,
@@ -8,16 +8,26 @@ import {
   PrimaryButton,
   SectionHeader,
 } from '../../components/ui';
+import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { useSeniors } from './seniors-context';
 import { getSeniorFullName, type Senior, type SeniorFormData } from './seniors-data';
 import { SeniorAvatar } from './SeniorAvatar';
 import { SeniorFormModal } from './SeniorFormModal';
-import { DeleteSeniorDialog } from './DeleteSeniorDialog';
 import { useAddSeniorFlow } from './useAddSeniorFlow';
+import { useSelectSeniorWithPopup } from './useSelectSeniorWithPopup';
+
+const DELETED_SENIOR_DATA = [
+  'przypomnienia i leki',
+  'wydarzenia w kalendarzu',
+  'powiadomienia',
+  'dane telemetryczne',
+  'nagrania audio',
+];
 
 export const ManageSeniors = () => {
-  const { seniors, selectedSenior, selectSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
-  const { openAddSenior, modals } = useAddSeniorFlow();
+  const { seniors, selectedSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
+  const { select: selectSenior, popup: selectedPopup } = useSelectSeniorWithPopup();
+  const { openAddSenior, openPairing, modals } = useAddSeniorFlow();
   const [editedSenior, setEditedSenior] = useState<Senior | null>(null);
   const [deletedSenior, setDeletedSenior] = useState<Senior | null>(null);
 
@@ -30,7 +40,6 @@ export const ManageSeniors = () => {
     setEditedSenior(null);
   };
 
-  // A rejection keeps the dialog open with an error message
   const handleDelete = async () => {
     if (!deletedSenior) return;
     await deleteSenior(deletedSenior.id);
@@ -76,6 +85,15 @@ export const ManageSeniors = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => openPairing(senior)}
+                  aria-label={`Połącz telefon: ${getSeniorFullName(senior)}`}
+                  title="Wygeneruj kod QR do połączenia telefonu"
+                  className="flex items-center rounded-xl p-2.5 text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+                >
+                  <QrCode size={16} />
+                </button>
+                <button
+                  type="button"
                   onClick={() => setEditedSenior(senior)}
                   aria-label={`Edytuj profil: ${getSeniorFullName(senior)}`}
                   className="flex items-center rounded-xl p-2.5 text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
@@ -97,8 +115,21 @@ export const ManageSeniors = () => {
       </Card>
 
       {editedSenior && <SeniorFormModal senior={editedSenior} onClose={closeEdit} onSubmit={handleEdit} />}
-      {deletedSenior && <DeleteSeniorDialog senior={deletedSenior} onConfirm={handleDelete} onClose={closeDelete} />}
+      {deletedSenior && (
+        <DeleteConfirmDialog
+          title="Usunąć profil podopiecznego?"
+          name={getSeniorFullName(deletedSenior)}
+          description="Profil zostanie trwale usunięty razem ze wszystkimi powiązanymi danymi:"
+          deletedItems={DELETED_SENIOR_DATA}
+          submitLabel="Usuń profil"
+          reauthMessage="Zaloguj się ponownie, aby potwierdzić usunięcie profilu."
+          errorFallback="Nie udało się usunąć profilu. Spróbuj ponownie."
+          onConfirm={handleDelete}
+          onClose={closeDelete}
+        />
+      )}
       {modals}
+      {selectedPopup}
     </PageContainer>
   );
 };

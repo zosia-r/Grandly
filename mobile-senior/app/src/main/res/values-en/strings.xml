@@ -133,4 +133,16 @@
     <string name="sms_received">Received</string>
     <string name="calendar_today_state">Today</string>
     <string name="tts_not_available">This phone has no voice for reading messages aloud. Install one in the phone settings.</string>
+
+    <!-- SOS -->
+    <string name="btn_sos">SOS</string>
+    <string name="btn_send_sos">SEND SOS</string>
+    <string name="sos_confirm_message">DO YOU NEED HELP?</string>
+    <string name="sos_sent_message">Sent. Your caregiver has been notified.</string>
+    <string name="sos_failed_message">Could not send. Please try again.</string>
+    <string name="sos_sms_text">HELP! %1$s needs help. Sent from the Grandly app.</string>
+    <string name="sos_sms_default_name">Senior</string>
+    <string name="sos_confirm_details">We will send a notification and a text message to your caregiver, and then call them.</string>
+    <string name="sos_confirm_details_push_only">We will send a notification to your caregiver.</string>
+    <string name="sos_auto_send_countdown">SOS will be sent automatically in %1$d s</string>
 </resources>

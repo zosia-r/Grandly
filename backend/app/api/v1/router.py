@@ -8,6 +8,7 @@ from app.api.v1 import (
     push_subscriptions,
     reminders,
     seniors,
+    voice,
     wake_ups,
 )
 
@@ -21,3 +22,4 @@ api_router.include_router(reminders.router)
 api_router.include_router(alerts.router)
 api_router.include_router(wake_ups.router)
 api_router.include_router(push_subscriptions.router)
+api_router.include_router(voice.router)

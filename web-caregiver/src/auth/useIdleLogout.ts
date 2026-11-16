@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { logout } from "../firebase";
+import { unsubscribeFromPush } from "../features/alerts/push-subscription";
 import { isSessionIdle, markActivity } from "./session";
 
 const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"] as const;
@@ -22,7 +23,7 @@ export const useIdleLogout = (active: boolean): void => {
 
     const checkIdle = () => {
       if (isSessionIdle()) {
-        void logout();
+        void unsubscribeFromPush().then(logout);
       }
     };
 

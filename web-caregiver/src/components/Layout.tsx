@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logoImage from '../assets/logo_light.svg';
 import { ROUTE_LABELS, ROUTES } from '../routes';
 import { logout } from '../firebase';
+import { unsubscribeFromPush } from '../features/alerts/push-subscription';
 import { useAuth } from '../auth/AuthContext';
 import type { Caregiver } from '../api/caregivers';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
@@ -40,6 +41,7 @@ export const Layout = () => {
     setIsLoggingOut(true);
     setLogoutError(null);
     try {
+      await unsubscribeFromPush();
       await logout();
     } catch {
       setLogoutError('Nie udało się wylogować. Spróbuj ponownie.');

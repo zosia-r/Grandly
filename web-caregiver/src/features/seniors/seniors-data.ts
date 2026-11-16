@@ -22,7 +22,8 @@ export const SENIOR_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
 export type SeniorFieldErrors = Partial<Record<'first_name' | 'last_name', string>>;
 
-export const validateSeniorForm = (data: SeniorFormData): SeniorFieldErrors => {
+// Names only, so the caregiver's account form reuses it
+export const validateSeniorForm = (data: Pick<SeniorFormData, 'first_name' | 'last_name'>): SeniorFieldErrors => {
   const errors: SeniorFieldErrors = {};
   if (!data.first_name) errors.first_name = 'Podaj imię.';
   if (!data.last_name) errors.last_name = 'Podaj nazwisko.';

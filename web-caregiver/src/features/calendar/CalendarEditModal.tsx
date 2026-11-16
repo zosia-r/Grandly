@@ -67,6 +67,7 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
             : initialValues.kind === 'EVENT' ? 'Zmień szczegóły wydarzenia' : 'Zmień szczegóły przypomnienia'
         }
         initialValues={initialValues}
+        mode="edit"
         onSubmit={(input) => updateEntry(reminder, input)}
         onClose={onClose}
         footerStart={

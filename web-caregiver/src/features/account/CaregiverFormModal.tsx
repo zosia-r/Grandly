@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
 import { FormModal, FormModalField } from '../../components/form-modal';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
+import { sanitizePersonName } from '../seniors/seniors-data';
+import { PHONE_INPUT_MAX_LENGTH } from '../../validation/text';
 import {
   CAREGIVER_NAME_MAX_LENGTH,
   normalizePhoneNumber,
@@ -31,8 +33,8 @@ export const CaregiverFormModal = ({
     event.preventDefault();
     if (isSubmitting) return;
     const data: CaregiverFormData = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
+      first_name: sanitizePersonName(firstName),
+      last_name: sanitizePersonName(lastName),
       phone_number: phoneNumber.trim() || null,
     };
     const fieldErrors = validateCaregiverForm(data);
@@ -113,6 +115,8 @@ export const CaregiverFormModal = ({
           label="Numer telefonu (opcjonalnie)"
           type="tel"
           autoComplete="tel"
+          inputMode="tel"
+          maxLength={PHONE_INPUT_MAX_LENGTH}
           placeholder="+48 600 000 000"
           value={phoneNumber}
           onChange={(event) => {

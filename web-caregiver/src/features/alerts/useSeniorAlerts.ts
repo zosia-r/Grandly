@@ -1,85 +1,46 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSeniorAlerts } from '../../api/alerts';
 import { describeApiError } from '../../api/errors';
+import { POLL_INTERVAL_MS, queryKeys } from '../../api/query-client';
 import { useSeniors } from '../seniors/seniors-context';
 import { toAlertItem, type AlertItem } from './alerts-data';
 
 const LOAD_ERROR = 'Nie udało się pobrać powiadomień. Spróbuj ponownie.';
-const REFRESH_INTERVAL_MS = 60_000;
 
-// The newest alerts of the selected senior.
+// The newest alerts of the selected senior, cached per senior and polled while the tab is visible
 export const useSeniorAlerts = () => {
   const { selectedSenior } = useSeniors();
   const seniorId = selectedSenior?.id ?? null;
+  const queryClient = useQueryClient();
 
-  const [reloadCount, setReloadCount] = useState(0);
-  const [refreshCount, setRefreshCount] = useState(0);
-  const requestKey = seniorId ? `${seniorId}|${reloadCount}` : null;
+  const query = useQuery({
+    queryKey: queryKeys.alerts(seniorId ?? ''),
+    queryFn: async () => (await getSeniorAlerts(seniorId!)).items.map(toAlertItem),
+    enabled: Boolean(seniorId),
+    refetchInterval: POLL_INTERVAL_MS,
+  });
 
-  const [result, setResult] = useState<{ key: string; alerts: AlertItem[]; error: string | null } | null>(null);
+  const { refetch } = query;
+  const reload = useCallback(() => void refetch(), [refetch]);
 
-  useEffect(() => {
-    if (!seniorId || !requestKey) return;
-    let cancelled = false;
-
-    getSeniorAlerts(seniorId)
-      .then((page) => {
-        if (!cancelled) setResult({ key: requestKey, alerts: page.items.map(toAlertItem), error: null });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error('Failed to load alerts:', err);
-        setResult((previous) =>
-          previous?.key === requestKey && !previous.error
-            ? previous
-            : { key: requestKey, alerts: [], error: describeApiError(err, LOAD_ERROR) }
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [seniorId, requestKey, refreshCount]);
-
-  useEffect(() => {
-    if (!seniorId) return;
-    const refresh = () => {
-      if (document.visibilityState === 'visible') setRefreshCount((count) => count + 1);
-    };
-
-    const interval = window.setInterval(refresh, REFRESH_INTERVAL_MS);
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('online', refresh);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('online', refresh);
-    };
-  }, [seniorId]);
-
-  const reload = useCallback(() => setReloadCount((count) => count + 1), []);
-
-  // Changes the loaded list of this senior locally (a pushed alert, an optimistic read)
+  // Changes the cached list of a senior locally (a pushed alert, an optimistic read)
   const update = useCallback(
     (id: string, change: (alerts: AlertItem[]) => AlertItem[]) =>
-      setResult((previous) =>
-        previous && !previous.error && previous.key.startsWith(`${id}|`)
-          ? { ...previous, alerts: change(previous.alerts) }
-          : previous
-      ),
-    []
+      queryClient.setQueryData<AlertItem[]>(queryKeys.alerts(id), (previous) => (previous ? change(previous) : previous)),
+    [queryClient]
   );
 
-  const current = result && result.key === requestKey ? result : null;
-
+  const { data, error, isPending } = query;
   return useMemo(
     () => ({
-      alerts: current?.alerts ?? [],
-      loading: Boolean(seniorId) && !current,
-      error: current?.error ?? null,
+      alerts: data ?? [],
+      loading: Boolean(seniorId) && isPending,
+      // A failed refresh keeps the list that is already shown
+      error: error && !data ? describeApiError(error, LOAD_ERROR) : null,
       reload,
       update,
     }),
-    [current, seniorId, reload, update]
+    [data, error, isPending, seniorId, reload, update]
   );
 };

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getSeniorWakeUps, type WakeUp } from "../../api/wakeUps";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getSeniorWakeUps } from "../../api/wakeUps";
 import { describeApiError } from "../../api/errors";
+import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";
 
 const LOAD_ERROR = "Nie udało się pobrać porannego przywitania. Spróbuj ponownie.";
@@ -10,43 +12,26 @@ const LOAD_ERROR = "Nie udało się pobrać porannego przywitania. Spróbuj pono
 export const useSeniorWakeUp = (dayKey: string) => {
   const { selectedSenior: senior } = useSeniors();
   const seniorId = senior?.id ?? null;
-  const enabled = Boolean(senior?.wake_up_alert_time);
+  const enabled = Boolean(seniorId && senior?.wake_up_alert_time && dayKey);
 
-  const [reloadCount, setReloadCount] = useState(0);
-  const requestKey = seniorId && enabled && dayKey ? `${seniorId}|${dayKey}|${reloadCount}` : null;
+  const query = useQuery({
+    queryKey: queryKeys.wakeUps(seniorId ?? "", dayKey),
+    queryFn: async () => (await getSeniorWakeUps(seniorId!, dayKey, dayKey))[0] ?? null,
+    enabled,
+    refetchInterval: POLL_INTERVAL_MS,
+  });
 
-  const [result, setResult] = useState<{ key: string; wakeUp: WakeUp | null; error: string | null } | null>(null);
+  const { refetch } = query;
+  const reload = useCallback(() => void refetch(), [refetch]);
 
-  useEffect(() => {
-    if (!seniorId || !requestKey) return;
-    let cancelled = false;
-
-    getSeniorWakeUps(seniorId, dayKey, dayKey)
-      .then((wakeUps) => {
-        if (!cancelled) setResult({ key: requestKey, wakeUp: wakeUps[0] ?? null, error: null });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error("Failed to load wake-ups:", err);
-        setResult({ key: requestKey, wakeUp: null, error: describeApiError(err, LOAD_ERROR) });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [seniorId, dayKey, requestKey]);
-
-  const reload = useCallback(() => setReloadCount((count) => count + 1), []);
-
-  const current = result && result.key === requestKey ? result : null;
-
+  const { data, error, isPending } = query;
   return useMemo(
     () => ({
-      wakeUp: current?.wakeUp ?? null,
-      loading: Boolean(requestKey) && !current,
-      error: current?.error ?? null,
+      wakeUp: data ?? null,
+      loading: enabled && isPending,
+      error: error && data === undefined ? describeApiError(error, LOAD_ERROR) : null,
       reload,
     }),
-    [current, requestKey, reload]
+    [data, error, isPending, enabled, reload]
   );
 };

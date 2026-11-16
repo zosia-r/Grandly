@@ -1,76 +1,47 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getSeniorOccurrences, type Occurrence } from "../../api/reminders";
+import { useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getSeniorOccurrences } from "../../api/reminders";
 import { describeApiError } from "../../api/errors";
+import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";
 import { addDaysToKey, zonedDateTimeToIso } from "./senior-time";
 
 const LOAD_ERROR = "Nie udało się pobrać przypomnień. Spróbuj ponownie.";
 
-const REFRESH_INTERVAL_MS = 60_000;
-
+// Occurrences of the selected senior between two date keys (both inclusive, in the senior's zone)
 export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
   const { selectedSenior: senior } = useSeniors();
   const timeZone = senior?.timezone ?? null;
   const seniorId = senior?.id ?? null;
+  const queryClient = useQueryClient();
 
-  const [reloadCount, setReloadCount] = useState(0);
-  const [refreshCount, setRefreshCount] = useState(0);
-  const fromIso = timeZone ? zonedDateTimeToIso(fromKey, "00:00", timeZone) : null;
-  const toIso = timeZone ? zonedDateTimeToIso(addDaysToKey(toKey, 1), "00:00", timeZone) : null;
-  const requestKey = seniorId && fromIso && toIso ? `${seniorId}|${fromIso}|${toIso}|${reloadCount}` : null;
+  const fromIso = timeZone && fromKey ? zonedDateTimeToIso(fromKey, "00:00", timeZone) : null;
+  const toIso = timeZone && toKey ? zonedDateTimeToIso(addDaysToKey(toKey, 1), "00:00", timeZone) : null;
+  const enabled = Boolean(seniorId && fromIso && toIso);
 
-  const [result, setResult] = useState<{ key: string; occurrences: Occurrence[]; error: string | null } | null>(null);
+  const query = useQuery({
+    queryKey: queryKeys.occurrenceRange(seniorId ?? "", fromIso ?? "", toIso ?? ""),
+    queryFn: () => getSeniorOccurrences(seniorId!, fromIso!, toIso!),
+    enabled,
+    refetchInterval: POLL_INTERVAL_MS,
+    // While another month loads, the previous one of the same senior stays on screen
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === seniorId ? previous : undefined,
+  });
 
-  useEffect(() => {
-    if (!seniorId || !fromIso || !toIso || !requestKey) return;
-    let cancelled = false;
+  // Every range of this senior (e.g. the dashboard's today and the calendar's month) is refreshed together
+  const reload = useCallback(() => {
+    if (seniorId) void queryClient.invalidateQueries({ queryKey: queryKeys.occurrences(seniorId) });
+  }, [queryClient, seniorId]);
 
-    getSeniorOccurrences(seniorId, fromIso, toIso)
-      .then((occurrences) => {
-        if (!cancelled) setResult({ key: requestKey, occurrences, error: null });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error("Failed to load occurrences:", err);
-        setResult((previous) =>
-          previous?.key === requestKey && !previous.error
-            ? previous
-            : { key: requestKey, occurrences: [], error: describeApiError(err, LOAD_ERROR) }
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [seniorId, fromIso, toIso, requestKey, refreshCount]);
-
-  useEffect(() => {
-    if (!seniorId) return;
-    const refresh = () => {
-      if (document.visibilityState === "visible") setRefreshCount((count) => count + 1);
-    };
-
-    const interval = window.setInterval(refresh, REFRESH_INTERVAL_MS);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("online", refresh);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("online", refresh);
-    };
-  }, [seniorId]);
-
-  const reload = useCallback(() => setReloadCount((count) => count + 1), []);
-
-  const current = result && result.key === requestKey ? result : null;
-
+  const { data, error, isPending, isPlaceholderData } = query;
   return useMemo(
     () => ({
-      occurrences: result?.occurrences ?? [],
-      loading: Boolean(seniorId) && !current,
-      error: current?.error ?? null,
+      occurrences: data ?? [],
+      loading: Boolean(seniorId) && (isPending || isPlaceholderData),
+      error: error && !data ? describeApiError(error, LOAD_ERROR) : null,
       reload,
     }),
-    [result, current, seniorId, reload]
+    [data, error, isPending, isPlaceholderData, seniorId, reload]
   );
 };

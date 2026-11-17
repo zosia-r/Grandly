@@ -1,12 +1,14 @@
-"""Recordings of the voice exercise on the server's own disk, under VOICE_STORAGE_DIR, as
-{senior_id}/{recording_id}.wav. They are kept only until the voice-worker has processed them.
+"""Recordings of the voice exercise, kept only until the voice-worker has processed them.
 
-The path is always made here from the ids, never taken from the phone.
+Where they go is up to a storage backend (now only LocalVoiceStorage: the server's own disk,
+under VOICE_STORAGE_DIR). A recording is always addressed by a path made here from the ids,
+{senior_id}/{recording_id}.wav, never taken from the phone.
 """
 
 import os
 import shutil
 import wave
+from abc import ABC, abstractmethod
 from pathlib import Path
 from uuid import UUID
 
@@ -31,48 +33,90 @@ class InvalidRecording(ValueError):
 
 
 def recording_path(senior_id: UUID, recording_id: UUID) -> str:
-    """Where the recording is stored, relative to VOICE_STORAGE_DIR."""
+    """Where the recording is stored, relative to the storage root."""
     return f"{senior_id}/{recording_id}.wav"
 
 
-def absolute_path(path: str) -> Path:
-    return settings.VOICE_STORAGE_DIR / path
+class VoiceStorage(ABC):
+    """Where the recordings are kept. Paths are the ones made by recording_path."""
+
+    @abstractmethod
+    async def save(self, upload: UploadFile, path: str) -> float:
+        """Store the uploaded WAV file at path, replacing an earlier upload, and return its
+        duration in seconds. Raises InvalidRecording, and then nothing is stored.
+        """
+
+    @abstractmethod
+    async def delete(self, path: str) -> None:
+        """Remove one recording; no error if it is not there."""
+
+    @abstractmethod
+    async def delete_senior(self, senior_id: UUID) -> None:
+        """Remove every stored recording of the senior (consent withdrawn, senior deleted)."""
+
+
+class LocalVoiceStorage(VoiceStorage):
+    """Files on the server's own disk, under VOICE_STORAGE_DIR."""
+
+    @staticmethod
+    def _absolute(path: str) -> Path:
+        # Read on every call, so a changed setting (e.g. in tests) takes effect at once
+        return settings.VOICE_STORAGE_DIR / path
+
+    async def save(self, upload: UploadFile, path: str) -> float:
+        target = self._absolute(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # A half-written file is never taken for a recording: it only gets its name when complete
+        partial = target.with_name(target.name + ".part")
+
+        try:
+            duration = await receive_recording(upload, partial)
+            os.replace(partial, target)
+        finally:
+            partial.unlink(missing_ok=True)
+
+        return duration
+
+    async def delete(self, path: str) -> None:
+        self._absolute(path).unlink(missing_ok=True)
+
+    async def delete_senior(self, senior_id: UUID) -> None:
+        shutil.rmtree(settings.VOICE_STORAGE_DIR / str(senior_id), ignore_errors=True)
+
+
+def get_storage() -> VoiceStorage:
+    """The storage backend in use."""
+    return LocalVoiceStorage()
 
 
 async def save_recording(upload: UploadFile, path: str) -> float:
-    """Store the uploaded WAV file at path, replacing an earlier upload, and return its
-    duration in seconds. Raises InvalidRecording, and then nothing is stored.
+    """Store the uploaded recording and return its duration in seconds (see VoiceStorage.save)."""
+    return await get_storage().save(upload, path)
 
-    Written to a temporary file first, so a half-written file is never taken for a recording.
+
+async def delete_recording(path: str) -> None:
+    await get_storage().delete(path)
+
+
+async def delete_senior_recordings(senior_id: UUID) -> None:
+    await get_storage().delete_senior(senior_id)
+
+
+async def receive_recording(upload: UploadFile, destination: Path) -> float:
+    """Stream the upload to the local file destination and check it; return the duration in
+    seconds. Raises InvalidRecording; the caller removes the file then.
+
+    Shared by the backends: the format can only be checked on a local file.
     """
-    target = absolute_path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".part")
+    size = 0
+    with open(destination, "wb") as out:
+        while chunk := await upload.read(CHUNK_BYTES):
+            size += len(chunk)
+            if size > MAX_RECORDING_BYTES:
+                raise InvalidRecording(f"The recording can be at most {MAX_RECORDING_BYTES // (1024 * 1024)} MB")
+            out.write(chunk)
 
-    try:
-        size = 0
-        with open(partial, "wb") as out:
-            while chunk := await upload.read(CHUNK_BYTES):
-                size += len(chunk)
-                if size > MAX_RECORDING_BYTES:
-                    raise InvalidRecording(f"The recording can be at most {MAX_RECORDING_BYTES // (1024 * 1024)} MB")
-                out.write(chunk)
-
-        duration = _check_wav(partial)
-        os.replace(partial, target)
-    finally:
-        partial.unlink(missing_ok=True)
-
-    return duration
-
-
-def delete_recording(path: str) -> None:
-    absolute_path(path).unlink(missing_ok=True)
-
-
-def delete_senior_recordings(senior_id: UUID) -> None:
-    """Remove every stored recording of the senior (consent withdrawn, senior deleted)."""
-    shutil.rmtree(settings.VOICE_STORAGE_DIR / str(senior_id), ignore_errors=True)
+    return _check_wav(destination)
 
 
 def _check_wav(path: Path) -> float:

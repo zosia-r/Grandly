@@ -134,7 +134,7 @@ async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
         raise
 
     # After the commit: if this fails, only files without any data are left
-    delete_senior_recordings(senior.id)
+    await delete_senior_recordings(senior.id)
 
 
 async def _get_valid_consent(db: AsyncSession, senior_id: UUID, now: datetime) -> VoiceConsent | None:
@@ -257,7 +257,7 @@ async def upload_recording(
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
-        delete_recording(path)
+        await delete_recording(path)
         raise
 
     return VoiceRecordingResponse.model_validate(recording)

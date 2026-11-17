@@ -1,6 +1,6 @@
 # Warianty zadań kognitywnych
 
-## 2. PFT – wydajność liter
+## 1. PFT – wydajność liter
 
 | Litera | M (SD) | Względem K | Decyzja |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | A | 6,8 (3,4) | 0,65 | ❌ wyraźnie trudniejsza |
 
 
-## 3. SFT – wydajność kategorii
+## 2. SFT – wydajność kategorii
 Każde badanie podało zwierzęta i co najmniej jedną inną kategorię u tych samych osób. Dlatego wydajność kategorii liczymy **względem zwierząt w tym samym badaniu**.
 
 | Kategoria | Wynik (60 s) | Zwierzęta w tym badaniu | Względem zwierząt |
@@ -28,11 +28,25 @@ Każde badanie podało zwierzęta i co najmniej jedną inną kategorię u tych s
 | *nazwy rzek* | 14,7 | 22,4 | 0,66 |
 | *przedmioty ostre* | 7,6 / 12,6 | 14,9 / 22,4 | 0,51 / 0,56 |
 | *wyroby skórzane* | 9,5 | 18,6 | 0,51 |
+
+## 3. CTD – obrazki
+
+| Obrazek | Rodzaj | Pochodzenie |
+|---|---|---|
+| **Cookie Theft** | jedna scena | BDAE (Goodglass, Kaplan, Weintraub) | 
+| **Broken Window** | historyjka, 4 obrazki | Lise Menn i zespół | 
+| **Picnic** | jedna scena | WAB-R (Kertesz 2007) | 
+| **Refused Umbrella** | historyjka, 6 obrazków | zamówiony przez AphasiaBank | 
+| **Cat Rescue** | jedna scena z historią | Nicholas, Brookshire | 
+
+- W rotacji sceny przeplatają się z historyjkami, więc dwie historyjki nie wypadają w kolejnych tygodniach.
+- Obrazki mają różną liczbę jednostek informacyjnych. Dlatego worker ocenia odsetek jednostek obrazka, które padły (`n_info_units / len(info_units)`), a nie ich liczbę.
+
 ---
 
 ## 4. Wiersze w `voice.task_variants`
 
-10 wierszy z migracji seedującej. W każdym wierszu `id` to nowe `uuid4`, a `active` = `true`. Pozostałe kolumny są niżej.
+15 wierszy z migracji seedującej. W każdym wierszu `id` to nowe `uuid4`, a `active` = `true`. Pozostałe kolumny są niżej.
 
 ### SFT
 
@@ -112,13 +126,50 @@ Każde badanie podało zwierzęta i co najmniej jedną inną kategorię u tych s
 | `time_limit_s` | int | 📱 | czas zadania w sekundach |
 | `relative_yield` | float > 0 | | oczekiwana liczba poprawnych słów względem K (§2) |
 
-`params` sprawdza Pydantic, osobno dla każdego zadania. Telefon dostaje tylko pola z 📱, pozostałe czyta tylko worker.
+### CTD
 
-`instruction_text` czyta TTS na telefonie. Jest w formie „ty”, jak reszta aplikacji. W PFT polecenie zabrania tylko nazw własnych, tak jak u Ponichtery-Kasprzykowskiej i in. (2019). Pozostałe zasady oceny stosuje worker.
+```json
+[
+  {
+    "task": "CTD", "position": 1, "code": "CTD_COOKIE_THEFT",
+    "instruction_text": "Opisz wszystko, co dzieje się na tym obrazku. Kiedy skończysz, naciśnij przycisk.",
+    "params": {"image_key": "ctd_cookie_theft", "min_s": 15, "max_s": 180, "info_units": {...}, "reference": "..."}
+  },
+  {
+    "task": "CTD", "position": 2, "code": "CTD_BROKEN_WINDOW",
+    "instruction_text": "Te obrazki opowiadają historię. Opowiedz ją od początku do końca. Kiedy skończysz, naciśnij przycisk.",
+    "params": {"image_key": "ctd_broken_window", "min_s": 15, "max_s": 180, "info_units": {...}, "reference": "..."}
+  },
+  {
+    "task": "CTD", "position": 3, "code": "CTD_PICNIC",
+    "instruction_text": "Opisz wszystko, co dzieje się na tym obrazku. Kiedy skończysz, naciśnij przycisk.",
+    "params": {"image_key": "ctd_picnic", "min_s": 15, "max_s": 180, "info_units": {...}, "reference": "..."}
+  },
+  {
+    "task": "CTD", "position": 4, "code": "CTD_REFUSED_UMBRELLA",
+    "instruction_text": "Te obrazki opowiadają historię. Opowiedz ją od początku do końca. Kiedy skończysz, naciśnij przycisk.",
+    "params": {"image_key": "ctd_refused_umbrella", "min_s": 15, "max_s": 180, "info_units": {...}, "reference": "..."}
+  },
+  {
+    "task": "CTD", "position": 5, "code": "CTD_CAT_RESCUE",
+    "instruction_text": "Ten obrazek opowiada historię. Opowiedz ją od początku do końca. Kiedy skończysz, naciśnij przycisk.",
+    "params": {"image_key": "ctd_cat_rescue", "min_s": 15, "max_s": 180, "info_units": {...}, "reference": "..."}
+  }
+]
+```
+
+| Pole `params` | Typ | 📱 | Znaczenie |
+|---|---|---|---|
+| `image_key` | str | 📱 | nazwa pliku obrazka w zasobach APK |
+| `min_s` | int | 📱 | najkrótsze nagranie w sekundach; wcześniej nie da się zakończyć |
+| `max_s` | int | 📱 | nagranie kończy się automatycznie po tym czasie |
+| `info_units` | dict[str, list[str]], niepusty | | jednostki informacyjne obrazka: jednostka → lematy, które ją oznaczają (jak `CTD_INFO_UNITS` w `04_features`); listy przygotowujemy w osobnym kroku |
+| `reference` | str | | wzorcowy opis obrazka po polsku, do cechy *informativeness*; przygotowujemy w osobnym kroku |
 
 ---
 
 ## Źródła
 - Budkowska M. (2021). Fluencja słowna w ocenie logopedycznej. Badania porównawcze w grupie osób młodych i osób w wieku senioralnym. *Logopaedica Lodziensia*, 5, 9–23. [doi:10.18778/2544-7238.05.01](https://doi.org/10.18778/2544-7238.05.01)
 - Gliwa R. (2019). Fluencja słowna w zakresie wybranych kategorii nazw własnych i pospolitych w przebiegu otępienia w chorobie Alzheimera. *Polonica*, 39, 45–70. [doi:10.17651/POLON.39.3](https://doi.org/10.17651/POLON.39.3)
+- AphasiaBank (2021). *AphasiaBank Protocol Description*. TalkBank. [PDF](https://talkbank.org/aphasia/protocol/english/materials-aphasia/description.pdf)
 - Ponichtera-Kasprzykowska M., Sobów T., Kaźmierski J. (2019). Warianty testu fluencji słownej w diagnostyce otępień – czy wybór liter ma znaczenie? *Psychiatria i Psychologia Kliniczna*, 19(2), 149–157. [doi:10.15557/PiPK.2019.0015](https://doi.org/10.15557/PiPK.2019.0015)

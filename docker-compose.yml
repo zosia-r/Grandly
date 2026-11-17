@@ -53,6 +53,12 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
 
+      # Voice recordings: the voice_data volume (local) or an Azure Blob container
+      VOICE_STORAGE_BACKEND: ${VOICE_STORAGE_BACKEND:-local}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
+
     volumes:
       # FIREBASE_CREDENTIALS_PATH in .env is the path on the host
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro

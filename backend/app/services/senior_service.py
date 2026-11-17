@@ -306,4 +306,4 @@ async def delete_senior(
 
     # The voice recordings are files, not rows; after the commit, so a failure here
     # leaves only files without any data
-    delete_senior_recordings(senior_id)
+    await delete_senior_recordings(senior_id)

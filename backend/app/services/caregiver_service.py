@@ -240,5 +240,5 @@ async def delete_caregiver(
 
     # The seniors' voice recordings are files, not rows; after the commit, as for one senior
     for senior_id in senior_ids:
-        delete_senior_recordings(senior_id)
+        await delete_senior_recordings(senior_id)
     

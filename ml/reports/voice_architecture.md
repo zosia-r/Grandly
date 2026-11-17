@@ -5,7 +5,7 @@
 
 ## TL;DR
 - **Senior raz w tygodniu** wykonuje jedną sesję składającą się z 3 zadań głosowych (SFT, PFT, CTD), każde w jednym z **5 wariantów o tej samej trudności**.
-- **Telefon:** nagrywa WAV, sprawdza podstawową jakość, wysyła nagranie **prosto do Firebase Storage** i zgłasza je do API.
+- **Telefon:** nagrywa WAV, sprawdza podstawową jakość, wysyła nagranie **do API**, które zapisuje je w Azure Blob Storage.
 - **Backend (FastAPI):** zgoda, sesje, przesyłanie wyników. Zamknięta sesja dostaje status `QUEUED`.
 - **Voice-worker (osobny kontener):** przetwarzanie nagrań, ekstrakcja cech, wyliczanie wyników.
 - **Baza:** ten sam PostgreSQL, **osobny schemat `voice`**, cechy w **JSONB**.
@@ -24,12 +24,12 @@ flowchart TB
         db[("<b>PostgreSQL</b><br/>dane sesji i wyniki")]
     end
 
-    subgraph cloud["Firebase"]
-        storage[("<b>Firebase Storage</b><br/>audio do przetworzenia")]
+    subgraph cloud["Azure"]
+        storage[("<b>Azure Blob Storage</b><br/>audio do przetworzenia")]
     end
 
-    phone -- "plik WAV<br/>" --> storage
-    phone -- "zgoda, sesje, metadane nagrań<br/>(HTTPS + Firebase ID token)" --> api
+    phone -- "zgoda, sesje, plik WAV<br/>(HTTPS + Firebase ID token)" --> api
+    api -- "zapis audio<br/>" --> storage
     panel -- "trend i wskaźniki<br/>(HTTPS + Firebase ID token)" --> api
     worker -- "pobranie i usunięcie audio<br/>" --> storage
     worker -- "cechy, wyniki, norma, <br/> pobieranie sesji w kolejce" --> db
@@ -68,7 +68,7 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     participant T as Telefon
-    participant S as Firebase Storage
+    participant S as Azure Blob Storage
     participant A as Backend API
     participant D as PostgreSQL
     participant W as Voice-worker
@@ -79,10 +79,10 @@ sequenceDiagram
 
     loop do 3 zadań (SFT, PFT, CTD)
         Note over T: nagranie + kontrola jakości lokalnie
-        T->>S: upload WAV<br/>voice/{senior_uid}/{recording_id}.wav
-        T->>A: POST /voice/sessions/{id}/recordings
+        T->>A: PUT /voice/sessions/{id}/recordings/{recording_id}<br/>plik WAV + wynik kontroli jakości
+        A->>S: zapis {senior_id}/{recording_id}.wav
         A->>D: metadane nagrania (UPLOADING)
-        Note over T: po udanym POST usuwa plik lokalny
+        Note over T: po udanej odpowiedzi usuwa plik lokalny
     end
 
     T->>A: POST /voice/sessions/{id}/complete
@@ -112,17 +112,17 @@ Sesję można zamknąć z mniej niż 3 nagraniami (co najmniej jednym). Nagrania
 | `GET / POST / DELETE /voice/consent` | senior | odczyt, udzielenie i wycofanie zgody (wycofanie = usunięcie danych i plików, §10) |
 | `GET /voice/availability` | senior | czy ćwiczenie jest teraz dostępne i kiedy będzie następne (§6) |
 | `POST /voice/sessions` | senior | nowa sesja; tworzy 3 nagrania z przydzielonymi wariantami i zwraca ich `recording_id` + warianty. Bez ważnej zgody albo poza terminem → `409` |
-| `POST /voice/sessions/{id}/recordings` | senior | uzupełnia nagranie po uploadzie: `recording_id`, ścieżka w Storage, długość, wynik kontroli jakości |
+| `PUT /voice/sessions/{id}/recordings/{recording_id}` | senior | przyjmuje plik nagrania (multipart), sprawdza format, zapisuje go w Storage i zapisuje długość oraz wynik kontroli jakości |
 | `POST /voice/sessions/{id}/complete` | senior | zamyka sesję (status `QUEUED`), także z 1–2 nagraniami |
 | `GET /seniors/{id}/voice-trend` | opiekun | trend i wskaźniki (szczegóły do ustalenia) |
 
-Plik nie przechodzi przez API. Telefon wysyła go prosto do Firebase Storage, a API dostaje tylko metadane.
+Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem zapisuje go w Azure Blob Storage.
 
 ## 6. Telefon
 - Nowy feature `feature/voice/`: ekran ćwiczenia, instrukcja TTS, duży przycisk start, licznik czasu.
 - Nagrywanie przez `AudioRecord`: **PCM WAV, 16 kHz, mono**, czyli format PROCESS-2. Bez kompresji, bo psułaby cechy akustyczne.
-- Plik w prywatnym katalogu aplikacji. Wysyłka przez WorkManager (ponowienia, praca offline). **Plik usuwamy dopiero po udanym uploadzie i zarejestrowaniu nagrania w API** (`POST …/recordings`).
-- Upload przez Firebase Storage SDK. Senior jest już zalogowany w Firebase (custom token z parowania).
+- Plik w prywatnym katalogu aplikacji. Wysyłka przez WorkManager (ponowienia, praca offline). **Plik usuwamy dopiero po udanym uploadzie** (`PUT …/recordings/{recording_id}`).
+- Upload przez API z tokenem Firebase seniora (custom token z parowania).
 
 ### Kiedy senior robi ćwiczenie
 - Po udzieleniu zgody backend **automatycznie tworzy cotygodniowe przypomnienie w kalendarzu** (moduł przypomnień). To przypomnienie systemowe: **nie da się go usunąć ani edytować**.
@@ -173,18 +173,17 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 | Dane | Gdzie | Retencja |
 |---|---|---|
 | Audio (telefon) | prywatny katalog aplikacji | do udanego uploadu |
-| Audio (serwer) | Firebase Storage `voice/{senior_uid}/{recording_id}.wav` | do przetworzenia sesji |
+| Audio (serwer) | Azure Blob Storage `{senior_id}/{recording_id}.wav` | do przetworzenia sesji |
 | Transkrypt + znaczniki czasu słów | tylko worker (pamięć / katalog tymczasowy) | do końca zadania |
 | Cechy, wyniki, norma, metadane | PostgreSQL, schemat `voice` | do wycofania zgody lub usunięcia konta (wygaśnięcie zgody ich nie usuwa) |
 | Historia zgód | PostgreSQL, `voice.consents` | dopóki jest konto (zostaje też po wycofaniu) |
 
-Nazwy plików to losowe UUID nagrań, bez imion. `senior_uid` jest potrzebny do reguł dostępu.
+Nazwy plików to losowe UUID nagrań, bez imion.
 
-### Firebase Storage
-- **Region UE**, wybierany przy tworzeniu bucketu i nie da się go zmienić.
-- Wymaga planu **Blaze** (płatność za użycie), trzeba podpiąć kartę :(.
-- **Security Rules**
-- Worker używa `firebase-admin` z kontem serwisowym do pobrania i usunięcia audio.
+### Azure Blob Storage
+- **Region UE**, prywatny kontener bez anonimowego dostępu.
+- Reguła usuwania po 30 dniach jako zabezpieczenie na wypadek, gdyby usunięcie audio się nie udało.
+- Backend i worker logują się do konta magazynu danymi z konfiguracji serwera (connection string albo tożsamość maszyny).
 
 ### Baza danych: istniejący PostgreSQL, schemat `voice`
 - **Obciążenie jest znikome.**
@@ -290,10 +289,10 @@ erDiagram
 
 ### Usuwanie danych
 - **Po zakończeniu sesji** (`DONE`, `FAILED`, `EXPIRED`): worker usuwa audio ze Storage i lokalny transkrypt, ustawia `storage_path` na NULL oraz `files_deleted_at`.
-- **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki), jego normę (`baselines`) i pliki `voice/{senior_uid}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
+- **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki), jego normę (`baselines`) i pliki `{senior_id}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
 - **Usunięcie konta:** usunięcie seniora kasuje kaskadowo wszystkie wiersze `voice.*`, łącznie ze zgodami. Do tego pliki w Storage.
 - **Dzienne sprzątanie:** wyszukuje pliki osierocone (np. upload bez zamkniętej sesji) i je usuwa w pętli workera.
 
 ### Dostęp
-- Odczyt i usuwanie plików: tylko worker (Admin SDK, konto serwisowe). Z aplikacji wolno tylko wgrać własny plik.
+- Odczyt i usuwanie plików: tylko backend i worker. Telefon nie ma bezpośredniego dostępu do magazynu.
 - Endpoint opiekuna czyta `voice.scores` i `voice.baselines` (trend i wskaźniki), nigdy ścieżek do plików.

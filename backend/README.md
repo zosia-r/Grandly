@@ -100,7 +100,9 @@ The worker closes sessions left open for 24 hours: with an uploaded recording th
 
 **Audio files** are stored on the server's own disk, in `VOICE_STORAGE_DIR` as `{senior_id}/{recording_id}.wav` (the path is always made by the backend, never taken from the phone). In Docker that is the `voice_data` volume at `/data/voice`; a locally run backend uses `data/voice` in the project root (git-ignored). Withdrawing the consent or deleting the senior removes the senior's folder.
 
-Not there yet: the task variants themselves (to be seeded once chosen), the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
+**Task variants**: 5 per task, seeded by the migration `8bbd0e34090c` from `alembic/data/8bbd0e34090c_voice_task_variants.json` (chosen in `ml/reports/cognitive_tasks.md`, file written by `ml/task_variants/export_seed.py`). The phone gets only its part of a variant's `params` (category, letter or picture, time limits); the lexicons and information units are for the voice-worker.
+
+Not there yet: the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
 
 ## Running tests
 

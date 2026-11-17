@@ -20,15 +20,15 @@
 | Dane | Miejsce przechowywania | Sposób przechowywania |
 |---|---|---|
 | Surowe audio (telefon) | prywatny katalog aplikacji | Usuwamy po udanym wysłaniu. |
-| Surowe audio (serwer) | Firebase Storage, region UE | Usuwamy po przetworzeniu nagrania. |
+| Surowe audio (serwer) | Azure Blob Storage, region UE | Usuwamy po przetworzeniu nagrania. |
 | Transkrypt | Tylko na naszym serwerze (voice-worker), nie trafia do chmury | Usuwamy zaraz po wyliczeniu cech. Zostają tylko liczniki w cechach. |
 | Cechy akustyczne i językowe | PostgreSQL, schemat `voice` | Trzymamy (norma osobista), pod ID bez imienia |
 | Wynik / trend / wskaźniki | PostgreSQL, schemat `voice` | Trzymamy, widzi opiekun w panelu |
 | Metadane | PostgreSQL, schemat `voice` | Trzymamy: data, wariant zadania, jakość nagrania. |
 | Zgoda | PostgreSQL, schemat `voice` | Trzymamy historię (data, wersja tekstu, data wygaśnięcia, data wycofania). |
 
-- **Wycofanie zgody** → usuwamy sesje, nagrania, cechy, wyniki i normę seniora oraz jego pliki z Firebase Storage. Historia zgody zostaje (z datą wycofania).
-- **Usunięcie konta** → usuwamy wszystkie dane seniora ze schematu `voice` (cascade), łącznie z historią zgód, i jego pliki z Firebase Storage.
+- **Wycofanie zgody** → usuwamy sesje, nagrania, cechy, wyniki i normę seniora oraz jego pliki z Azure Blob Storage. Historia zgody zostaje (z datą wycofania).
+- **Usunięcie konta** → usuwamy wszystkie dane seniora ze schematu `voice` (cascade), łącznie z historią zgód, i jego pliki z Azure Blob Storage.
 - **Wygaśnięcie zgody** → niczego nie usuwamy, dane czekają na ponowną zgodę.
 
 ## 4. Etyka modelu

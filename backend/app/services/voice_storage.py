@@ -1,20 +1,30 @@
 """Recordings of the voice exercise, kept only until the voice-worker has processed them.
 
-Where they go is up to a storage backend (now only LocalVoiceStorage: the server's own disk,
-under VOICE_STORAGE_DIR). A recording is always addressed by a path made here from the ids,
+Where they go is up to a storage backend, chosen by VOICE_STORAGE_BACKEND: LocalVoiceStorage
+(the server's own disk, under VOICE_STORAGE_DIR) or AzureVoiceStorage (a private Blob
+container). A recording is always addressed by a path made here from the ids,
 {senior_id}/{recording_id}.wav, never taken from the phone.
 """
 
+import logging
 import os
 import shutil
+import tempfile
 import wave
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from uuid import UUID
 
+from azure.core.exceptions import AzureError, ResourceNotFoundError
+from azure.identity.aio import DefaultAzureCredential
+from azure.storage.blob.aio import BlobServiceClient, ContainerClient
 from fastapi import UploadFile
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 # The format of the training data (PROCESS-2): compression would spoil the acoustic features
 SAMPLE_RATE = 16_000
@@ -30,6 +40,10 @@ CHUNK_BYTES = 64 * 1024
 
 class InvalidRecording(ValueError):
     """The uploaded file is not a recording in the required format."""
+
+
+class StorageUnavailable(RuntimeError):
+    """The recording could not be stored: the storage service is unreachable or refuses access."""
 
 
 def recording_path(senior_id: UUID, recording_id: UUID) -> str:
@@ -84,8 +98,74 @@ class LocalVoiceStorage(VoiceStorage):
         shutil.rmtree(settings.VOICE_STORAGE_DIR / str(senior_id), ignore_errors=True)
 
 
+class AzureVoiceStorage(VoiceStorage):
+    """A private Azure Blob container; the blob name is the path.
+
+    The upload is checked on a local temporary file first, so a bad file never reaches Azure.
+    Azure being unreachable or refusing access is reported as StorageUnavailable.
+    """
+
+    @asynccontextmanager
+    async def _container(self) -> AsyncIterator[ContainerClient]:
+        async with AsyncExitStack() as stack:
+            if settings.AZURE_STORAGE_CONNECTION_STRING:
+                service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
+            else:
+                # The identity of the machine (or `az login` on a developer's computer)
+                credential = await stack.enter_async_context(DefaultAzureCredential())
+                service = BlobServiceClient(settings.AZURE_STORAGE_ACCOUNT_URL, credential=credential)
+
+            await stack.enter_async_context(service)
+            yield service.get_container_client(settings.AZURE_STORAGE_CONTAINER)
+
+    async def save(self, upload: UploadFile, path: str) -> float:
+        with tempfile.TemporaryDirectory() as directory:
+            local = Path(directory) / "upload.wav"
+            duration = await receive_recording(upload, local)
+
+            try:
+                async with self._container() as container:
+                    with open(local, "rb") as data:
+                        await container.upload_blob(path, data, overwrite=True)
+            except AzureError as error:
+                logger.error("Could not upload a voice recording to Azure: %s", type(error).__name__)
+                raise StorageUnavailable from error
+
+        return duration
+
+    async def delete(self, path: str) -> None:
+        # Called after the database is already up to date, so a failure is logged and the
+        # leftover blob is left to the container's lifecycle rule instead of failing the request
+        try:
+            async with self._container() as container:
+                await _delete_blob(container, path)
+        except AzureError as error:
+            logger.error("Could not delete a voice recording from Azure: %s", type(error).__name__)
+
+    async def delete_senior(self, senior_id: UUID) -> None:
+        try:
+            async with self._container() as container:
+                names = [blob.name async for blob in container.list_blobs(name_starts_with=f"{senior_id}/")]
+                for name in names:
+                    await _delete_blob(container, name)
+        except AzureError as error:
+            logger.error(
+                "Could not delete the voice recordings of senior %s from Azure: %s", senior_id, type(error).__name__
+            )
+
+
+async def _delete_blob(container: ContainerClient, name: str) -> None:
+    try:
+        await container.delete_blob(name)
+    except ResourceNotFoundError:
+        pass
+
+
 def get_storage() -> VoiceStorage:
     """The storage backend in use."""
+    if settings.VOICE_STORAGE_BACKEND == "azure":
+        return AzureVoiceStorage()
+
     return LocalVoiceStorage()
 
 

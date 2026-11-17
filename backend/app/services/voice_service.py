@@ -35,6 +35,7 @@ from app.schemas.voice import (
 )
 from app.services.voice_storage import (
     InvalidRecording,
+    StorageUnavailable,
     delete_recording,
     delete_senior_recordings,
     recording_path,
@@ -244,6 +245,12 @@ async def upload_recording(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
+        ) from None
+    except StorageUnavailable:
+        # Nothing was saved, so the phone can simply try again
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The recording could not be stored, try again later",
         ) from None
 
     recording.storage_path = path

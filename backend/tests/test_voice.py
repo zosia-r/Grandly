@@ -19,6 +19,8 @@ from app.models import (
     VoiceTaskVariant,
 )
 from app.models.voice import VoiceSessionStatus, VoiceTask
+from app.services import voice_service
+from app.services.voice_storage import StorageUnavailable
 from app.worker.jobs import close_abandoned_voice_sessions
 
 URL = "/api/v1/voice/"
@@ -478,6 +480,23 @@ async def test_upload_recording_again_replaces_it(client, storage, senior, conse
     assert response.status_code == 200
     assert response.json()["duration_s"] == 3
     assert [path.read_bytes() for path in stored_files(storage)] == [wav(seconds=3)]
+
+
+async def test_upload_recording_returns_503_when_the_storage_is_down(
+    client, db, monkeypatch, senior, consent, variants
+):
+    async def storage_down(upload, path):
+        raise StorageUnavailable
+
+    monkeypatch.setattr(voice_service, "save_recording", storage_down)
+    session = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(client, recording_url(session), wav())
+
+    assert response.status_code == 503
+    # Nothing is recorded, so the phone can try again
+    assert (await client.get(f"{SESSIONS_URL}/current")).json()["status"] == "CREATED"
+    assert await db.scalar(select(func.count()).select_from(VoiceRecording).where(VoiceRecording.uploaded_at.is_not(None))) == 0
 
 
 @pytest.mark.parametrize(

@@ -46,6 +46,13 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_')),
   ],
+  server: {
+    // HTTPS tunnels for testing the installed app and push notifications on a phone
+    allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app'],
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
+    },
+  },
   test: {
     environment: 'node',
   },

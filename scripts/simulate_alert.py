@@ -1,9 +1,12 @@
 """Raises a test alert for one of a caregiver's seniors and pushes it right away, to check
 Web Push notifications in the web panel without the senior's phone or waiting for the worker.
 
-    python -m app.db.simulate_alert                          # SOS for the first senior of the account that turned notifications on last
-    python -m app.db.simulate_alert NO_WAKE_UP --senior Eliza
-    python -m app.db.simulate_alert MISSED_TASK --caregiver-email you@gmail.com
+Run from the repository root with the backend's virtualenv, while the database is up
+(docker compose up or npm run dev:phone):
+
+    backend\\venv\\Scripts\\python scripts\\simulate_alert.py                  # SOS for the first senior of the account that turned notifications on last
+    backend\\venv\\Scripts\\python scripts\\simulate_alert.py NO_WAKE_UP --senior Eliza
+    backend\\venv\\Scripts\\python scripts\\simulate_alert.py MISSED_TASK --caregiver-email you@gmail.com
 
 Needs the VAPID keys in .env and notifications turned on in the panel ("Włącz powiadomienia").
 MISSED_TASK and LATE_COMPLETION use the senior's latest stored occurrence (e.g. from seed_demo).
@@ -14,6 +17,9 @@ import asyncio
 import os
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 try:
     import certifi

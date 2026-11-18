@@ -105,7 +105,9 @@ The worker closes sessions left open for 24 hours: with an uploaded recording th
 
 The phone always uploads through the API: the file is checked (format, length) on a temporary file and only then stored. If Azure cannot be reached the upload answers `503` and nothing is recorded, so the phone can try again. A blob that could not be deleted is logged; set a lifecycle rule on the container (e.g. delete after 30 days) as a safety net.
 
-Not there yet: the task variants themselves (to be seeded once chosen), the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
+**Task variants**: 5 per task, seeded by the migration `8bbd0e34090c` from `alembic/data/8bbd0e34090c_voice_task_variants.json` (chosen in `ml/reports/cognitive_tasks.md`, file written by `ml/task_variants/export_seed.py`). The phone gets only its part of a variant's `params` (category, letter or picture, time limits); the lexicons and information units are for the voice-worker.
+
+Not there yet: the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
 
 ## Running tests
 

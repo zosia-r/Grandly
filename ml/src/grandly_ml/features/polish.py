@@ -20,10 +20,13 @@ FILLER_RE = re.compile(r"y+|e+|a{2,}|o{2,}|m+|h+m+|eh+m*|yh+m+|mh+m+|ym+|em+|uh+
 # Function words (equivalent of the NLTK English stopwords): every reading is in these classes or has one of
 # these lemmas, or the word has one letter (a, i, o, u, w, z – Morfeusz also reads them as letter names).
 # "Every reading": "koło" (prep + noun) and "lub" (conj + verb) stay content words.
-FUNCTION_CLASSES = frozenset({"prep", "conj", "comp", "qub", "interj", "ppron12", "ppron3", "siebie", "aglt", "bedzie"})
+# Particles: "part" in the current SGJP ("qub" in older Morfeusz dictionaries).
+FUNCTION_CLASSES = frozenset({"prep", "conj", "comp", "part", "qub", "interj", "ppron12", "ppron3", "siebie",
+                              "aglt", "bedzie"})
 # lemmas of function words in other classes: "być", pronominal nouns / adjectives / adverbs, particles
+# ("no" is also a noun in SGJP – the nō theatre)
 FUNCTION_LEMMAS = frozenset({
-    "być", "to", "ten", "tamten", "ów", "taki", "który", "jaki", "jakiś", "czyj", "kto", "ktoś", "co", "coś",
+    "być", "no", "to", "ten", "tamten", "ów", "taki", "który", "jaki", "jakiś", "czyj", "kto", "ktoś", "co", "coś",
     "nic", "nikt", "żaden", "każdy", "wszystek", "inny", "sam", "swój", "mój", "twój", "nasz", "wasz",
     "tu", "tutaj", "tam", "teraz", "wtedy", "gdzie", "kiedy", "jak", "tak", "dlaczego", "czemu", "tyle", "ile",
     "bardzo", "bardziej", "najbardziej", "jeszcze", "już", "też", "także", "tylko", "właśnie",

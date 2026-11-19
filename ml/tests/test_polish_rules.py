@@ -12,7 +12,7 @@ from grandly_ml.textnorm import normalize_unicode
 
 SEED = Path(__file__).resolve().parents[2] / "backend" / "alembic" / "data" / "8bbd0e34090c_voice_task_variants.json"
 
-# fake Morfeusz: word -> (lemma, class, proper noun)
+# fake Morfeusz: word -> (lemma, class, proper noun); classes as in the current SGJP (particles = "part")
 FAKE = {
     "psy": [("pies", "subst", False)], "pies": [("pies", "subst", False)],
     "kot": [("kot", "subst", False)], "kota": [("kot", "subst", False)],
@@ -21,8 +21,9 @@ FAKE = {
     "morska": [("morski", "adj", False)], "morskie": [("morski", "adj", False)],
     "kraków": [("kraków", "subst", True), ("krak", "subst", True)],
     "kasia": [("kasia", "subst", True)],
-    "i": [("i", "conj", False)], "się": [("się", "qub", False)],
-    "nie": [("nie", "qub", False), ("on", "ppron3", False)],
+    "i": [("i", "conj", False)], "się": [("się", "part", False)],
+    "nie": [("nie", "conj", False), ("nie", "interj", False), ("on", "ppron3", False), ("nie", "part", False)],
+    "no": [("no", "interj", False), ("no", "part", False), ("no", "subst", False)],
     "on": [("on", "ppron3", False)], "jego": [("on", "ppron3", False)],
     "ciastka": [("ciastko", "subst", False)], "ściereczką": [("ściereczka", "subst", False)],
     "wóz": [("wóz", "subst", False)], "strażackim": [("strażacki", "adj", False)],
@@ -79,7 +80,7 @@ def test_sft_phrase_with_preposition():
 
 def test_function_words():
     rules = PolishRules(readings=fake_readings)
-    for w in ["a", "i", "w", "z", "to", "nie", "się", "nad"]:
+    for w in ["a", "i", "w", "z", "to", "nie", "się", "no", "nad"]:
         assert w in rules.stopwords, w
     for w in ["koło", "pies", "świnki_morskie"]:   # koło is also a noun
         assert w not in rules.stopwords, w
@@ -148,7 +149,10 @@ def test_real_morfeusz():
     assert "pies" in sft.forms("psy")
     assert sft.in_category("psy") and sft.in_category("koty")
     assert sft.category_key("psy") == sft.category_key("pies")
-    assert "i" in sft.stopwords and "się" in sft.stopwords and "pies" not in sft.stopwords
+    for w in ["i", "się", "nie", "to", "już", "tylko", "no"]:
+        assert w in sft.stopwords, w
+    for w in ["pies", "koło", "lub", "kot"]:          # koło: also a noun, lub: also a verb (lubić)
+        assert w not in sft.stopwords, w
     pft = PolishRules.for_variant("PFT", rows["PFT_K"])
     assert pft.is_letter_word("kot") and pft.is_letter_word("kotami")
     assert not pft.is_letter_word("kraków")          # place

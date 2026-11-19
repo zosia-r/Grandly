@@ -46,7 +46,8 @@ ASR_COMPUTE_TYPE_CPU_DEFAULT = "int16"
 ASR_BATCH_SIZE_CPU = 1
 ASR_BATCH_SIZE_GPU = 16
 # glibc settings for the worker process (set before Python starts, e.g. in the Dockerfile): fewer per-thread
-# memory pools and large blocks given back to the system when freed – Whisper peak 4.35 GB instead of 6.07 GB
+# memory pools and large blocks given back to the system when freed – Whisper int8 stage: peak 4.35 GB instead of
+# 6.07 GB (scripts/measure_whisper.py)
 ALLOCATOR_ENV = {"MALLOC_ARENA_MAX": "2", "MALLOC_MMAP_THRESHOLD_": "65536"}
 # verbatim prompt: fillers, a repetition ("I I" / "ja ja"), a false start ("there's, um, there is" / "to jest, eee, to było")
 VERBATIM_PROMPT_EN = "Umm, let me think, uh... hmm. Okay, so, er, I I mean, like, there's, um, there is, mm, you know."

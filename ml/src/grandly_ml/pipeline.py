@@ -109,13 +109,13 @@ class VoicePipeline:
                  min_speech_s: float = MIN_SPEECH_S, sem_threshold: float = SEM_THRESHOLD,
                  on_stage: Callable[[str], None] | None = None, version: str = PIPELINE_VERSION):
         self.load_recognizer = load_recognizer
-        self.version = version   # voice.features.pipeline_version
         self.load_aligner = load_aligner
         self.load_features = load_features
         self.rules_for = rules_for
         self.min_speech_s = min_speech_s
         self.sem_threshold = sem_threshold
         self.on_stage = on_stage or (lambda name: None)
+        self.version = version   # voice.features.pipeline_version
         self.leak_filter = PromptLeakFilter(VERBATIM_PROMPT, FILLERS_PL, LEAK_MIN_TRIGRAMS)
         self._rules: dict = {}
 

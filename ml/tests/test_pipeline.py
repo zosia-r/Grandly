@@ -146,3 +146,27 @@ def test_json_safe():
     out = json_safe({"a": np.float64(1.5), "b": float("nan"), "c": np.int64(3), "d": math.inf, "e": "x"})
     assert out == {"a": 1.5, "b": None, "c": 3, "d": None, "e": "x"}
     assert type(out["a"]) is float and type(out["c"]) is int
+
+
+def test_loaded_close_drops_the_model():
+    from grandly_ml.pipeline import Loaded
+    model = object()
+    loaded = Loaded(lambda m, x: (m, x), model)
+    assert loaded(1) == (model, 1)
+    loaded.close()
+    assert loaded.models == []
+    with pytest.raises(RuntimeError):
+        loaded(1)
+
+
+def test_models_are_closed_when_a_recording_fails(wav):
+    from grandly_ml.pipeline import Loaded
+
+    def fail(model, path):
+        raise OSError("broken file")
+
+    whisper = Loaded(fail, object())
+    p = VoicePipeline(lambda: whisper, lambda: None, lambda: None, rules_for=rules_for)
+    with pytest.raises(OSError):
+        p.process(wav, "PFT", {"letter": "k"})
+    assert whisper.models == []                      # Whisper freed although the session failed

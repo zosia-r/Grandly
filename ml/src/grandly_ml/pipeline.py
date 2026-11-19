@@ -63,6 +63,36 @@ class FeatureModels:
     egemaps: Callable[[Path], dict]              # standardised file -> a1_*
     embed: Callable[[list[str]], np.ndarray]     # texts -> normalised vectors
 
+    def close(self) -> None:
+        for part in (self.vad, self.egemaps, self.embed):
+            _close(part)
+
+
+class Loaded:
+    """A loaded model behind a function: `Loaded(fn, model)(x) == fn(model, x)`.
+
+    close() drops the model even when something else still holds this object or the frame that loaded it:
+    pyannote keeps the failed torchcodec import (an exception with its stack), and that stack kept the
+    loading frame – and Whisper with it – alive after `del` (measured on the server)."""
+
+    def __init__(self, fn: Callable, *models):
+        self.fn = fn
+        self.models = list(models)
+
+    def __call__(self, *args):
+        if not self.models:
+            raise RuntimeError("The model was already freed")
+        return self.fn(*self.models, *args)
+
+    def close(self) -> None:
+        self.models.clear()
+
+
+def _close(obj) -> None:
+    close = getattr(obj, "close", None)
+    if callable(close):
+        close()
+
 
 class VoicePipeline:
     """Loaders, not loaded models: every stage of `process_session` loads its model and frees it afterwards.
@@ -100,19 +130,20 @@ class VoicePipeline:
         device, default_type, batch_size = default_device("cpu")
         compute_type = compute_type or default_type
 
+        # the models are passed to Loaded, never kept in local variables or closures (see Loaded)
         def load_recognizer():
-            model = load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT)
+            loaded = Loaded(lambda model, path: recognize(path, model, ASR_CONFIG["chunk_size"], batch_size),
+                            load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT))
             release()   # the float16 copy made while converting to int8
-            return lambda path: recognize(path, model, ASR_CONFIG["chunk_size"], batch_size)
+            return loaded
 
         def load_aligner_():
-            aligner = load_aligner(device)
-            return lambda recognized: align(recognized, aligner, device)
+            return Loaded(lambda aligner, recognized: align(recognized, aligner, device), load_aligner(device))
 
         def load_features():
-            vad_model, smile, embed = load_vad(), egemaps_extractor(), make_embed(EMBED_MODEL, device)
-            return FeatureModels(vad=lambda y: run_vad(y, model=vad_model),
-                                 egemaps=lambda path: egemaps_file(smile, path), embed=embed)
+            return FeatureModels(vad=Loaded(lambda model, y: run_vad(y, model=model), load_vad()),
+                                 egemaps=Loaded(lambda smile, path: egemaps_file(smile, path), egemaps_extractor()),
+                                 embed=Loaded(lambda embed, texts: embed(texts), make_embed(EMBED_MODEL, device)))
 
         return cls(load_recognizer, load_aligner_, load_features, **kwargs)
 
@@ -141,31 +172,40 @@ class VoicePipeline:
             recognize = self.load_recognizer()
             self.on_stage("Whisper loaded")
             recognized = []
-            for (std_path, _, _), r in zip(standardized, recordings):
-                recognized.append(recognize(std_path))
-                self.on_stage(f"{r.task} transcribed")
-            del recognize
-            release()
+            try:
+                for (std_path, _, _), r in zip(standardized, recordings):
+                    recognized.append(recognize(std_path))
+                    self.on_stage(f"{r.task} transcribed")
+            finally:
+                _close(recognize)   # also when a recording fails – the worker retries the session
+                del recognize
+                release()
             self.on_stage("Whisper freed")
 
             align = self.load_aligner()
             self.on_stage("aligner loaded")
             asr = []
-            for rec, r in zip(recognized, recordings):
-                asr.append(align(rec))
-                self.on_stage(f"{r.task} aligned")
-            del align, recognized
-            release()
+            try:
+                for rec, r in zip(recognized, recordings):
+                    asr.append(align(rec))
+                    self.on_stage(f"{r.task} aligned")
+            finally:
+                _close(align)
+                del align, recognized
+                release()
             self.on_stage("aligner freed")
 
             models = self.load_features()
             self.on_stage("VAD, openSMILE, embeddings loaded")
             results = []
-            for (std_path, y, info), transcript, r in zip(standardized, asr, recordings):
-                results.append(self._features(r, std_path, y, info, transcript, models))
-                self.on_stage(f"{r.task} features")
-            del models
-            release()
+            try:
+                for (std_path, y, info), transcript, r in zip(standardized, asr, recordings):
+                    results.append(self._features(r, std_path, y, info, transcript, models))
+                    self.on_stage(f"{r.task} features")
+            finally:
+                _close(models)
+                del models
+                release()
             self.on_stage("feature models freed")
         return results
 

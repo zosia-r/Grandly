@@ -7,7 +7,8 @@
 Features: compares with data/processed/*.parquet. T1 embedding features (clusters, similarity, informativeness)
 are skipped – they need the sentence-transformers model.
 Final model: SessionModel (models/model_v1.1.0.joblib) on the saved verbatim features of the TEST participants
-must give the TEST predictions of 05 (models/test_predictions.parquet, column "final").
+must reproduce the TEST results of 05: the predictions (models/test_predictions.parquet, if saved) or the TEST
+metrics and confusion matrices in results/05_models_info.json.
 Prints counts only, no participant IDs.
 """
 import argparse
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 from grandly_ml.config import FILLERS_EN, SEM_THRESHOLD
 from grandly_ml.audio import load_standardized, run_vad, vad_summary
@@ -104,34 +106,78 @@ def check_features(n_audio: int) -> bool:
     return ok
 
 
+def session_features(pid: str, a1: pd.DataFrame, a2: pd.DataFrame, t1: pd.DataFrame) -> dict[str, dict]:
+    """task -> features of one participant, as 05 used them (eGeMAPS, verbatim A2, verbatim T1)."""
+    recs = {}
+    for task in TASKS:
+        if (pid, task) not in a1.index:
+            continue
+        feats = {c: v for c, v in a1.loc[(pid, task)].items() if c.startswith("a1_")}
+        if (pid, task) in a2.index:
+            feats |= {c: v for c, v in a2.loc[(pid, task)].items() if c.startswith("a2_")}
+        if (pid, task) in t1.index:
+            feats |= {c: v for c, v in t1.loc[(pid, task)].items() if c.startswith("t1_")}
+        recs[task] = feats
+    return recs
+
+
 def check_final_model() -> bool:
-    """SessionModel on the features 05 used (verbatim T1, verbatim A2, eGeMAPS) = the saved TEST predictions."""
+    """SessionModel on the TEST participants reproduces the TEST results of 05.
+
+    With models/test_predictions.parquet: the predictions themselves. Otherwise (as 05 §9b): the saved TEST
+    metrics (results/05_models_info.json, 3 decimals) and the confusion matrices (exact counts).
+    """
     sm = SessionModel.load()
-    preds = pd.read_parquet(PROC_DIR / "models" / "test_predictions.parquet")
-    gender = pd.read_parquet(PROC_DIR / "participants.parquet").set_index("participant_id")["gender"]
+    participants = pd.read_parquet(PROC_DIR / "participants.parquet").set_index("participant_id")
+    test = participants[participants["Split"] == "TEST"]
     a1 = pd.read_parquet(PROC_DIR / "features_audio.parquet").set_index(KEY)
     a2 = pd.read_parquet(PROC_DIR / "features_audio_verbatim.parquet").set_index(KEY)
     t1 = pd.read_parquet(PROC_DIR / "features_text_verbatim.parquet").set_index(KEY)
-    diffs, n_tasks = [], []
-    for pid, expected in zip(preds["participant_id"], preds["final"]):
-        recs = {}
-        for task in TASKS:
-            if (pid, task) not in a1.index:
-                continue
-            feats = {c: v for c, v in a1.loc[(pid, task)].items() if c.startswith("a1_")}
-            if (pid, task) in a2.index:
-                feats |= {c: v for c, v in a2.loc[(pid, task)].items() if c.startswith("a2_")}
-            if (pid, task) in t1.index:
-                feats |= {c: v for c, v in t1.loc[(pid, task)].items() if c.startswith("t1_")}
-            recs[task] = feats
-        out = sm.predict(recs, gender[pid])
-        assert set(out["task_probabilities"]) == set(recs) and all(0 <= p <= 1 for p in out["task_probabilities"].values())
-        diffs.append(abs(out["probability"] - expected))
+
+    probs, n_tasks = [], []
+    for pid in test.index:
+        recs = session_features(pid, a1, a2, t1)
+        out = sm.predict(recs, test.loc[pid, "gender"])
+        assert set(out["task_probabilities"]) == set(recs)
+        assert all(0 <= v <= 1 for v in out["task_probabilities"].values())
+        probs.append(out["probability"])
         n_tasks.append(len(recs))
-    same = max(diffs) < 1e-9
-    print(f"Final model on TEST: {len(diffs)} sessions ({ {int(k): int(v) for k, v in pd.Series(n_tasks).value_counts().items()} } by number of tasks), "
-          f"max |diff| = {max(diffs):.1e} –", "IDENTICAL" if same else "DIFFERENT")
-    return same
+    p, y = np.array(probs), test["label_2way"].to_numpy()
+    by_tasks = {int(k): int(v) for k, v in pd.Series(n_tasks).value_counts().items()}
+    print(f"Final model on TEST: {len(p)} sessions, by number of tasks {by_tasks}")
+
+    preds_path = PROC_DIR / "models" / "test_predictions.parquet"
+    if preds_path.exists():
+        saved = pd.read_parquet(preds_path).set_index("participant_id").loc[test.index, "final"].to_numpy()
+        diff = float(np.max(np.abs(p - saved)))
+        same = diff < 1e-9
+        print(f"  predictions: max |diff| = {diff:.1e} –", "IDENTICAL" if same else "DIFFERENT")
+        return same
+
+    info = sm.info
+    thr85 = info["threshold_spec85_from_train_oof"]
+
+    def metrics(threshold: float) -> dict:
+        pred = (p >= threshold).astype(int)
+        tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+        return {"macro_f1": f1_score(y, pred, average="macro", zero_division=0),
+                "sensitivity": tp / (tp + fn), "specificity": tn / (tn + fp), "cm": [[int(tn), int(fp)], [int(fn), int(tp)]]}
+
+    at05, at85 = metrics(0.5), metrics(thr85)
+    ours = {"roc_auc": roc_auc_score(y, p), "macro_f1": at05["macro_f1"], "sensitivity": at05["sensitivity"],
+            "specificity": at05["specificity"], "sens@spec85": at85["sensitivity"], "spec@thr85": at85["specificity"]}
+    ok = True
+    for name, value in ours.items():
+        saved = float(info["test"]["final"][name].split()[0])
+        same = abs(round(value, 3) - saved) < 1e-9
+        ok &= same
+        print(f"  {name}: {value:.3f} vs saved {saved:.3f} –", "IDENTICAL" if same else "DIFFERENT")
+    for label, cm in [("0.5", at05["cm"]), ("spec ≥ 0.85 (from TRAIN)", at85["cm"])]:
+        saved = info["test_details"]["confusion_final"][label]["rows_true_HC_MCIdem"]
+        same = cm == saved
+        ok &= same
+        print(f"  confusion matrix at threshold {label}: {cm} vs saved {saved} –", "IDENTICAL" if same else "DIFFERENT")
+    return ok
 
 
 if __name__ == "__main__":

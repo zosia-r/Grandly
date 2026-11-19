@@ -47,14 +47,18 @@ def load_aligner(device: str, language: str = ASR_LANGUAGE) -> tuple:
     return whisperx.load_align_model(language_code=language, device=device)
 
 
-def transcribe(path: Path, pipeline, aligner: tuple, device: str, chunk_size: int, batch_size: int,
-               language: str = ASR_LANGUAGE) -> dict:
-    """{"text", "n_segments", "words": [{"word", "start", "end", "score"}]} of a 16 kHz mono file."""
-    import whisperx
+def recognize(path: Path, pipeline, chunk_size: int, batch_size: int, language: str = ASR_LANGUAGE) -> dict:
+    """Whisper only: {"segments", "audio"} of a 16 kHz mono file – the input of `align`."""
     audio, sr = sf.read(path, dtype="float32")
     assert sr == TARGET_SR and audio.ndim == 1, f"Expected 16 kHz mono, got sr={sr}, shape={audio.shape}"
     result = pipeline.transcribe(audio, batch_size=batch_size, language=language, chunk_size=chunk_size)
-    segments = result["segments"]
+    return {"segments": result["segments"], "audio": audio}
+
+
+def align(recognized: dict, aligner: tuple, device: str) -> dict:
+    """Word timestamps (wav2vec2): {"text", "n_segments", "words": [{"word", "start", "end", "score"}]}."""
+    import whisperx
+    segments, audio = recognized["segments"], recognized["audio"]
     words = []
     if segments:
         align_model, align_meta = aligner
@@ -66,6 +70,12 @@ def transcribe(path: Path, pipeline, aligner: tuple, device: str, chunk_size: in
         "n_segments": len(segments),
         "words": words,
     }
+
+
+def transcribe(path: Path, pipeline, aligner: tuple, device: str, chunk_size: int, batch_size: int,
+               language: str = ASR_LANGUAGE) -> dict:
+    """Whisper + word timestamps of a 16 kHz mono file (`recognize` then `align`)."""
+    return align(recognize(path, pipeline, chunk_size, batch_size, language), aligner, device)
 
 
 class PromptLeakFilter:

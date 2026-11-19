@@ -12,13 +12,15 @@ from .textnorm import norm_word_unicode, normalize_unicode
 ASR_BATCH_SIZE = 16
 
 
-def default_device() -> tuple[str, str, int]:
-    """(device, compute_type, batch_size). Training ran on GPU in float16. CPU (voice-worker) uses float32 –
-    no quantisation (int8 loses accuracy) and CTranslate2 has no float16 on CPU; slower, at least as precise."""
-    import torch
-    if torch.cuda.is_available():
-        return "cuda", "float16", ASR_BATCH_SIZE
-    return "cpu", "float32", ASR_BATCH_SIZE
+def default_device(device: str | None = None) -> tuple[str, str, int]:
+    """(device, compute_type, batch_size) for `device`, or for the GPU when there is one.
+
+    Training ran on GPU in float16. CPU (voice-worker) uses float32 – no quantisation (int8 loses accuracy)
+    and CTranslate2 has no float16 on CPU; slower, at least as precise."""
+    if device is None:
+        import torch
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    return device, ("float16" if device == "cuda" else "float32"), ASR_BATCH_SIZE
 
 
 def config_key(cfg: dict, model_name: str = ASR_MODEL_NAME, compute_type: str = "float16") -> str:

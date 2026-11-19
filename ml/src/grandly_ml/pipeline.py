@@ -67,8 +67,7 @@ class VoicePipeline:
         from .features.acoustic import egemaps_extractor, egemaps_file
         from .features.text import make_embed
 
-        dev, compute_type, batch_size = default_device()
-        device = device or dev
+        device, compute_type, batch_size = default_device(device)
         asr_model = load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT)
         aligner = load_aligner(device)
         vad_model = load_vad()

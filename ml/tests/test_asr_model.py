@@ -84,3 +84,9 @@ def test_group_robust_scaler_and_old_pickle(tmp_path):
     assert type(loaded) is GroupRobustScaler
     assert np.allclose(loaded.transform(X), Z, equal_nan=True)
     assert not hasattr(__main__, "GroupRobustScaler")
+
+
+def test_default_device_compute_type():
+    from grandly_ml.asr import default_device
+    assert default_device("cpu") == ("cpu", "float32", 16)      # no float16 / int8 on CPU
+    assert default_device("cuda") == ("cuda", "float16", 16)

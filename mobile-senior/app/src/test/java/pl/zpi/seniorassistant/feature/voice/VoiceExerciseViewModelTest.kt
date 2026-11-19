@@ -77,7 +77,7 @@ class VoiceExerciseViewModelTest {
     }
 
     private fun createViewModel() =
-        VoiceExerciseViewModel(recorder, checker, repository, scheduler, reminderRepository)
+        VoiceExerciseViewModel(recorder, checker, repository, scheduler, reminderRepository, dispatcher)
 
     private suspend fun VoiceExerciseViewModel.awaitPhase(predicate: (TaskPhase) -> Boolean) {
         uiState.first { predicate(it.phase) }

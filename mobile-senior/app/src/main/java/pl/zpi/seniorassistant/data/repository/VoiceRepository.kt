@@ -73,7 +73,10 @@ class VoiceRepository @Inject constructor(
                 qualityReason = qualityReason?.toRequestBody(textType)
             )
             when {
-                response.isSuccessful -> VoiceUploadResult.SUCCESS
+                response.isSuccessful -> {
+                    Log.i("VoiceRepository", "Recording uploaded: session=$sessionId recording=$recordingId code=${response.code()}")
+                    VoiceUploadResult.SUCCESS
+                }
                 response.code() in PERMANENT_UPLOAD_ERRORS -> {
                     Log.w("VoiceRepository", "Recording rejected: ${response.code()}")
                     VoiceUploadResult.REJECTED

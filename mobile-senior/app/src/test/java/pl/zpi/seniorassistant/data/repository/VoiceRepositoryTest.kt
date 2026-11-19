@@ -58,7 +58,7 @@ class VoiceRepositoryTest {
         qualityStatus: String = "OK",
         qualityReason: String? = null
     ): VoiceUploadResult {
-        val file = folder.newFile("nagranie.wav").also { it.writeBytes(ByteArray(100)) }
+        val file = folder.newFile().also { it.writeBytes(ByteArray(100)) }
         return repository.uploadRecording("s1", "r1", file, qualityStatus, qualityReason)
     }
 

@@ -1,8 +1,10 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,13 +20,23 @@ import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
-class VoiceExerciseViewModel @Inject constructor(
+class VoiceExerciseViewModel(
     private val recorder: WavRecorder,
     private val checker: RecordingQualityChecker,
     private val repository: VoiceRepository,
     private val scheduler: VoiceUploadScheduler,
-    private val reminderRepository: VoiceReminderRepository
+    private val reminderRepository: VoiceReminderRepository,
+    private val defaultDispatcher: CoroutineDispatcher
 ): ViewModel() {
+    @Inject
+    constructor(
+        recorder: WavRecorder,
+        checker: RecordingQualityChecker,
+        repository: VoiceRepository,
+        scheduler: VoiceUploadScheduler,
+        reminderRepository: VoiceReminderRepository
+    ) : this(recorder, checker, repository, scheduler, reminderRepository, Dispatchers.Default)
+
     private val recordings = mutableMapOf<String, File>()
 
     private val _uiState = MutableStateFlow(
@@ -115,7 +127,7 @@ class VoiceExerciseViewModel @Inject constructor(
             _uiState.update { it.copy(phase = TaskPhase.Rejected(QualityIssue.SILENCE)) }
             return
         }
-        val issue = withContext(Dispatchers.Default) {
+        val issue = withContext(defaultDispatcher) {
             checker.check(file, recorder.durationSeconds(file))
         }
         if (issue == null) {
@@ -134,6 +146,8 @@ class VoiceExerciseViewModel @Inject constructor(
                 if (sessionId != null) {
                     scheduler.enqueue(sessionId, recordings.toList())
                     recordings.clear()
+                } else {
+                    Log.w("VoiceExerciseVM", "No sessionId at the end of the exercise, ${recordings.size} recordings not uploaded")
                 }
                 reminderRepository.markCompleted()
                 _uiState.update { it.copy(isExerciseFinished = true) }

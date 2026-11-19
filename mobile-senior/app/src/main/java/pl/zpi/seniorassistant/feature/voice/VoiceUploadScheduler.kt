@@ -1,6 +1,7 @@
 package pl.zpi.seniorassistant.feature.voice
 
 import android.content.Context
+import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -22,7 +23,11 @@ class VoiceUploadScheduler @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     fun enqueue(sessionId: String, recordings: List<Pair<String, File>>) {
-        if (recordings.isEmpty()) return
+        if (recordings.isEmpty()) {
+            Log.w("VoiceUploadScheduler", "Nothing to upload: session=$sessionId has no recordings")
+            return
+        }
+        Log.i("VoiceUploadScheduler", "Enqueuing ${recordings.size} uploads: session=$sessionId")
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

@@ -65,12 +65,10 @@ fun SosConfirmationScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    val hasCaregiverPhone = remember { viewModel.careGiverPhone() != null }
+    val hasCaregiverPhone by viewModel.hasCaregiverPhone.collectAsState()
 
     val triggerSos: () -> Unit = {
-        viewModel.sendSos()
-        val phone = viewModel.careGiverPhone()
-        if (phone != null) {
+        viewModel.sendSos { phone ->
             val canCall = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.CALL_PHONE

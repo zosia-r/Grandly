@@ -1,0 +1,505 @@
+{
+  "created_at": "2026-11-19T19:06:23+00:00",
+  "setup": {
+    "participants": 15,
+    "recordings": 45,
+    "by_group": {
+      "HC": 5,
+      "MCI": 5,
+      "Dementia": 5
+    },
+    "split": "TRAIN",
+    "seed": 0,
+    "pipeline": "English, as in training (03b verbatim prompt + leakage filter, 04 features)",
+    "reference": "saved training features (GPU float16)",
+    "versions": {
+      "whisperx": "3.8.6",
+      "faster-whisper": "1.2.1",
+      "ctranslate2": "4.9.0",
+      "torch": "2.8.0"
+    }
+  },
+  "resources": {
+    "float32": {
+      "compute_type": "float32",
+      "device": "cpu",
+      "cores": 10,
+      "load_s": 5.6,
+      "ram_after_asr_load_gb": 9.82,
+      "ram_end_gb": 12.51,
+      "ram_peak_gb": 14.23,
+      "n_participants": 15,
+      "seed": 0,
+      "asr_s_per_recording": 21.7,
+      "total_s_per_recording": 21.7,
+      "total_s_per_session": 65.1,
+      "asr_x_realtime": 0.36,
+      "total_s_SFT": 19.2,
+      "total_s_PFT": 18.9,
+      "total_s_CTD": 27.0
+    },
+    "int8": {
+      "compute_type": "int8",
+      "device": "cpu",
+      "cores": 10,
+      "load_s": 5.0,
+      "ram_after_asr_load_gb": 5.28,
+      "ram_end_gb": 8.06,
+      "ram_peak_gb": 9.77,
+      "n_participants": 15,
+      "seed": 0,
+      "asr_s_per_recording": 11.0,
+      "total_s_per_recording": 11.0,
+      "total_s_per_session": 33.0,
+      "asr_x_realtime": 0.18,
+      "total_s_SFT": 9.8,
+      "total_s_PFT": 9.8,
+      "total_s_CTD": 13.4
+    }
+  },
+  "asr": {
+    "gpu_float16": {
+      "wer_vs_manual_SFT": 0.2591,
+      "wer_vs_manual_PFT": 0.565,
+      "wer_vs_manual_CTD": 0.1445,
+      "wer_vs_manual_all": 0.2309,
+      "words_vs_manual": 0.9648
+    },
+    "float32": {
+      "wer_vs_manual_SFT": 0.2591,
+      "wer_vs_manual_PFT": 0.565,
+      "wer_vs_manual_CTD": 0.1445,
+      "wer_vs_manual_all": 0.2309,
+      "wer_vs_gpu_float16_all": 0.001,
+      "words_vs_manual": 0.9645
+    },
+    "int8": {
+      "wer_vs_manual_SFT": 0.2576,
+      "wer_vs_manual_PFT": 0.5852,
+      "wer_vs_manual_CTD": 0.1414,
+      "wer_vs_manual_all": 0.2316,
+      "wer_vs_gpu_float16_all": 0.0255,
+      "words_vs_manual": 0.9668
+    }
+  },
+  "model": {
+    "float32": {
+      "p_session": {
+        "mean_abs_diff": 0.0,
+        "max_abs_diff": 0.0003
+      },
+      "p_SFT": {
+        "mean_abs_diff": 0.0,
+        "max_abs_diff": 0.0
+      },
+      "p_PFT": {
+        "mean_abs_diff": 0.0,
+        "max_abs_diff": 0.0
+      },
+      "p_CTD": {
+        "mean_abs_diff": 0.0001,
+        "max_abs_diff": 0.0008
+      },
+      "decision_flips_at_0.5": 0,
+      "decision_flips_at_spec85": 0
+    },
+    "int8": {
+      "p_session": {
+        "mean_abs_diff": 0.0283,
+        "max_abs_diff": 0.2693
+      },
+      "p_SFT": {
+        "mean_abs_diff": 0.0033,
+        "max_abs_diff": 0.0331
+      },
+      "p_PFT": {
+        "mean_abs_diff": 0.0642,
+        "max_abs_diff": 0.7202
+      },
+      "p_CTD": {
+        "mean_abs_diff": 0.0112,
+        "max_abs_diff": 0.0545
+      },
+      "decision_flips_at_0.5": 0,
+      "decision_flips_at_spec85": 1
+    }
+  },
+  "features": {
+    "float32": {
+      "t1_n_words": {
+        "n": 45,
+        "identical_pct": 97.8,
+        "mean_abs_diff": 0.0222,
+        "reference_mean": 58.9556
+      },
+      "t1_n_fillers": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 6.3111
+      },
+      "t1_filler_rate": {
+        "n": 45,
+        "identical_pct": 97.8,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.0923
+      },
+      "t1_n_correct": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 15.9667
+      },
+      "t1_n_repetitions": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.8667
+      },
+      "t1_n_other_words": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 5.6
+      },
+      "t1_correct_0_15": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 6.7333
+      },
+      "t1_correct_15_30": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 3.7333
+      },
+      "t1_correct_30_45": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 2.9333
+      },
+      "t1_correct_45_end": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 2.5667
+      },
+      "t1_time_to_first_correct_s": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 2.7086
+      },
+      "t1_mean_correct_interval_s": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 3.7898
+      },
+      "t1_n_switches": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 8.7
+      },
+      "t1_mean_cluster_size": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.6737
+      },
+      "t1_mean_consecutive_similarity": {
+        "n": 30,
+        "identical_pct": 3.3,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.4138
+      },
+      "t1_n_info_units": {
+        "n": 15,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 13.7333
+      },
+      "t1_info_units_per_word": {
+        "n": 15,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.152
+      },
+      "t1_info_units_per_min": {
+        "n": 15,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 18.0247
+      },
+      "t1_mattr": {
+        "n": 15,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0003,
+        "reference_mean": 0.7641
+      },
+      "t1_pronoun_ratio": {
+        "n": 15,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.0842
+      },
+      "t1_informativeness": {
+        "n": 15,
+        "identical_pct": 33.3,
+        "mean_abs_diff": 0.0004,
+        "reference_mean": 0.6823
+      },
+      "a2_speech_onset_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.5643
+      },
+      "a2_speech_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 28.327
+      },
+      "a2_silence_ratio": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.5016
+      },
+      "a2_n_pauses": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 16.2
+      },
+      "a2_pauses_per_min": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 17.0654
+      },
+      "a2_pause_mean_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 2.3388
+      },
+      "a2_pause_median_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.8126
+      },
+      "a2_n_long_pauses": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 3.4222
+      },
+      "a2_speech_rate_wpm": {
+        "n": 45,
+        "identical_pct": 97.8,
+        "mean_abs_diff": 0.011,
+        "reference_mean": 64.4553
+      },
+      "a2_articulation_rate_wps": {
+        "n": 45,
+        "identical_pct": 97.8,
+        "mean_abs_diff": 0.0002,
+        "reference_mean": 2.2588
+      }
+    },
+    "int8": {
+      "t1_n_words": {
+        "n": 45,
+        "identical_pct": 68.9,
+        "mean_abs_diff": 0.5778,
+        "reference_mean": 58.9556
+      },
+      "t1_n_fillers": {
+        "n": 45,
+        "identical_pct": 82.2,
+        "mean_abs_diff": 0.3556,
+        "reference_mean": 6.3111
+      },
+      "t1_filler_rate": {
+        "n": 45,
+        "identical_pct": 62.2,
+        "mean_abs_diff": 0.0126,
+        "reference_mean": 0.0923
+      },
+      "t1_n_correct": {
+        "n": 30,
+        "identical_pct": 90.0,
+        "mean_abs_diff": 0.1333,
+        "reference_mean": 15.9667
+      },
+      "t1_n_repetitions": {
+        "n": 30,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0667,
+        "reference_mean": 1.8667
+      },
+      "t1_n_other_words": {
+        "n": 30,
+        "identical_pct": 76.7,
+        "mean_abs_diff": 0.4667,
+        "reference_mean": 5.6
+      },
+      "t1_correct_0_15": {
+        "n": 30,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0667,
+        "reference_mean": 6.7333
+      },
+      "t1_correct_15_30": {
+        "n": 30,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 3.7333
+      },
+      "t1_correct_30_45": {
+        "n": 30,
+        "identical_pct": 96.7,
+        "mean_abs_diff": 0.0667,
+        "reference_mean": 2.9333
+      },
+      "t1_correct_45_end": {
+        "n": 30,
+        "identical_pct": 93.3,
+        "mean_abs_diff": 0.0667,
+        "reference_mean": 2.5667
+      },
+      "t1_time_to_first_correct_s": {
+        "n": 30,
+        "identical_pct": 96.7,
+        "mean_abs_diff": 0.1581,
+        "reference_mean": 2.7086
+      },
+      "t1_mean_correct_interval_s": {
+        "n": 30,
+        "identical_pct": 90.0,
+        "mean_abs_diff": 0.0522,
+        "reference_mean": 3.7898
+      },
+      "t1_n_switches": {
+        "n": 30,
+        "identical_pct": 90.0,
+        "mean_abs_diff": 0.1333,
+        "reference_mean": 8.7
+      },
+      "t1_mean_cluster_size": {
+        "n": 30,
+        "identical_pct": 86.7,
+        "mean_abs_diff": 0.0312,
+        "reference_mean": 1.6737
+      },
+      "t1_mean_consecutive_similarity": {
+        "n": 30,
+        "identical_pct": 3.3,
+        "mean_abs_diff": 0.0033,
+        "reference_mean": 0.4138
+      },
+      "t1_n_info_units": {
+        "n": 15,
+        "identical_pct": 73.3,
+        "mean_abs_diff": 0.2667,
+        "reference_mean": 13.7333
+      },
+      "t1_info_units_per_word": {
+        "n": 15,
+        "identical_pct": 40.0,
+        "mean_abs_diff": 0.0041,
+        "reference_mean": 0.152
+      },
+      "t1_info_units_per_min": {
+        "n": 15,
+        "identical_pct": 73.3,
+        "mean_abs_diff": 0.3704,
+        "reference_mean": 18.0247
+      },
+      "t1_mattr": {
+        "n": 15,
+        "identical_pct": 40.0,
+        "mean_abs_diff": 0.0061,
+        "reference_mean": 0.7641
+      },
+      "t1_pronoun_ratio": {
+        "n": 15,
+        "identical_pct": 60.0,
+        "mean_abs_diff": 0.0018,
+        "reference_mean": 0.0842
+      },
+      "t1_informativeness": {
+        "n": 15,
+        "identical_pct": 13.3,
+        "mean_abs_diff": 0.0072,
+        "reference_mean": 0.6823
+      },
+      "a2_speech_onset_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.5643
+      },
+      "a2_speech_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 28.327
+      },
+      "a2_silence_ratio": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 0.5016
+      },
+      "a2_n_pauses": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 16.2
+      },
+      "a2_pauses_per_min": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 17.0654
+      },
+      "a2_pause_mean_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 2.3388
+      },
+      "a2_pause_median_s": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 1.8126
+      },
+      "a2_n_long_pauses": {
+        "n": 45,
+        "identical_pct": 100.0,
+        "mean_abs_diff": 0.0,
+        "reference_mean": 3.4222
+      },
+      "a2_speech_rate_wpm": {
+        "n": 45,
+        "identical_pct": 68.9,
+        "mean_abs_diff": 0.6419,
+        "reference_mean": 64.4553
+      },
+      "a2_articulation_rate_wps": {
+        "n": 45,
+        "identical_pct": 68.9,
+        "mean_abs_diff": 0.0404,
+        "reference_mean": 2.2588
+      }
+    }
+  }
+}

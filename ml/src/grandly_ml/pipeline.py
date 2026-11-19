@@ -59,15 +59,16 @@ class VoicePipeline:
         self._rules: dict = {}
 
     @classmethod
-    def load(cls, device: str | None = None) -> "VoicePipeline":
+    def load(cls, device: str | None = None, compute_type: str | None = None) -> "VoicePipeline":
         """WhisperX large-v3 (Polish, verbatim prompt), wav2vec2 aligner, Silero VAD, openSMILE, embeddings.
-        CPU: float32 (no quantisation), see asr.default_device."""
+        `compute_type`: Whisper precision; default float32 on the CPU (no quantisation), see asr.default_device."""
         from .asr import default_device, load_aligner, load_asr, transcribe
         from .audio import load_vad, run_vad
         from .features.acoustic import egemaps_extractor, egemaps_file
         from .features.text import make_embed
 
-        device, compute_type, batch_size = default_device(device)
+        device, default_type, batch_size = default_device(device)
+        compute_type = compute_type or default_type
         asr_model = load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT)
         aligner = load_aligner(device)
         vad_model = load_vad()

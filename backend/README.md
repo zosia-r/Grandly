@@ -98,9 +98,16 @@ Available so far, all from the senior's own phone:
 
 The worker closes sessions left open for 24 hours: with an uploaded recording they are queued, without one they expire.
 
-**Audio files** are stored on the server's own disk, in `VOICE_STORAGE_DIR` as `{senior_id}/{recording_id}.wav` (the path is always made by the backend, never taken from the phone). In Docker that is the `voice_data` volume at `/data/voice`; a locally run backend uses `data/voice` in the project root (git-ignored). Withdrawing the consent or deleting the senior removes the senior's folder.
+**Audio files** are named `{senior_id}/{recording_id}.wav` (the path is always made by the backend, never taken from the phone) and kept in one of two places, chosen by `VOICE_STORAGE_BACKEND`:
 
-Not there yet: the task variants themselves (to be seeded once chosen), the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
+- `local` (the default): the server's own disk, in `VOICE_STORAGE_DIR`. In Docker that is the `voice_data` volume at `/data/voice`; a locally run backend uses `data/voice` in the project root (git-ignored). Withdrawing the consent or deleting the senior removes the senior's folder.
+- `azure`: a private Azure Blob container (`AZURE_STORAGE_CONTAINER`, `voice-recordings` by default) with the same names. The app signs in with `AZURE_STORAGE_CONNECTION_STRING` (a secret: only in `deploy/.env` on the server, never in the repository), or, without one, with the identity of the machine for the account in `AZURE_STORAGE_ACCOUNT_URL`. Withdrawing the consent or deleting the senior removes the senior's blobs.
+
+The phone always uploads through the API: the file is checked (format, length) on a temporary file and only then stored. If Azure cannot be reached the upload answers `503` and nothing is recorded, so the phone can try again. A blob that could not be deleted is logged; set a lifecycle rule on the container (e.g. delete after 30 days) as a safety net.
+
+**Task variants**: 5 per task, seeded by the migration `8bbd0e34090c` from `alembic/data/8bbd0e34090c_voice_task_variants.json` (chosen in `ml/reports/cognitive_tasks.md`, file written by `ml/task_variants/export_seed.py`). The phone gets only its part of a variant's `params` (category, letter or picture, time limits); the lexicons and information units are for the voice-worker.
+
+Not there yet: the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
 
 ## Running tests
 

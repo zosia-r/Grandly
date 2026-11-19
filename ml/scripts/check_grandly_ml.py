@@ -1,10 +1,14 @@
 """Does grandly_ml reproduce the saved features of 01–04 (English, PROCESS-2)? Run on the server from zpi/ml:
 
-    python scripts/check_grandly_ml.py            # A2 + T1 for all recordings, VAD + A1 for 5 of them
-    python scripts/check_grandly_ml.py --audio 20
+    python scripts/check_grandly_ml.py               # features + final model
+    python scripts/check_grandly_ml.py --audio 20    # VAD + A1 on 20 recordings instead of 5
+    python scripts/check_grandly_ml.py --model-only  # only the final model
 
-Compares with data/processed/*.parquet. T1 embedding features (clusters, similarity, informativeness)
-are skipped – they need the sentence-transformers model. Prints counts only, no participant IDs.
+Features: compares with data/processed/*.parquet. T1 embedding features (clusters, similarity, informativeness)
+are skipped – they need the sentence-transformers model.
+Final model: SessionModel (models/model_v1.1.0.joblib) on the saved verbatim features of the TEST participants
+must give the TEST predictions of 05 (models/test_predictions.parquet, column "final").
+Prints counts only, no participant IDs.
 """
 import argparse
 import json
@@ -18,6 +22,7 @@ from grandly_ml.audio import load_standardized, run_vad, vad_summary
 from grandly_ml.features.acoustic import egemaps_extractor, egemaps_file, timing_features
 from grandly_ml.features.text import (EnglishRules, common_features, ctd_features, ensure_nltk_data,
                                       fluency_features, tokens_asr, tokens_manual)
+from grandly_ml.model import TASKS, SessionModel
 
 ML_DIR = Path(__file__).resolve().parents[1]
 PROC_DIR = ML_DIR / "data" / "processed"
@@ -35,7 +40,7 @@ def compare(name: str, expected: pd.DataFrame, actual: pd.DataFrame, cols: list[
     return not bad
 
 
-def main(n_audio: int) -> None:
+def check_features(n_audio: int) -> bool:
     recordings = pd.read_parquet(PROC_DIR / "recordings.parquet")
     usage = pd.read_parquet(PROC_DIR / "recording_usage.parquet")
     vad_segments = pd.read_parquet(PROC_DIR / "vad_segments.parquet")
@@ -96,12 +101,45 @@ def main(n_audio: int) -> None:
     ok &= compare("VAD summary", expected_vad, pd.DataFrame(vad_rows).set_index(KEY)[vad_cols], vad_cols)
     ok &= compare("A1 eGeMAPS", feat_audio.loc[expected_vad.index, a1_cols],
                   pd.DataFrame(a1_rows).set_index(KEY)[a1_cols], a1_cols)
+    return ok
 
-    print("ALL IDENTICAL" if ok else "DIFFERENCES FOUND")
-    raise SystemExit(0 if ok else 1)
+
+def check_final_model() -> bool:
+    """SessionModel on the features 05 used (verbatim T1, verbatim A2, eGeMAPS) = the saved TEST predictions."""
+    sm = SessionModel.load()
+    preds = pd.read_parquet(PROC_DIR / "models" / "test_predictions.parquet")
+    gender = pd.read_parquet(PROC_DIR / "participants.parquet").set_index("participant_id")["gender"]
+    a1 = pd.read_parquet(PROC_DIR / "features_audio.parquet").set_index(KEY)
+    a2 = pd.read_parquet(PROC_DIR / "features_audio_verbatim.parquet").set_index(KEY)
+    t1 = pd.read_parquet(PROC_DIR / "features_text_verbatim.parquet").set_index(KEY)
+    diffs, n_tasks = [], []
+    for pid, expected in zip(preds["participant_id"], preds["final"]):
+        recs = {}
+        for task in TASKS:
+            if (pid, task) not in a1.index:
+                continue
+            feats = {c: v for c, v in a1.loc[(pid, task)].items() if c.startswith("a1_")}
+            if (pid, task) in a2.index:
+                feats |= {c: v for c, v in a2.loc[(pid, task)].items() if c.startswith("a2_")}
+            if (pid, task) in t1.index:
+                feats |= {c: v for c, v in t1.loc[(pid, task)].items() if c.startswith("t1_")}
+            recs[task] = feats
+        out = sm.predict(recs, gender[pid])
+        assert set(out["task_probabilities"]) == set(recs) and all(0 <= p <= 1 for p in out["task_probabilities"].values())
+        diffs.append(abs(out["probability"] - expected))
+        n_tasks.append(len(recs))
+    same = max(diffs) < 1e-9
+    print(f"Final model on TEST: {len(diffs)} sessions ({ {int(k): int(v) for k, v in pd.Series(n_tasks).value_counts().items()} } by number of tasks), "
+          f"max |diff| = {max(diffs):.1e} –", "IDENTICAL" if same else "DIFFERENT")
+    return same
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio", type=int, default=5, help="recordings for the VAD + A1 check")
-    main(parser.parse_args().audio)
+    parser.add_argument("--model-only", action="store_true", help="only the final model check")
+    args = parser.parse_args()
+    ok = True if args.model_only else check_features(args.audio)
+    ok &= check_final_model()
+    print("ALL IDENTICAL" if ok else "DIFFERENCES FOUND")
+    raise SystemExit(0 if ok else 1)

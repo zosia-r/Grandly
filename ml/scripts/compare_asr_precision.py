@@ -1,9 +1,14 @@
-"""How much does int8 Whisper on the CPU change the transcripts, the features and the final model? Run on the
-server from zpi/ml (about 1 h for 15 participants):
+"""How much does a lower Whisper precision on the CPU (int16, int8) change the transcripts, the features and the
+final model, compared with float32 and with the training (GPU float16)? Run on the server from zpi/ml
+(about 20-40 min per precision for 15 participants):
 
-    python scripts/compare_asr_precision.py            # float32 and int8 (each in its own process) + summary
-    python scripts/compare_asr_precision.py --n 30     # more participants
+    python scripts/compare_asr_precision.py            # the precisions without a saved run (each in its own process) + summary
+    python scripts/compare_asr_precision.py --rerun    # all precisions again
+    python scripts/compare_asr_precision.py --n 30     # more participants (with --rerun)
     python scripts/compare_asr_precision.py --summary  # only rebuild the summary from saved runs
+
+All precisions use batch_size 16 and all models loaded at once (as in the first run), so their times and RAM
+compare with each other; the worker setting (stages, batch 1) is measured by scripts/measure_memory.py.
 
 Same participants for both: TRAIN only (TEST stays untouched), equal numbers of HC / MCI / dementia, all 3
 recordings with a manual transcript. English pipeline exactly as in training (03b + 04: verbatim prompt, leakage
@@ -35,7 +40,7 @@ RESULTS = ML_DIR / "results"
 KEY = ["participant_id", "task"]
 TASKS = ["SFT", "PFT", "CTD"]
 GROUPS = ["HC", "MCI", "Dementia"]
-COMPUTE_TYPES = ["float32", "int8"]
+COMPUTE_TYPES = ["float32", "int16", "int8"]
 REFERENCE = "gpu_float16"   # the training features
 
 
@@ -141,9 +146,10 @@ def summary(seed: int) -> None:
     import jiwer
     from grandly_ml.model import SessionModel
 
-    runs = {ct: json.loads((OUT_DIR / f"{ct}_run.json").read_text(encoding="utf-8")) for ct in COMPUTE_TYPES}
-    feats = {ct: pd.read_parquet(OUT_DIR / f"{ct}_recordings.parquet") for ct in COMPUTE_TYPES}
-    pids = sorted(set(feats[COMPUTE_TYPES[0]]["participant_id"]))
+    types = [ct for ct in COMPUTE_TYPES if (OUT_DIR / f"{ct}_run.json").exists()]
+    runs = {ct: json.loads((OUT_DIR / f"{ct}_run.json").read_text(encoding="utf-8")) for ct in types}
+    feats = {ct: pd.read_parquet(OUT_DIR / f"{ct}_recordings.parquet") for ct in types}
+    pids = sorted(set(feats[types[0]]["participant_id"]))
     assert all(sorted(set(f["participant_id"])) == pids for f in feats.values()), "runs used different participants"
 
     participants = pd.read_parquet(PROC_DIR / "participants.parquet").set_index("participant_id")
@@ -176,7 +182,7 @@ def summary(seed: int) -> None:
     # features: differences from the training features
     cols = [c for c in reference.columns if c.startswith(("t1_", "a2_"))]
     feature_diff = {}
-    for ct in COMPUTE_TYPES:
+    for ct in types:
         a = reference.set_index(KEY).loc[idx, cols].astype(float)
         b = feats[ct].set_index(KEY).loc[idx].reindex(columns=cols).astype(float)
         both = a.notna() & b.notna()
@@ -193,7 +199,7 @@ def summary(seed: int) -> None:
     probs = {name: model_probabilities(sm, f, a1, gender).loc[pids] for name, f in all_feats.items()}
     thr85 = sm.threshold_spec85
     model = {}
-    for ct in COMPUTE_TYPES:
+    for ct in types:
         ref_p, p = probs[REFERENCE], probs[ct]
         row = {}
         for c in ["p_session"] + [f"p_{t}" for t in TASKS]:
@@ -204,7 +210,7 @@ def summary(seed: int) -> None:
         model[ct] = row
 
     timing = {}
-    for ct in COMPUTE_TYPES:
+    for ct in types:
         f = feats[ct]
         timing[ct] = {**runs[ct], "asr_s_per_recording": round(float(f["asr_s"].mean()), 1),
                       "total_s_per_recording": round(float(f["total_s"].mean()), 1),
@@ -213,7 +219,7 @@ def summary(seed: int) -> None:
                       **{f"total_s_{t}": round(float(f.loc[f["task"] == t, "total_s"].mean()), 1) for t in TASKS}}
 
     groups = participants.loc[pids, "diagnosis_group"].value_counts().reindex(GROUPS).fillna(0).astype(int).to_dict()
-    out = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    out = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "compute_types": types,
            "setup": {"participants": len(pids), "recordings": len(idx), "by_group": groups, "split": "TRAIN", "seed": seed,
                      "pipeline": "English, as in training (03b verbatim prompt + leakage filter, 04 features)",
                      "reference": "saved training features (GPU float16)",
@@ -227,33 +233,36 @@ def summary(seed: int) -> None:
 
 
 def markdown(o: dict) -> str:
-    s = o["setup"]
-    lines = ["# Whisper on the CPU: float32 vs int8", "",
+    s, types = o["setup"], o["compute_types"]
+    head = "| | " + " | ".join(types) + " |"
+    rule = "|---|" + "---|" * len(types)
+    lines = ["# Whisper on the CPU: " + " vs ".join(types), "",
              f"{s['participants']} TRAIN participants ({s['by_group']}), {s['recordings']} recordings. "
              f"Reference: {s['reference']}. Pipeline: {s['pipeline']}. Created {o['created_at']}.", "",
-             "## Resources", "", "| | float32 | int8 |", "|---|---|---|"]
+             "RAM and times here: all models loaded at once, batch 16. The worker (stages, batch 1) is measured by "
+             "scripts/measure_memory.py.", "",
+             "## Resources", "", head, rule]
     for k, label in [("ram_after_asr_load_gb", "RAM after loading Whisper + aligner (GB)"),
                      ("ram_peak_gb", "RAM peak (GB)"), ("load_s", "loading (s)"),
                      ("asr_s_per_recording", "ASR per recording (s)"), ("total_s_per_session", "one session, 3 recordings (s)"),
                      ("asr_x_realtime", "ASR time / audio time"), ("cores", "CPU cores")]:
-        lines.append(f"| {label} | {o['resources']['float32'][k]} | {o['resources']['int8'][k]} |")
+        lines.append(f"| {label} | " + " | ".join(str(o["resources"][ct][k]) for ct in types) + " |")
     lines += ["", "## ASR (WER, lower is better)", "", "| | " + " | ".join(o["asr"]) + " |", "|---|" + "---|" * len(o["asr"])]
     for m in [f"wer_vs_manual_{t}" for t in TASKS + ["all"]] + ["wer_vs_gpu_float16_all", "words_vs_manual"]:
         lines.append(f"| {m} | " + " | ".join(str(o["asr"][k].get(m, "–")) for k in o["asr"]) + " |")
-    lines += ["", "## Final model (difference from the training features)", "",
-              "| | float32 | int8 |", "|---|---|---|"]
+    lines += ["", "## Final model (difference from the training features)", "", head, rule]
     for c in ["p_session", "p_SFT", "p_PFT", "p_CTD"]:
         lines.append(f"| {c}: mean / max abs diff | " + " | ".join(
-            f"{o['model'][ct][c]['mean_abs_diff']} / {o['model'][ct][c]['max_abs_diff']}" for ct in COMPUTE_TYPES) + " |")
+            f"{o['model'][ct][c]['mean_abs_diff']} / {o['model'][ct][c]['max_abs_diff']}" for ct in types) + " |")
     for name in ["0.5", "spec85"]:
-        lines.append(f"| session decisions flipped at threshold {name} | " + " | ".join(
-            str(o["model"][ct][f"decision_flips_at_{name}"]) for ct in COMPUTE_TYPES) + f" (of {s['participants']}) |")
+        lines.append(f"| session decisions flipped at threshold {name} (of {s['participants']}) | " + " | ".join(
+            str(o["model"][ct][f"decision_flips_at_{name}"]) for ct in types) + " |")
     lines += ["", "## Features: identical to training (%) / mean abs diff", "",
-              "| feature | reference mean | float32 | int8 |", "|---|---|---|---|"]
-    for c, v in o["features"]["float32"].items():
-        w = o["features"]["int8"].get(c, {})
-        lines.append(f"| {c} | {v['reference_mean']} | {v['identical_pct']}% / {v['mean_abs_diff']} | "
-                     f"{w.get('identical_pct')}% / {w.get('mean_abs_diff')} |")
+              "| feature | reference mean | " + " | ".join(types) + " |", "|---|---|" + "---|" * len(types)]
+    for c, v in o["features"][types[0]].items():
+        cells = [o["features"][ct].get(c, {}) for ct in types]
+        lines.append(f"| {c} | {v['reference_mean']} | " + " | ".join(
+            f"{w.get('identical_pct')}% / {w.get('mean_abs_diff')}" for w in cells) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -263,12 +272,15 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--compute-type", choices=COMPUTE_TYPES, help="run one precision only (used internally)")
     parser.add_argument("--summary", action="store_true", help="only rebuild the summary")
+    parser.add_argument("--rerun", action="store_true", help="run also the precisions with a saved run")
     args = parser.parse_args()
     if args.compute_type:
         run(args.compute_type, args.n, args.seed)
     else:
         if not args.summary:
-            for ct in COMPUTE_TYPES:   # separate processes: each gets its own RAM measurement
+            todo = [ct for ct in COMPUTE_TYPES if args.rerun or not (OUT_DIR / f"{ct}_run.json").exists()]
+            print("precisions to run:", todo or "none (all saved)", flush=True)
+            for ct in todo:   # separate processes: each gets its own RAM measurement
                 subprocess.run([sys.executable, __file__, "--compute-type", ct, "--n", str(args.n),
                                 "--seed", str(args.seed)], check=True)
         summary(args.seed)

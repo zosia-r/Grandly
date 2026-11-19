@@ -54,8 +54,7 @@ class Senior(Base):
     )
 
 
-# The caregiver's phone number, so the senior's phone can call them. Read together with the
-# senior, in the same query (no lazy load, which async sessions do not allow); never written here
+# Not a column: the caregiver's phone, read together with the senior
 Senior.caregiver_phone = column_property(
     select(Caregiver.phone_number).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
 )

@@ -1,6 +1,7 @@
-"""One recording -> features, as the training notebooks computed them for the final model, in Polish.
+"""One session -> features of every recording, as the training notebooks computed them for the final model,
+in Polish.
 
-Order of 01 -> 03b -> 04:
+Per recording, in the order of 01 -> 03b -> 04:
 1. standardise (16 kHz mono, -23 LUFS) and save as 16-bit WAV – ASR and openSMILE read this file, as in training
 2. Silero VAD -> speech segments, speech time; too little speech -> quality BAD
 3. WhisperX with the verbatim prompt, words aligned in time, prompt-leakage filter (03b)
@@ -8,6 +9,11 @@ Order of 01 -> 03b -> 04:
 5. T1 from the verbatim words with the Polish rules of the task variant (04 / 03b section 6),
    embeddings: semantic clusters (SFT), informativeness against the CTD reference description
 6. A1 eGeMAPS from the standardised file (04)
+
+Memory (8 GB VM, scripts/measure_memory.py): the models are not kept loaded. A session runs in stages, each
+loading its model and freeing it before the next one:
+    Whisper (all recordings) -> aligner (all recordings) -> VAD, openSMILE, embeddings (features)
+so the peak is the heaviest stage (Whisper), not the sum of all models.
 
 The transcript stays in memory only (data_protection.md); the result holds numbers only.
 """
@@ -28,8 +34,18 @@ from .features.acoustic import timing_features
 from .features.polish import FILLERS_PL, PolishRules
 from .features.text import (common_features, consecutive_similarities, ctd_features, fluency_features,
                             sequence_features, text_embedding, tokens_asr)
+from .memory import release
 
 QUALITY_OK, QUALITY_BAD = "OK", "BAD"
+
+
+@dataclass
+class Recording:
+    """One recording of a session and its task variant (`voice.task_variants`)."""
+    wav_path: Path
+    task: str                        # SFT / PFT / CTD
+    params: dict                     # variant params: lexicon / letter / info_units + reference
+    cache_key: object = None         # e.g. the variant id – reuses the Polish rules of the variant
 
 
 @dataclass
@@ -41,45 +57,64 @@ class RecordingResult:
     pipeline_version: str = PIPELINE_VERSION
 
 
-class VoicePipeline:
-    """Models are loaded once (`load`) and reused for every recording. Components can be replaced in tests."""
+@dataclass
+class FeatureModels:
+    vad: Callable[[np.ndarray], list]            # signal -> speech segments (sample indices)
+    egemaps: Callable[[Path], dict]              # standardised file -> a1_*
+    embed: Callable[[list[str]], np.ndarray]     # texts -> normalised vectors
 
-    def __init__(self, transcribe: Callable[[Path], dict], vad: Callable[[np.ndarray], list],
-                 egemaps: Callable[[Path], dict], embed: Callable[[list[str]], np.ndarray],
+
+class VoicePipeline:
+    """Loaders, not loaded models: every stage of `process_session` loads its model and frees it afterwards.
+
+    load_recognizer() -> recognize(std_path) -> recognized   Whisper (+ pyannote VAD)
+    load_aligner()    -> align(recognized) -> {"text", "n_segments", "words"}
+    load_features()   -> FeatureModels
+    Tests pass simple stand-ins; `cpu()` builds the real ones.
+    """
+
+    def __init__(self, load_recognizer: Callable[[], Callable], load_aligner: Callable[[], Callable],
+                 load_features: Callable[[], FeatureModels],
                  rules_for: Callable[[str, dict], PolishRules] = PolishRules.for_variant,
-                 min_speech_s: float = MIN_SPEECH_S, sem_threshold: float = SEM_THRESHOLD):
-        self.transcribe = transcribe
-        self.vad = vad
-        self.egemaps = egemaps
-        self.embed = embed
+                 min_speech_s: float = MIN_SPEECH_S, sem_threshold: float = SEM_THRESHOLD,
+                 on_stage: Callable[[str], None] | None = None):
+        self.load_recognizer = load_recognizer
+        self.load_aligner = load_aligner
+        self.load_features = load_features
         self.rules_for = rules_for
         self.min_speech_s = min_speech_s
         self.sem_threshold = sem_threshold
+        self.on_stage = on_stage or (lambda name: None)
         self.leak_filter = PromptLeakFilter(VERBATIM_PROMPT, FILLERS_PL, LEAK_MIN_TRIGRAMS)
         self._rules: dict = {}
 
     @classmethod
-    def load(cls, device: str | None = None, compute_type: str | None = None) -> "VoicePipeline":
-        """WhisperX large-v3 (Polish, verbatim prompt), wav2vec2 aligner, Silero VAD, openSMILE, embeddings.
-        `compute_type`: Whisper precision; default float32 on the CPU (no quantisation), see asr.default_device."""
-        from .asr import default_device, load_aligner, load_asr, transcribe
+    def cpu(cls, compute_type: str | None = None, **kwargs) -> "VoicePipeline":
+        """The real models on the CPU: WhisperX large-v3 (Polish, verbatim prompt; int8, batch 1 by default),
+        Polish wav2vec2 aligner, Silero VAD, openSMILE eGeMAPS, multilingual embeddings."""
+        from .asr import align, default_device, load_aligner, load_asr, recognize
         from .audio import load_vad, run_vad
         from .features.acoustic import egemaps_extractor, egemaps_file
         from .features.text import make_embed
 
-        device, default_type, batch_size = default_device(device)
+        device, default_type, batch_size = default_device("cpu")
         compute_type = compute_type or default_type
-        asr_model = load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT)
-        aligner = load_aligner(device)
-        vad_model = load_vad()
-        smile = egemaps_extractor()
-        return cls(
-            transcribe=lambda path: transcribe(path, asr_model, aligner, device,
-                                               chunk_size=ASR_CONFIG["chunk_size"], batch_size=batch_size),
-            vad=lambda y: run_vad(y, model=vad_model),
-            egemaps=lambda path: egemaps_file(smile, path),
-            embed=make_embed(EMBED_MODEL, device),
-        )
+
+        def load_recognizer():
+            model = load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT)
+            release()   # the float16 copy made while converting to int8
+            return lambda path: recognize(path, model, ASR_CONFIG["chunk_size"], batch_size)
+
+        def load_aligner_():
+            aligner = load_aligner(device)
+            return lambda recognized: align(recognized, aligner, device)
+
+        def load_features():
+            vad_model, smile, embed = load_vad(), egemaps_extractor(), make_embed(EMBED_MODEL, device)
+            return FeatureModels(vad=lambda y: run_vad(y, model=vad_model),
+                                 egemaps=lambda path: egemaps_file(smile, path), embed=embed)
+
+        return cls(load_recognizer, load_aligner_, load_features, **kwargs)
 
     def rules(self, task: str, params: dict, cache_key=None) -> PolishRules:
         """Rules of a task variant; `cache_key` (e.g. the variant id) reuses them – the SFT lexicon index is large."""
@@ -89,18 +124,62 @@ class VoicePipeline:
             self._rules[cache_key] = self.rules_for(task, params)
         return self._rules[cache_key]
 
-    def process(self, wav_path: Path, task: str, params: dict, cache_key=None) -> RecordingResult:
-        rules = self.rules(task, params, cache_key)
-        y, info = load_standardized(wav_path)
+    def process_session(self, recordings: list[Recording]) -> list[RecordingResult]:
+        """Features of every recording of a session, one model at a time (see the module docstring)."""
+        for r in recordings:
+            if r.task not in ("SFT", "PFT", "CTD"):
+                raise ValueError(f"Unknown task {r.task!r}")
         with tempfile.TemporaryDirectory() as tmp:
-            std_path = Path(tmp) / "standardized.wav"
-            save_standardized(std_path, y)
+            standardized = []
+            for i, r in enumerate(recordings):
+                y, info = load_standardized(r.wav_path)
+                std_path = Path(tmp) / f"{i}.wav"
+                save_standardized(std_path, y)
+                standardized.append((std_path, y, info))
+            self.on_stage("standardised")
 
-            segments = self.vad(y)
-            audio = {"duration_s": info["duration_s"], "lufs": info["lufs"], "clipping_ratio": info["clipping_ratio"],
-                     **vad_summary(y, segments)}
-            asr = self.transcribe(std_path)
-            a1 = self.egemaps(std_path)
+            recognize = self.load_recognizer()
+            self.on_stage("Whisper loaded")
+            recognized = []
+            for (std_path, _, _), r in zip(standardized, recordings):
+                recognized.append(recognize(std_path))
+                self.on_stage(f"{r.task} transcribed")
+            del recognize
+            release()
+            self.on_stage("Whisper freed")
+
+            align = self.load_aligner()
+            self.on_stage("aligner loaded")
+            asr = []
+            for rec, r in zip(recognized, recordings):
+                asr.append(align(rec))
+                self.on_stage(f"{r.task} aligned")
+            del align, recognized
+            release()
+            self.on_stage("aligner freed")
+
+            models = self.load_features()
+            self.on_stage("VAD, openSMILE, embeddings loaded")
+            results = []
+            for (std_path, y, info), transcript, r in zip(standardized, asr, recordings):
+                results.append(self._features(r, std_path, y, info, transcript, models))
+                self.on_stage(f"{r.task} features")
+            del models
+            release()
+            self.on_stage("feature models freed")
+        return results
+
+    def process(self, wav_path: Path, task: str, params: dict, cache_key=None) -> RecordingResult:
+        """One recording – a session of one."""
+        return self.process_session([Recording(wav_path, task, params, cache_key)])[0]
+
+    def _features(self, r: Recording, std_path: Path, y: np.ndarray, info: dict, asr: dict,
+                  models: FeatureModels) -> RecordingResult:
+        rules = self.rules(r.task, r.params, r.cache_key)
+        segments = models.vad(y)
+        audio = {"duration_s": info["duration_s"], "lufs": info["lufs"], "clipping_ratio": info["clipping_ratio"],
+                 **vad_summary(y, segments)}
+        a1 = models.egemaps(std_path)
 
         words, _ = self.leak_filter.clean_words(words_frame(asr["words"]))
         text = " ".join(str(w).strip() for w in words["word"])
@@ -110,15 +189,13 @@ class VoicePipeline:
         n_words = sum(t["w"] not in rules.fillers for t in tokens)
         a2 = timing_features(segs, n_words)
         t1 = common_features(tokens, with_fillers=True, fillers=rules.fillers)
-        if task in ("SFT", "PFT"):
-            feats, items = fluency_features(tokens, task, rules)
-            t1 |= feats | self._sequence_features([t["w"] for t in items], task)
-        elif task == "CTD":
+        if r.task in ("SFT", "PFT"):
+            feats, items = fluency_features(tokens, r.task, rules)
+            t1 |= feats | self._sequence_features([t["w"] for t in items], r.task, models.embed)
+        else:
             t1 |= ctd_features(tokens, text, info["duration_s"], rules)
             t1["t1_informativeness"] = self._informativeness(
-                [t["w"] for t in tokens if t["w"] not in rules.fillers], params["reference"])
-        else:
-            raise ValueError(f"Unknown task {task!r}")
+                [t["w"] for t in tokens if t["w"] not in rules.fillers], r.params["reference"], models.embed)
 
         speech_s = float(audio["speech_s"])
         bad = speech_s < self.min_speech_s
@@ -129,16 +206,16 @@ class VoicePipeline:
             audio=audio,
         )
 
-    def _sequence_features(self, seq: list[str], task: str) -> dict:
+    def _sequence_features(self, seq: list[str], task: str, embed) -> dict:
         """Clusters and switches of the correct items (04, section 4.2)."""
         vocab = sorted(set(seq))
-        emb = dict(zip(vocab, self.embed([w.replace("_", " ") for w in vocab]))) if vocab else {}
+        emb = dict(zip(vocab, embed([w.replace("_", " ") for w in vocab]))) if vocab else {}
         return sequence_features(seq, consecutive_similarities(seq, emb), task, self.sem_threshold)
 
-    def _informativeness(self, ws: list[str], reference: str) -> float:
+    def _informativeness(self, ws: list[str], reference: str, embed) -> float:
         """Similarity of the description to the reference description of the picture (04, section 4.2)."""
-        v = text_embedding(ws, self.embed)
-        return float(v @ self.embed([reference])[0]) if v is not None else np.nan
+        v = text_embedding(ws, embed)
+        return float(v @ embed([reference])[0]) if v is not None else np.nan
 
 
 def json_safe(values: dict) -> dict:

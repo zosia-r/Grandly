@@ -88,5 +88,5 @@ def test_group_robust_scaler_and_old_pickle(tmp_path):
 
 def test_default_device_compute_type():
     from grandly_ml.asr import default_device
-    assert default_device("cpu") == ("cpu", "float32", 16)      # no float16 / int8 on CPU
-    assert default_device("cuda") == ("cuda", "float16", 16)
+    assert default_device("cpu") == ("cpu", "int8", 1)          # voice-worker: 8 GB VM
+    assert default_device("cuda") == ("cuda", "float16", 16)     # training

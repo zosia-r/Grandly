@@ -6,7 +6,7 @@ import soundfile as sf
 
 from grandly_ml.features.polish import PolishRules
 from grandly_ml.model import SessionModel, TASKS
-from grandly_ml.pipeline import QUALITY_BAD, QUALITY_OK, VoicePipeline, json_safe
+from grandly_ml.pipeline import QUALITY_BAD, QUALITY_OK, FeatureModels, Recording, VoicePipeline, json_safe
 
 pytest.importorskip("pyloudnorm")
 
@@ -26,20 +26,39 @@ def word(w, start):
     return {"word": w, "start": start, "end": start + 0.4, "score": 0.9}
 
 
+def embed(texts):
+    v = np.array([[1.0, float(len(t))] for t in texts])
+    return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
 def make_pipeline(words, segments, calls=None):
+    """Stand-ins for the models; `calls` records which loader ran when, and the ASR input sample rate."""
     calls = calls if calls is not None else {}
+    calls.setdefault("order", [])
 
-    def transcribe(path):
-        calls["asr_sr"] = sf.info(path).samplerate
-        return {"text": " ".join(w["word"] for w in words), "n_segments": 1, "words": words}
+    def load_recognizer():
+        calls["order"].append("load whisper")
 
-    return VoicePipeline(
-        transcribe=transcribe,
-        vad=lambda y: segments,
-        egemaps=lambda path: {"a1_loudness_sma3_amean": 0.5},
-        embed=lambda texts: np.array([[1.0, float(len(t))] for t in texts]) / np.sqrt(1 + np.array([[len(t) ** 2] for t in texts])),
-        rules_for=rules_for,
-    )
+        def recognize(path):
+            calls["asr_sr"] = sf.info(path).samplerate
+            calls["order"].append("recognize")
+            return {"words": words}
+        return recognize
+
+    def load_aligner():
+        calls["order"].append("load aligner")
+
+        def align(recognized):
+            calls["order"].append("align")
+            return {"text": " ".join(w["word"] for w in recognized["words"]), "n_segments": 1,
+                    "words": recognized["words"]}
+        return align
+
+    def load_features():
+        calls["order"].append("load features")
+        return FeatureModels(vad=lambda y: segments, egemaps=lambda path: {"a1_loudness_sma3_amean": 0.5}, embed=embed)
+
+    return VoicePipeline(load_recognizer, load_aligner, load_features, rules_for=rules_for)
 
 
 @pytest.fixture
@@ -88,6 +107,22 @@ def test_too_little_speech_is_bad(wav):
     res = make_pipeline([], [(SR, 2 * SR)]).process(wav, "PFT", {"letter": "k"})
     assert res.quality_status == QUALITY_BAD and "speech 1.0 s" in res.quality_reason
     assert res.features["t1_n_correct"] == 0
+
+
+def test_session_runs_one_model_at_a_time(wav):
+    calls, stages = {}, []
+    p = make_pipeline([word("kot", 1.0), word("koń", 3.0)], SEGMENTS, calls)
+    p.on_stage = stages.append
+    session = [Recording(wav, "SFT", {"lexicon": ["kot", "koń"]}, "sft"), Recording(wav, "PFT", {"letter": "k"}, "pft"),
+               Recording(wav, "CTD", {"info_units": {"kot": ["kot"]}, "reference": "Kot."}, "ctd")]
+    results = p.process_session(session)
+    assert calls["order"] == ["load whisper"] + ["recognize"] * 3 + ["load aligner"] + ["align"] * 3 + ["load features"]
+    assert [r.features["t1_n_correct"] for r in results[:2]] == [2, 2]
+    assert results[2].features["t1_n_info_units"] == 1
+    assert stages[:2] == ["standardised", "Whisper loaded"] and "Whisper freed" in stages
+    assert stages.index("Whisper freed") < stages.index("aligner loaded") < stages.index("aligner freed")
+    with pytest.raises(ValueError):
+        p.process_session([Recording(wav, "XYZ", {})])
 
 
 def test_rules_are_cached(wav):

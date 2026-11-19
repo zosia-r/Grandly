@@ -28,6 +28,15 @@ ASR_LANGUAGE = "pl"
 ASR_LANGUAGE_EN = "en"
 # VAD + chunking – best setting from the 03_asr experiment (WhisperX defaults)
 ASR_CONFIG = {"vad_method": "pyannote", "vad_onset": 0.5, "vad_offset": 0.363, "chunk_size": 30}
+# voice-worker on the CPU within an 8 GB VM (results/asr_precision.md, scripts/measure_whisper.py):
+# int8 – Whisper ~1.6 GB instead of ~6.2 GB (float32); the same WER, small shifts of the model output
+# batch 1 – the same transcripts as batch 16, peak -2 GB, about the same time on the CPU
+ASR_COMPUTE_TYPE_CPU = "int8"
+ASR_BATCH_SIZE_CPU = 1
+ASR_BATCH_SIZE_GPU = 16
+# glibc settings for the worker process (set before Python starts, e.g. in the Dockerfile): fewer per-thread
+# memory pools and large blocks given back to the system when freed – Whisper peak 4.35 GB instead of 6.07 GB
+ALLOCATOR_ENV = {"MALLOC_ARENA_MAX": "2", "MALLOC_MMAP_THRESHOLD_": "65536"}
 # verbatim prompt: fillers, a repetition ("I I" / "ja ja"), a false start ("there's, um, there is" / "to jest, eee, to było")
 VERBATIM_PROMPT_EN = "Umm, let me think, uh... hmm. Okay, so, er, I I mean, like, there's, um, there is, mm, you know."
 # Polish counterpart of the English prompt – not tested on Polish speech (no Polish data); no task words:

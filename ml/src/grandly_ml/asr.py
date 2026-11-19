@@ -6,7 +6,7 @@ import pandas as pd
 import soundfile as sf
 
 from .config import ASR_LANGUAGE, ASR_MODEL_NAME, LEAK_MIN_TRIGRAMS, TARGET_SR
-from .textnorm import normalize, norm_word
+from .textnorm import norm_word_unicode, normalize_unicode
 
 
 ASR_BATCH_SIZE = 16
@@ -70,12 +70,15 @@ class PromptLeakFilter:
     """Removes runs of the verbatim prompt that Whisper repeats on quiet or unclear audio (03b, section 4b).
 
     A leak = >= `min_trigrams` consecutive trigrams of the prompt's content words, grown over neighbouring
-    tokens that continue the prompt in its order.
+    tokens that continue the prompt in its order. `filler_like`: anything with `in` (a set or FILLERS_PL).
+    Default normalisation: Unicode (Polish); 03b (English) used the ASCII `normalize` / `norm_word`.
     """
 
-    def __init__(self, prompt: str, filler_like: frozenset[str], min_trigrams: int = LEAK_MIN_TRIGRAMS):
-        self.filler_like = frozenset(filler_like)
+    def __init__(self, prompt: str, filler_like, min_trigrams: int = LEAK_MIN_TRIGRAMS,
+                 normalize=normalize_unicode, norm_word=norm_word_unicode):
+        self.filler_like = filler_like
         self.min_trigrams = min_trigrams
+        self.norm_word = norm_word
         self.prompt_all = normalize(prompt).split()
         self.content_pos = [i for i, t in enumerate(self.prompt_all) if t not in self.filler_like]
         self.prompt_content = [self.prompt_all[i] for i in self.content_pos]
@@ -121,7 +124,7 @@ class PromptLeakFilter:
         """Aligned words (column "word") without prompt-leakage runs; returns (kept words, number of removed runs)."""
         toks, owner = [], []
         for row_i, w in enumerate(words["word"]):
-            for part in norm_word(str(w)).split():
+            for part in self.norm_word(str(w)).split():
                 toks.append(part)
                 owner.append(row_i)
         spans = self.leak_spans(toks)

@@ -4,16 +4,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from grandly_ml.config import FILLERS
+from grandly_ml.config import FILLERS_EN
 from grandly_ml.features.text import (cluster_features, common_features, consecutive_similarities, ctd_features,
                                       fluency_features, mattr, merge_compounds, phonemic_link, sequence_features,
-                                      text_embedding, tokens_asr, tokens_manual)
+                                      text_embedding, tokens_asr, tokens_manual, WORD_RE)
 from grandly_ml.textnorm import norm_word, normalize
 
 
 class FakeRules:
     """Stand-in for EnglishRules without NLTK data."""
-    fillers = FILLERS
+    fillers = FILLERS_EN
+    word_re = WORD_RE
     stopwords = {"the", "and", "a"}
     pronouns = frozenset({"he", "she", "it"})
     animals = {"dog", "cat", "cow", "guinea_pig"}
@@ -29,6 +30,9 @@ class FakeRules:
 
     def letter_key(self, w):
         return w[:4]
+
+    def merge(self, tokens):
+        return merge_compounds(tokens, self.in_category)
 
     def info_units(self, ws):
         return {u for u, keys in {"boy": {"boy"}, "jar": {"jar"}}.items() if keys & set(ws)}

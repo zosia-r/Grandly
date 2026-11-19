@@ -7,13 +7,15 @@ import pytest
 
 from grandly_ml import config
 from grandly_ml.asr import PromptLeakFilter, config_key, words_frame
+from grandly_ml.textnorm import norm_word, normalize
 
 RESULTS = Path(__file__).resolve().parents[1] / "results" / "05_models_info.json"
 
 
 @pytest.fixture
 def leak_filter():
-    return PromptLeakFilter(config.VERBATIM_PROMPT, config.FILLERS | {"umm"}, config.LEAK_MIN_TRIGRAMS)
+    return PromptLeakFilter(config.VERBATIM_PROMPT_EN, config.FILLERS_EN | {"umm"}, config.LEAK_MIN_TRIGRAMS,
+                            normalize=normalize, norm_word=norm_word)
 
 
 def test_leak_filter_removes_prompt_run(leak_filter):
@@ -47,7 +49,7 @@ def test_config_matches_trained_model():
     info = json.loads(RESULTS.read_text(encoding="utf-8"))
     assert info["model_version"] == config.MODEL_VERSION
     assert info["features_version"] == config.FEATURES_VERSION
-    assert info["asr"]["initial_prompt"] == config.VERBATIM_PROMPT
+    assert info["asr"]["initial_prompt"] == config.VERBATIM_PROMPT_EN
     assert info["asr"]["verbatim_version"] == config.VERBATIM_VERSION
 
 

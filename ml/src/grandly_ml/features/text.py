@@ -1,15 +1,17 @@
 """T1 – text features from transcripts (04_features).
 
 Language- and task-specific parts (category, letter, stopwords, lemmatiser, CTD info units, pronouns)
-live in a rules object; `EnglishRules` = PROCESS-2 training setting.
+live in a rules object: `PolishRules` (features/polish.py, the worker default) or `EnglishRules`
+(PROCESS-2 training setting).
 """
 import re
 
 import numpy as np
 
-from ..config import (EMBED_CHUNK_WORDS, FILLERS, MATTR_WINDOW, NLTK_PACKAGES, PFT_LETTER,
+from ..config import (EMBED_CHUNK_WORDS, FILLERS_EN, MATTR_WINDOW, NLTK_PACKAGES, PFT_LETTER,
                       SFT_CATEGORY_SYNSET, TIME_BIN_NAMES, TIME_BINS_S)
-from ..textnorm import norm_word
+from ..textnorm import norm_word, norm_word_unicode
+from .polish import FILLERS_PL
 
 WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
 
@@ -69,8 +71,11 @@ def ensure_nltk_data(packages=NLTK_PACKAGES) -> None:
 class EnglishRules:
     """Task rules of PROCESS-2: WordNet category (SFT), letter (PFT), Cookie Theft info units (CTD)."""
 
+    word_re = WORD_RE
+    norm_word = staticmethod(norm_word)
+
     def __init__(self, category_synset: str = SFT_CATEGORY_SYNSET, letter: str = PFT_LETTER,
-                 info_units: dict[str, set[str]] = CTD_INFO_UNITS, fillers: frozenset[str] = FILLERS,
+                 info_units: dict[str, set[str]] = CTD_INFO_UNITS, fillers: frozenset[str] = FILLERS_EN,
                  pronouns: frozenset[str] = PRONOUNS):
         from nltk.corpus import stopwords, wordnet as wn, words as nltk_words
         from nltk.stem import SnowballStemmer, WordNetLemmatizer
@@ -110,6 +115,9 @@ class EnglishRules:
         """Same item for repetitions in SFT (dogs = dog)."""
         return self.lemmatizer.lemmatize(word, "n")
 
+    def merge(self, tokens: list[dict]) -> list[dict]:
+        return merge_compounds(tokens, self.in_category)
+
     def letter_key(self, word: str) -> str:
         """Same item for repetitions in PFT (paint = painting)."""
         return self.stemmer.stem(word)
@@ -127,15 +135,16 @@ def tokens_manual(text_norm: str | None) -> list[dict]:
     return [{"w": w, "start": np.nan} for w in (text_norm or "").split()]
 
 
-def tokens_asr(words) -> list[dict]:
-    """Tokens with start times from the ASR words table (columns word, start_s) or None."""
+def tokens_asr(words, norm=norm_word_unicode) -> list[dict]:
+    """Tokens with start times from the ASR words table (columns word, start_s) or None.
+    `norm` = rules.norm_word (Polish: any punctuation; PROCESS-2: ASCII punctuation)."""
     if words is None:
         return []
     return [{"w": part, "start": s}
-            for w, s in zip(words["word"], words["start_s"]) for part in norm_word(w).split()]
+            for w, s in zip(words["word"], words["start_s"]) for part in norm(w).split()]
 
 
-def common_features(tokens: list[dict], with_fillers: bool, fillers: frozenset[str] = FILLERS) -> dict:
+def common_features(tokens: list[dict], with_fillers: bool, fillers=FILLERS_PL) -> dict:
     ws = [t["w"] for t in tokens]
     n_fillers = sum(w in fillers for w in ws)
     feats = {"t1_n_words": len(ws) - n_fillers}
@@ -159,10 +168,19 @@ def merge_compounds(tokens: list[dict], check) -> list[dict]:
 
 
 def fluency_features(tokens: list[dict], task: str, rules) -> tuple[dict, list[dict]]:
-    """Correct items, repetitions, other words and their timing; returns (features, correct items in order)."""
-    content = [t for t in tokens if t["w"] not in rules.fillers and t["w"] not in rules.stopwords]
+    """Correct items, repetitions, other words and their timing; returns (features, correct items in order).
+
+    SFT phrases are merged after removing stopwords (PROCESS-2), or before it when
+    `rules.merge_before_stopwords` (Polish: "frankfurt nad odrą" keeps its "nad").
+    """
+    early_merge = task == "SFT" and getattr(rules, "merge_before_stopwords", False)
+    content = [t for t in tokens if t["w"] not in rules.fillers]
+    if early_merge:
+        content = rules.merge(content)
+    content = [t for t in content if t["w"] not in rules.stopwords]
     if task == "SFT":
-        content = merge_compounds(content, rules.in_category)
+        if not early_merge:
+            content = rules.merge(content)
         is_item, key = rules.in_category, rules.category_key
     else:
         is_item, key = rules.is_letter_word, rules.letter_key
@@ -220,7 +238,7 @@ def mattr(ws: list[str], window: int = MATTR_WINDOW) -> float:
 def ctd_features(tokens: list[dict], cased_text: str | None, duration_s: float, rules) -> dict:
     ws = [t["w"] for t in tokens if t["w"] not in rules.fillers]
     n_iu = len(rules.info_units(ws))
-    cased = [w.lower().split("'")[0] for w in WORD_RE.findall(cased_text or "")]
+    cased = [w.lower().split("'")[0] for w in rules.word_re.findall(cased_text or "")]
     cased = [w for w in cased if w and w not in rules.fillers]
     return {
         "t1_n_info_units": n_iu,

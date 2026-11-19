@@ -1,4 +1,4 @@
-"""Does grandly_ml reproduce the saved features of 01–04? Run on the server from zpi/ml:
+"""Does grandly_ml reproduce the saved features of 01–04 (English, PROCESS-2)? Run on the server from zpi/ml:
 
     python scripts/check_grandly_ml.py            # A2 + T1 for all recordings, VAD + A1 for 5 of them
     python scripts/check_grandly_ml.py --audio 20
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from grandly_ml.config import SEM_THRESHOLD
+from grandly_ml.config import FILLERS_EN, SEM_THRESHOLD
 from grandly_ml.audio import load_standardized, run_vad, vad_summary
 from grandly_ml.features.acoustic import egemaps_extractor, egemaps_file, timing_features
 from grandly_ml.features.text import (EnglishRules, common_features, ctd_features, ensure_nltk_data,
@@ -70,10 +70,10 @@ def main(n_audio: int) -> None:
         if r.use_text:
             sources["manual"] = (tokens_manual(r.text_norm), r.text_patient)
         if r.use_audio:
-            sources["asr"] = (tokens_asr(words_by_rec.get((r.participant_id, r.task))), r.asr_text)
+            sources["asr"] = (tokens_asr(words_by_rec.get((r.participant_id, r.task)), rules.norm_word), r.asr_text)
         for src, (tokens, cased) in sources.items():
             row = {"participant_id": r.participant_id, "task": r.task, "source": src,
-                   **common_features(tokens, with_fillers=src == "manual")}
+                   **common_features(tokens, with_fillers=src == "manual", fillers=FILLERS_EN)}
             row |= (fluency_features(tokens, r.task, rules)[0] if r.task in ("SFT", "PFT")
                     else ctd_features(tokens, cased, r.duration_s, rules))
             rows.append(row)

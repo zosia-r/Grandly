@@ -3,6 +3,8 @@
 Defaults are Polish (the voice-worker). `*_EN` = the PROCESS-2 training run (English), used to check the
 package against the notebooks. Numeric settings are the same for both languages.
 """
+import os
+
 import numpy as np
 
 # versions of the PROCESS-2 training run (notebooks)
@@ -11,7 +13,8 @@ ASR_VERSION = "1.0.0"             # 03_asr
 VERBATIM_VERSION = "1.1.0"        # 03b_verbatim_prompt; 1.0: raw verbatim ASR, 1.1: prompt-leakage filter
 FEATURES_VERSION = "1.1.0"        # 04_features; 1.1: pronouns from a word list, sentence length / ASR fillers (04b)
 MODEL_VERSION = "1.1.0"           # 05_models
-# version of the Polish worker pipeline – voice.features.pipeline_version
+# version of the Polish worker pipeline; voice.features.pipeline_version = "<this>-<Whisper precision>",
+# e.g. "pl-1.0.0-int16" (VoicePipeline.cpu) – results of different precisions are never mixed up
 PIPELINE_VERSION = "pl-1.0.0"
 
 # audio (01)
@@ -28,10 +31,18 @@ ASR_LANGUAGE = "pl"
 ASR_LANGUAGE_EN = "en"
 # VAD + chunking – best setting from the 03_asr experiment (WhisperX defaults)
 ASR_CONFIG = {"vad_method": "pyannote", "vad_onset": 0.5, "vad_offset": 0.363, "chunk_size": 30}
-# voice-worker on the CPU within an 8 GB VM (results/asr_precision.md, scripts/measure_whisper.py):
-# int8 – Whisper ~1.6 GB instead of ~6.2 GB (float32); the same WER, small shifts of the model output
+# Whisper precision of the voice-worker on the CPU (8 GB VM). Training: GPU float16 (no float16 on the CPU).
+# Measured on one session (scripts/measure_memory.py) and 15 TRAIN participants (results/asr_precision.md):
+#   precision  worker RAM peak                      session  vs training (session probability)
+#   int16      6.8 GB for ~5 s while loading,       126 s    mean 0.006, max 0.08, 0 decisions flipped
+#              4.9 GB while transcribing -> swap on the VM
+#   int8       3.9 GB                               99 s     mean 0.028, max 0.27, 1 of 15 flipped (spec85)
+#   float32    13.4 GB loading, 8.8 GB transcribing 157 s    identical – needs a 16 GB VM
+# Set by VOICE_ASR_COMPUTE_TYPE (the worker's environment); the default is int16.
+ASR_COMPUTE_TYPE_ENV = "VOICE_ASR_COMPUTE_TYPE"
+ASR_COMPUTE_TYPES_CPU = ("int16", "int8", "float32")
+ASR_COMPUTE_TYPE_CPU_DEFAULT = "int16"
 # batch 1 – the same transcripts as batch 16, peak -2 GB, about the same time on the CPU
-ASR_COMPUTE_TYPE_CPU = "int8"
 ASR_BATCH_SIZE_CPU = 1
 ASR_BATCH_SIZE_GPU = 16
 # glibc settings for the worker process (set before Python starts, e.g. in the Dockerfile): fewer per-thread
@@ -66,3 +77,11 @@ EMBED_CHUNK_WORDS = 60
 # (multilingual embeddings) until there is Polish data to recalibrate it
 SEM_THRESHOLD = 0.42325660586357117
 NLTK_PACKAGES = ["wordnet", "omw-1.4", "stopwords", "words"]
+
+
+def asr_compute_type_cpu() -> str:
+    """Whisper precision on the CPU: VOICE_ASR_COMPUTE_TYPE, or int16."""
+    value = os.environ.get(ASR_COMPUTE_TYPE_ENV, ASR_COMPUTE_TYPE_CPU_DEFAULT).strip().lower()
+    if value not in ASR_COMPUTE_TYPES_CPU:
+        raise ValueError(f"{ASR_COMPUTE_TYPE_ENV}={value!r}, expected one of {ASR_COMPUTE_TYPES_CPU}")
+    return value

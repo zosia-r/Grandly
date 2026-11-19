@@ -1,5 +1,5 @@
 """RAM of the voice-worker for one session (SFT, PFT, CTD), exactly as the worker runs it:
-VoicePipeline.cpu() (Whisper int8, batch 1), one model at a time, glibc allocator settings (config.ALLOCATOR_ENV).
+VoicePipeline.cpu() (Whisper int16 or VOICE_ASR_COMPUTE_TYPE, batch 1), one model at a time, glibc allocator settings (config.ALLOCATOR_ENV).
 Run on the server from zpi/ml (2-3 minutes):
 
     python scripts/measure_memory.py

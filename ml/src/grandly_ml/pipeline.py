@@ -107,8 +107,9 @@ class VoicePipeline:
                  load_features: Callable[[], FeatureModels],
                  rules_for: Callable[[str, dict], PolishRules] = PolishRules.for_variant,
                  min_speech_s: float = MIN_SPEECH_S, sem_threshold: float = SEM_THRESHOLD,
-                 on_stage: Callable[[str], None] | None = None):
+                 on_stage: Callable[[str], None] | None = None, version: str = PIPELINE_VERSION):
         self.load_recognizer = load_recognizer
+        self.version = version   # voice.features.pipeline_version
         self.load_aligner = load_aligner
         self.load_features = load_features
         self.rules_for = rules_for
@@ -120,8 +121,9 @@ class VoicePipeline:
 
     @classmethod
     def cpu(cls, compute_type: str | None = None, **kwargs) -> "VoicePipeline":
-        """The real models on the CPU: WhisperX large-v3 (Polish, verbatim prompt; int8, batch 1 by default),
-        Polish wav2vec2 aligner, Silero VAD, openSMILE eGeMAPS, multilingual embeddings."""
+        """The real models on the CPU: WhisperX large-v3 (Polish, verbatim prompt; VOICE_ASR_COMPUTE_TYPE – int16 by
+        default, int8 to choose – batch 1), Polish wav2vec2 aligner, Silero VAD, openSMILE eGeMAPS, multilingual
+        embeddings. The version of the results is PIPELINE_VERSION + the Whisper precision, e.g. "pl-1.0.0-int16"."""
         from .asr import align, default_device, load_aligner, load_asr, recognize
         from .audio import load_vad, run_vad
         from .features.acoustic import egemaps_extractor, egemaps_file
@@ -134,7 +136,7 @@ class VoicePipeline:
         def load_recognizer():
             loaded = Loaded(lambda model, path: recognize(path, model, ASR_CONFIG["chunk_size"], batch_size),
                             load_asr(ASR_CONFIG, device, compute_type, initial_prompt=VERBATIM_PROMPT))
-            release()   # the float16 copy made while converting to int8
+            release()   # memory used only while loading
             return loaded
 
         def load_aligner_():
@@ -145,6 +147,7 @@ class VoicePipeline:
                                  egemaps=Loaded(lambda smile, path: egemaps_file(smile, path), egemaps_extractor()),
                                  embed=Loaded(lambda embed, texts: embed(texts), make_embed(EMBED_MODEL, device)))
 
+        kwargs.setdefault("version", f"{PIPELINE_VERSION}-{compute_type}")
         return cls(load_recognizer, load_aligner_, load_features, **kwargs)
 
     def rules(self, task: str, params: dict, cache_key=None) -> PolishRules:
@@ -244,6 +247,7 @@ class VoicePipeline:
             quality_status=QUALITY_BAD if bad else QUALITY_OK,
             quality_reason=f"speech {speech_s:.1f} s < {self.min_speech_s:.0f} s" if bad else None,
             audio=audio,
+            pipeline_version=self.version,
         )
 
     def _sequence_features(self, seq: list[str], task: str, embed) -> dict:

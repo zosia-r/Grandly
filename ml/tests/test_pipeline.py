@@ -90,6 +90,8 @@ def test_sft_recording(wav):
     assert f["a1_loudness_sma3_amean"] == 0.5
     assert {"t1_n_switches", "t1_mean_cluster_size", "t1_mean_consecutive_similarity"} <= set(f)
     assert res.audio["speech_s"] == pytest.approx(7.0)
+    assert res.pipeline_version == "pl-1.0.0"
+    assert VoicePipeline(None, None, None, version="pl-1.0.0-int8").version == "pl-1.0.0-int8"
 
 
 def test_pft_and_ctd_recordings(wav):

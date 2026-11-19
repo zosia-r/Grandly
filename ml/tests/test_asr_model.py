@@ -86,7 +86,13 @@ def test_group_robust_scaler_and_old_pickle(tmp_path):
     assert not hasattr(__main__, "GroupRobustScaler")
 
 
-def test_default_device_compute_type():
+def test_default_device_compute_type(monkeypatch):
     from grandly_ml.asr import default_device
-    assert default_device("cpu") == ("cpu", "int8", 1)          # voice-worker: 8 GB VM
+    monkeypatch.delenv("VOICE_ASR_COMPUTE_TYPE", raising=False)
+    assert default_device("cpu") == ("cpu", "int16", 1)         # voice-worker default (8 GB VM + swap)
     assert default_device("cuda") == ("cuda", "float16", 16)     # training
+    monkeypatch.setenv("VOICE_ASR_COMPUTE_TYPE", "INT8 ")
+    assert default_device("cpu") == ("cpu", "int8", 1)           # chosen in the worker's environment
+    monkeypatch.setenv("VOICE_ASR_COMPUTE_TYPE", "float16")
+    with pytest.raises(ValueError):
+        default_device("cpu")

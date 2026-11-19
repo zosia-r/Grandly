@@ -5,21 +5,22 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 
-from .config import (ASR_BATCH_SIZE_CPU, ASR_BATCH_SIZE_GPU, ASR_COMPUTE_TYPE_CPU, ASR_LANGUAGE, ASR_MODEL_NAME,
-                     LEAK_MIN_TRIGRAMS, TARGET_SR)
+from .config import (ASR_BATCH_SIZE_CPU, ASR_BATCH_SIZE_GPU, ASR_LANGUAGE, ASR_MODEL_NAME, LEAK_MIN_TRIGRAMS,
+                     TARGET_SR, asr_compute_type_cpu)
 from .textnorm import norm_word_unicode, normalize_unicode
 
 
 def default_device(device: str | None = None) -> tuple[str, str, int]:
     """(device, compute_type, batch_size) for `device`, or for the GPU when there is one.
 
-    GPU: float16, batch 16 (training). CPU (voice-worker): int8, batch 1 – fits an 8 GB VM; see config."""
+    GPU: float16, batch 16 (training). CPU (voice-worker): VOICE_ASR_COMPUTE_TYPE (int16 by default, int8 to
+    choose), batch 1 – see config."""
     if device is None:
         import torch
         device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cuda":
         return device, "float16", ASR_BATCH_SIZE_GPU
-    return device, ASR_COMPUTE_TYPE_CPU, ASR_BATCH_SIZE_CPU
+    return device, asr_compute_type_cpu(), ASR_BATCH_SIZE_CPU
 
 
 def config_key(cfg: dict, model_name: str = ASR_MODEL_NAME, compute_type: str = "float16") -> str:

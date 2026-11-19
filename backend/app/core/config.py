@@ -1,6 +1,7 @@
 from pathlib import Path
+from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,6 +41,32 @@ class Settings(BaseSettings):
     @classmethod
     def resolve_voice_storage_dir(cls, value: Path) -> Path:
         return value if value.is_absolute() else (ROOT_DIR / value).resolve()
+
+    # Where the recordings of the voice exercise are kept: the server's disk (VOICE_STORAGE_DIR)
+    # or a private Azure Blob container. The Azure backend signs in with the connection string,
+    # or, without one, with the Azure identity of the machine (needs AZURE_STORAGE_ACCOUNT_URL).
+    VOICE_STORAGE_BACKEND: Literal["local", "azure"] = "local"
+    AZURE_STORAGE_CONNECTION_STRING: str | None = None
+    AZURE_STORAGE_ACCOUNT_URL: str | None = None
+    AZURE_STORAGE_CONTAINER: str = "voice-recordings"
+
+    @field_validator("AZURE_STORAGE_CONNECTION_STRING", "AZURE_STORAGE_ACCOUNT_URL", mode="before")
+    @classmethod
+    def empty_azure_setting_is_unset(cls, value: str | None) -> str | None:
+        # docker compose passes an unset variable as an empty string
+        return value or None
+
+    @model_validator(mode="after")
+    def azure_storage_needs_credentials(self) -> "Settings":
+        if (
+            self.VOICE_STORAGE_BACKEND == "azure"
+            and not self.AZURE_STORAGE_CONNECTION_STRING
+            and not self.AZURE_STORAGE_ACCOUNT_URL
+        ):
+            raise ValueError(
+                "VOICE_STORAGE_BACKEND=azure needs AZURE_STORAGE_CONNECTION_STRING or AZURE_STORAGE_ACCOUNT_URL"
+            )
+        return self
 
     # Web Push keys from `python -m app.core.vapid_keys`; without them no pushes are sent
     VAPID_PRIVATE_KEY: str | None = None

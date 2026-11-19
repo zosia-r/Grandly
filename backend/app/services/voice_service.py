@@ -35,6 +35,7 @@ from app.schemas.voice import (
 )
 from app.services.voice_storage import (
     InvalidRecording,
+    StorageUnavailable,
     delete_recording,
     delete_senior_recordings,
     recording_path,
@@ -134,7 +135,7 @@ async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
         raise
 
     # After the commit: if this fails, only files without any data are left
-    delete_senior_recordings(senior.id)
+    await delete_senior_recordings(senior.id)
 
 
 async def _get_valid_consent(db: AsyncSession, senior_id: UUID, now: datetime) -> VoiceConsent | None:
@@ -245,6 +246,12 @@ async def upload_recording(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
         ) from None
+    except StorageUnavailable:
+        # Nothing was saved, so the phone can simply try again
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The recording could not be stored, try again later",
+        ) from None
 
     recording.storage_path = path
     recording.duration_s = round(duration, 2)
@@ -257,7 +264,7 @@ async def upload_recording(
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
-        delete_recording(path)
+        await delete_recording(path)
         raise
 
     return VoiceRecordingResponse.model_validate(recording)

@@ -19,6 +19,8 @@ from app.models import (
     VoiceTaskVariant,
 )
 from app.models.voice import VoiceSessionStatus, VoiceTask
+from app.services import voice_service
+from app.services.voice_storage import StorageUnavailable
 from app.worker.jobs import close_abandoned_voice_sessions
 
 URL = "/api/v1/voice/"
@@ -56,6 +58,27 @@ async def senior(make_senior, sign_in_senior) -> dict:
     return senior
 
 
+def variant_params(task: VoiceTask) -> dict:
+    """Valid params of a task, with the fields only the voice-worker reads."""
+    return {
+        VoiceTask.SFT: {
+            "category_code": "ANIMALS",
+            "category": "zwierzęta",
+            "time_limit_s": 60,
+            "relative_yield": 1.0,
+            "lexicon": ["kot", "pies"],
+        },
+        VoiceTask.PFT: {"letter": "k", "time_limit_s": 60, "relative_yield": 1.0},
+        VoiceTask.CTD: {
+            "image_key": "ctd_cookie_theft",
+            "min_s": 15,
+            "max_s": 180,
+            "info_units": {"chłopiec": ["chłopiec", "syn"]},
+            "reference": "Chłopiec stoi na taborecie.",
+        },
+    }[task]
+
+
 @pytest.fixture
 async def variants(db) -> dict[str, VoiceTaskVariant]:
     """Variants by code: SFT in 3 positions, PFT in 2, CTD in 1."""
@@ -68,7 +91,9 @@ async def variants(db) -> dict[str, VoiceTaskVariant]:
         (VoiceTask.CTD, 1, "CTD_KITCHEN"),
     ]
     created = {
-        code: VoiceTaskVariant(task=task, position=position, code=code, instruction_text=code, params={})
+        code: VoiceTaskVariant(
+            task=task, position=position, code=code, instruction_text=code, params=variant_params(task)
+        )
         for task, position, code in rows
     }
     db.add_all(created.values())
@@ -196,6 +221,18 @@ async def test_start_session_with_a_recording_per_task(client, senior, consent, 
     assert session["status"] == "CREATED"
     assert codes(session) == ["SFT_ANIMALS", "PFT_K", "CTD_KITCHEN"]
     assert all(recording["uploaded_at"] is None for recording in session["recordings"])
+
+
+async def test_session_gives_the_phone_only_its_params(client, senior, consent, variants):
+    session = (await client.post(SESSIONS_URL)).json()
+
+    params = {recording["variant"]["task"]: recording["variant"]["params"] for recording in session["recordings"]}
+    # No lexicon, information units or relative_yield: those are for the voice-worker
+    assert params == {
+        "SFT": {"category": "zwierzęta", "time_limit_s": 60},
+        "PFT": {"letter": "k", "time_limit_s": 60},
+        "CTD": {"image_key": "ctd_cookie_theft", "min_s": 15, "max_s": 180},
+    }
 
 
 async def test_start_session_without_consent_returns_409(client, senior, variants):
@@ -478,6 +515,23 @@ async def test_upload_recording_again_replaces_it(client, storage, senior, conse
     assert response.status_code == 200
     assert response.json()["duration_s"] == 3
     assert [path.read_bytes() for path in stored_files(storage)] == [wav(seconds=3)]
+
+
+async def test_upload_recording_returns_503_when_the_storage_is_down(
+    client, db, monkeypatch, senior, consent, variants
+):
+    async def storage_down(upload, path):
+        raise StorageUnavailable
+
+    monkeypatch.setattr(voice_service, "save_recording", storage_down)
+    session = (await client.post(SESSIONS_URL)).json()
+
+    response = await put_recording(client, recording_url(session), wav())
+
+    assert response.status_code == 503
+    # Nothing is recorded, so the phone can try again
+    assert (await client.get(f"{SESSIONS_URL}/current")).json()["status"] == "CREATED"
+    assert await db.scalar(select(func.count()).select_from(VoiceRecording).where(VoiceRecording.uploaded_at.is_not(None))) == 0
 
 
 @pytest.mark.parametrize(

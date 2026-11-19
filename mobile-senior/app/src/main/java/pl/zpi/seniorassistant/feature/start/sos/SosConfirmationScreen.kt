@@ -2,7 +2,13 @@ package pl.zpi.seniorassistant.feature.start.sos
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,11 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,12 +65,10 @@ fun SosConfirmationScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    val hasCaregiverPhone = remember { viewModel.careGiverPhone() != null }
+    val hasCaregiverPhone by viewModel.hasCaregiverPhone.collectAsState()
 
     val triggerSos: () -> Unit = {
-        viewModel.sendSos()
-        val phone = viewModel.careGiverPhone()
-        if (phone != null) {
+        viewModel.sendSos { phone ->
             val canCall = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.CALL_PHONE
@@ -99,7 +106,7 @@ fun SosConfirmationScreen(
         verticalArrangement = Arrangement.Center
     ) {
         when (state) {
-            SosState.IDLE, SosState.FAILED -> {
+            SosState.IDLE, SosState.FAILED, SosState.SENDING -> {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
@@ -116,17 +123,14 @@ fun SosConfirmationScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(
+                FormErrorMessage(
+                    stringResource(
                         id = if (hasCaregiverPhone) {
                             R.string.sos_confirm_details
                         } else {
                             R.string.sos_confirm_details_push_only
                         }
-                    ),
-                    fontSize = 22.sp,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 )
                 if (state == SosState.IDLE) {
                     Spacer(Modifier.height(12.dp))
@@ -147,6 +151,7 @@ fun SosConfirmationScreen(
 
                 ElevatedButton(
                     onClick = { triggerSos() },
+                    enabled = state != SosState.SENDING,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(100.dp),
@@ -181,14 +186,52 @@ fun SosConfirmationScreen(
                     )
                 }
             }
-            SosState.SENDING -> {
-                CircularProgressIndicator()
-            }
-
             SosState.SENT -> {
-                Text(text = stringResource(id = R.string.sos_sent_message))
-
+                SosSentBanner(text = stringResource(id = R.string.sos_sent_message))
             }
         }
+    }
+}
+
+@Composable
+private fun SosSentBanner(text: String) {
+    val scale = remember { Animatable(0.5f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+        )
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.seniorColors.green.soft)
+                .border(4.dp, MaterialTheme.seniorColors.green.strong, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = MaterialTheme.seniorColors.green.strong,
+                modifier = Modifier.size(84.dp)
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = text,
+            fontSize = 32.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.seniorColors.green.strong
+        )
     }
 }

@@ -111,7 +111,6 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
         NavRoute.Start.route -> NavRoute.Start
         NavRoute.Reminders.route -> NavRoute.Reminders
         NavRoute.Calendar.route -> NavRoute.Calendar
-        NavRoute.Alarm.route -> NavRoute.Alarm
         else -> null
     }
 

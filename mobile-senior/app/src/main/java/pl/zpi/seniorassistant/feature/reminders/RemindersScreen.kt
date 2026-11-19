@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 fun RemindersScreen(
     onAddNewClick: () -> Unit,
     onReminderClick: (Long) -> Unit,
+    topContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: RemindersViewModel = hiltViewModel()
 ) {
@@ -69,7 +70,11 @@ fun RemindersScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        topContent()
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         PullToRefreshBox(
             isRefreshing = isRefreshing,

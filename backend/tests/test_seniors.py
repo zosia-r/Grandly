@@ -223,6 +223,38 @@ async def test_senior_gets_themselves(client, make_senior, sign_in_senior):
     assert response.json() == senior
 
 
+async def test_senior_sees_the_phone_number_of_their_caregiver(client, make_caregiver, make_senior, sign_in_senior):
+    caregiver = await make_caregiver(phone_number="+48600100200")
+    senior = await make_senior(caregiver["id"])
+    sign_in_senior(senior["id"])
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["caregiver_phone"] == "+48600100200"
+
+
+async def test_caregiver_phone_is_null_when_the_caregiver_gave_none(client, make_senior, sign_in_senior):
+    senior = await make_senior()
+    sign_in_senior(senior["id"])
+
+    response = await client.get(f"{URL}{senior['id']}")
+
+    assert response.json()["caregiver_phone"] is None
+
+
+async def test_seniors_of_a_caregiver_carry_the_caregivers_phone_number(client, make_caregiver, make_senior, as_caregiver):
+    caregiver = await make_caregiver(phone_number="+48600100200")
+    created = await make_senior(caregiver["id"])
+    async with as_caregiver(caregiver["id"]):
+        listed = await client.get(URL)
+        updated = await client.patch(f"{URL}{created['id']}", json={"first_name": "Adam"})
+
+    assert created["caregiver_phone"] == "+48600100200"
+    assert [item["caregiver_phone"] for item in listed.json()["items"]] == ["+48600100200"]
+    assert updated.json()["caregiver_phone"] == "+48600100200"
+
+
 async def test_get_senior_without_token_returns_401(client, make_senior):
     senior = await make_senior()
 

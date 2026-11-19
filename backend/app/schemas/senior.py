@@ -91,6 +91,8 @@ class SeniorResponse(BaseModel):
     timezone: str
     wake_up_alert_time: time | None
     paired_at: datetime | None
+    # The caregiver's phone number, for the senior's phone to call; None if they gave none
+    caregiver_phone: str | None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,0 +1,29 @@
+{
+  "loading": "Loading…",
+  "save": "Save",
+  "saving": "Saving…",
+  "saveChanges": "Save changes",
+  "saveError": "Could not save the changes. Please try again.",
+  "cancel": "Cancel",
+  "close": "Close",
+  "delete": "Delete",
+  "deleting": "Deleting…",
+  "retry": "Try again",
+  "showAll": "Show all ({{count}})",
+  "cannotUndo": "This operation cannot be undone.",
+  "quoted": "“{{text}}”",
+  "dangerZone": "Danger zone",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "caregiver": "Caregiver",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "fullName": "Full name",
+  "selectOrAddSenior": "Select or add a senior",
+  "hourPlaceholder": "HH",
+  "minutePlaceholder": "MM",
+  "deleteConfirm": {
+    "typeToConfirm": "Type <name>{{name}}</name> to confirm.",
+    "reauthHint": "For security reasons you may need to sign in with Google again."
+  }
+}

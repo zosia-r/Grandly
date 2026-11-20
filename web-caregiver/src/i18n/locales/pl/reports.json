@@ -1,0 +1,60 @@
+{
+  "title": "Raporty AI — Wczesne Wykrywanie Zaburzeń Poznawczych",
+  "subtitle": "Analiza behawioralna i akustyczna",
+  "period": {
+    "last6Months": "Ostatnie 6 miesięcy"
+  },
+  "status": {
+    "OK": "W normie",
+    "MONITOR": "Monitoruj",
+    "WARNING": "Uwaga"
+  },
+  "anomalyTrend": {
+    "UP": "wzrost vs. ubiegły tydz.",
+    "DOWN": "spadek vs. ubiegły tydz.",
+    "FLAT": "bez zmian"
+  },
+  "metrics": {
+    "voiceScore": "Wskaźnik analizy głosu",
+    "behavioralDeviation": "Odchylenie behawioralne",
+    "modelConfidence": "Pewność modelu ML",
+    "systemOk": "System OK",
+    "modelVersion": "Model {{version}}",
+    "weeklyAnomalies": "Anomalie tygodnia",
+    "pointsPer30Days": "{{value}} pkt / 30 dni",
+    "percentPer30Days": "{{value}}% / 30 dni"
+  },
+  "threshold": "Próg",
+  "voice": {
+    "title": "Analiza Głosu",
+    "nounPronounRatio": "Stosunek rzeczownik/zaimek",
+    "vocabularyRichness": "Bogactwo słownikowe",
+    "pauseFrequency": "Częstość pauz akustycznych",
+    "description": "Trend wskaźników lingwistycznych z wiadomości głosowych · indeks 0–100 (wyższy = zdrowszy)",
+    "alertTitle": "Analiza ML:"
+  },
+  "telemetry": {
+    "title": "Telemetria Behawioralna UI",
+    "normal": "Norma",
+    "anomaly": "Anomalia",
+    "description": "Anomalie w użytkowaniu smartfona · 12 tygodni",
+    "reactionTime": "CZAS REAKCJI NAWIGACJI (MS)",
+    "reactionThreshold": "Próg: {{value}} ms",
+    "typingSpeed": "PRĘDKOŚĆ PISANIA (ZNAKI/MIN)",
+    "typingThreshold": "Próg: {{value}} zn./min",
+    "alertTitle": "Anomalie wykryte:"
+  },
+  "stability": {
+    "title": "Wskaźnik stabilności poznawczej",
+    "zones": {
+      "normal": "Prawidłowy",
+      "monitor": "Monitorowanie",
+      "consultation": "Konsultacja"
+    },
+    "mlDeviation": "Odchylenie behawioralne ML",
+    "trend30d": "Trend (30 dni)",
+    "lastAnalysis": "Ostatnia analiza",
+    "alertTitle": "Wymaga monitorowania",
+    "alertText": "Wartość {{score}}% zbliża się do progu {{threshold}}% (konsultacja neurologiczna)."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "menu": {
+    "trigger": "Account: {{name}}",
+    "editProfile": "Edit profile",
+    "deleteAccount": "Delete account",
+    "language": "Language"
+  },
+  "edit": {
+    "title": "Edit account",
+    "phoneNumber": "Phone number (optional)"
+  },
+  "delete": {
+    "title": "Delete account?",
+    "description": "All data will be permanently lost and the seniors' phones will be signed out. The following will be deleted:",
+    "items": [
+      "caregiver profile",
+      "profiles of all seniors",
+      "reminders and medication",
+      "calendar events",
+      "notifications",
+      "telemetry data and audio recordings"
+    ],
+    "reauth": "Sign in again to confirm deleting the account.",
+    "error": "Could not delete the account. Please try again."
+  }
+}

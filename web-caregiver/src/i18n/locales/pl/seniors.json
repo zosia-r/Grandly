@@ -1,0 +1,53 @@
+{
+  "addSenior": "Dodaj podopiecznego",
+  "empty": "Nie masz jeszcze przypisanych podopiecznych. Dodaj profil podopiecznego.",
+  "switcher": {
+    "label": "Podopieczny",
+    "trigger": "Podopieczny: {{name}}",
+    "empty": "Brak podopiecznych",
+    "loadError": "Nie udało się pobrać podopiecznych"
+  },
+  "manage": {
+    "subtitle": "Dane podopiecznych pod Twoją opieką",
+    "listTitle": "Podopieczni",
+    "count": "Liczba podopiecznych: {{count}}",
+    "loading": "Ładowanie podopiecznych…",
+    "select": "Wybierz podopiecznego: {{name}}",
+    "selected": "Wybrany",
+    "wakeUpAlertAt": "Alert o braku pobudki: {{time}}",
+    "wakeUpAlertOff": "Alert o braku pobudki wyłączony",
+    "pair": "Połącz telefon: {{name}}",
+    "pairHint": "Wygeneruj kod QR do połączenia telefonu",
+    "edit": "Edytuj profil: {{name}}",
+    "delete": "Usuń profil: {{name}}"
+  },
+  "selected": {
+    "title": "Zmieniono podopiecznego",
+    "text": "Wyświetlasz teraz dane: <name>{{name}}</name>"
+  },
+  "form": {
+    "createTitle": "Nowy podopieczny",
+    "editTitle": "Edytuj profil",
+    "adding": "Dodawanie…",
+    "addError": "Nie udało się dodać podopiecznego. Spróbuj ponownie.",
+    "addPhoto": "Dodaj zdjęcie",
+    "changePhoto": "Zmień zdjęcie",
+    "removePhoto": "Usuń zdjęcie",
+    "wakeUpAlert": "Alert o braku pobudki",
+    "wakeUpAlertHint": "Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny."
+  },
+  "delete": {
+    "title": "Usunąć profil podopiecznego?",
+    "description": "Profil zostanie trwale usunięty razem ze wszystkimi powiązanymi danymi:",
+    "items": [
+      "przypomnienia i leki",
+      "wydarzenia w kalendarzu",
+      "powiadomienia",
+      "dane telemetryczne",
+      "nagrania audio"
+    ],
+    "submit": "Usuń profil",
+    "reauth": "Zaloguj się ponownie, aby potwierdzić usunięcie profilu.",
+    "error": "Nie udało się usunąć profilu. Spróbuj ponownie."
+  }
+}

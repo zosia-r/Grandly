@@ -1,0 +1,52 @@
+{
+  "logoAlt": "Logo Grandly",
+  "caregiverPanel": "Panel opiekuna",
+  "title": "Zaloguj się",
+  "subtitle": "Użyj swojego konta Google.",
+  "signingIn": "Logowanie...",
+  "signInWithGoogle": "Zaloguj się przez Google",
+  "modules": {
+    "dashboard": { "title": "Dashboard", "text": "Podsumowanie stanu podopiecznego" },
+    "alerts": { "title": "Powiadomienia", "text": "Alerty i zdarzenia" },
+    "calendar": { "title": "Kalendarz i leki", "text": "Wizyty, przypomnienia" },
+    "reports": { "title": "Raporty zdrowotne", "text": "Wiele parametrów" }
+  },
+  "authErrors": {
+    "default": "Nie udało się zalogować przez Google. Spróbuj ponownie.",
+    "popupBlocked": "Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna dla tej strony i spróbuj ponownie.",
+    "networkRequestFailed": "Brak połączenia z internetem. Sprawdź połączenie i spróbuj ponownie.",
+    "tooManyRequests": "Zbyt wiele prób logowania. Odczekaj chwilę i spróbuj ponownie.",
+    "userDisabled": "To konto zostało zablokowane. Skontaktuj się z administratorem.",
+    "unauthorizedDomain": "Logowanie z tego adresu nie jest skonfigurowane. Skontaktuj się z administratorem.",
+    "accountExistsWithDifferentCredential": "Konto z tym adresem e-mail istnieje już z inną metodą logowania."
+  },
+  "syncErrors": {
+    "default": "Nie udało się zalogować. Spróbuj ponownie.",
+    "unverifiedEmail": "To konto Google nie ma zweryfikowanego adresu e-mail.",
+    "emailTaken": "Ten adres e-mail jest już przypisany do innego konta. Skontaktuj się z administratorem.",
+    "unavailable": "Usługa logowania jest chwilowo niedostępna. Spróbuj ponownie później."
+  },
+  "pairing": {
+    "title": "Połącz telefon seniora",
+    "scan": "Zeskanuj kod w aplikacji Grandly na telefonie, z którego korzysta <name>{{name}}</name>.",
+    "generating": "Generowanie kodu",
+    "generatingEllipsis": "Generowanie kodu…",
+    "manualCode": "Lub wpisz kod ręcznie",
+    "checking": "Sprawdzanie połączenia…",
+    "expiresIn": "Kod wygaśnie za <time>{{time}}</time>",
+    "newCode": "Wygeneruj nowy kod",
+    "done": "Gotowe",
+    "paired": {
+      "title": "Telefon połączony",
+      "text": "<name>{{name}}</name> może już korzystać z aplikacji Grandly na swoim telefonie."
+    },
+    "expired": {
+      "title": "Kod wygasł",
+      "text": "Kod nie jest już ważny. Jeśli telefon seniora nie został połączony, wygeneruj nowy kod."
+    },
+    "error": {
+      "title": "Nie udało się wygenerować kodu",
+      "text": "Sprawdź połączenie z internetem i spróbuj ponownie."
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "subtitle": "Calendar and detailed daily plan",
+  "legend": "LEGEND:",
+  "dayPlan": "DAILY PLAN",
+  "progress": "{{completed}} / {{total}} completed",
+  "loadingPlan": "Loading plan…",
+  "emptyDay": "Nothing planned for this day",
+  "editItem": "Edit: {{title}}",
+  "allDay": "All day",
+  "eventLegend": {
+    "DOCTOR": "Doctor's appointments",
+    "BIRTHDAY": "Birthdays",
+    "OTHER": "Other events"
+  },
+  "eventType": {
+    "DOCTOR": "Doctor's appointment",
+    "BIRTHDAY": "Birthday",
+    "OTHER": "Other"
+  },
+  "reminderType": {
+    "MEASUREMENT": "Measurement",
+    "MEDICATION": "Medication",
+    "OTHER": "Activity"
+  },
+  "kind": {
+    "EVENT": "Event",
+    "REMINDER": "Reminder"
+  },
+  "weekday": {
+    "MO": "Mo",
+    "TU": "Tu",
+    "WE": "We",
+    "TH": "Th",
+    "FR": "Fr",
+    "SA": "Sa",
+    "SU": "Su"
+  },
+  "add": {
+    "title": "Add to calendar",
+    "subtitle": "Create an event or a reminder"
+  },
+  "edit": {
+    "title": "Edit entry",
+    "loading": "Loading entry…",
+    "seriesHint": "Changes apply to the whole series",
+    "eventHint": "Change the event details",
+    "reminderHint": "Change the reminder details"
+  },
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "Enter a title",
+    "description": "Description",
+    "descriptionPlaceholder": "Add a description",
+    "date": "Date",
+    "datePlaceholder": "Choose a date",
+    "time": "Time",
+    "eventType": "Event type",
+    "reminderType": "Reminder type",
+    "saveError": "Could not save. Please try again."
+  },
+  "recurrence": {
+    "toggle": "Repeats?",
+    "every": "Repeat every",
+    "interval": "Interval",
+    "onDays": "On days",
+    "weekdays": "Days of the week",
+    "noDaysHint": "No days selected – the same weekday as the date.",
+    "ends": "Ends",
+    "count": "Number of repetitions",
+    "end": {
+      "NEVER": "Never",
+      "UNTIL": "On",
+      "COUNT": "After"
+    },
+    "countUnit_one": "time",
+    "countUnit_other": "times",
+    "unit": {
+      "DAILY_one": "day",
+      "DAILY_other": "days",
+      "WEEKLY_one": "week",
+      "WEEKLY_other": "weeks",
+      "MONTHLY_one": "month",
+      "MONTHLY_other": "months",
+      "YEARLY_one": "year",
+      "YEARLY_other": "years"
+    }
+  },
+  "delete": {
+    "title": "Delete from calendar?",
+    "error": "Could not delete. Please try again.",
+    "scope": {
+      "OCCURRENCE": {
+        "label": "Only this occurrence",
+        "hint": "The other occurrences stay unchanged."
+      },
+      "SERIES": {
+        "label": "End the series",
+        "hint": "This and all following occurrences will be deleted. Earlier ones stay in the history."
+      }
+    }
+  }
+}

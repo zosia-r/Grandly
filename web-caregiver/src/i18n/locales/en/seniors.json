@@ -1,0 +1,53 @@
+{
+  "addSenior": "Add senior",
+  "empty": "You have no seniors assigned yet. Add a senior's profile.",
+  "switcher": {
+    "label": "Senior",
+    "trigger": "Senior: {{name}}",
+    "empty": "No seniors",
+    "loadError": "Could not load seniors"
+  },
+  "manage": {
+    "subtitle": "Details of the seniors in your care",
+    "listTitle": "Seniors",
+    "count": "Number of seniors: {{count}}",
+    "loading": "Loading seniors…",
+    "select": "Select senior: {{name}}",
+    "selected": "Selected",
+    "wakeUpAlertAt": "Missed wake-up alert: {{time}}",
+    "wakeUpAlertOff": "Missed wake-up alert off",
+    "pair": "Connect phone: {{name}}",
+    "pairHint": "Generate a QR code to connect the phone",
+    "edit": "Edit profile: {{name}}",
+    "delete": "Delete profile: {{name}}"
+  },
+  "selected": {
+    "title": "Senior changed",
+    "text": "You are now viewing: <name>{{name}}</name>"
+  },
+  "form": {
+    "createTitle": "New senior",
+    "editTitle": "Edit profile",
+    "adding": "Adding…",
+    "addError": "Could not add the senior. Please try again.",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "wakeUpAlert": "Missed wake-up alert",
+    "wakeUpAlertHint": "You will get a notification if the senior does not confirm waking up by this time."
+  },
+  "delete": {
+    "title": "Delete the senior's profile?",
+    "description": "The profile will be permanently deleted together with all related data:",
+    "items": [
+      "reminders and medication",
+      "calendar events",
+      "notifications",
+      "telemetry data",
+      "audio recordings"
+    ],
+    "submit": "Delete profile",
+    "reauth": "Sign in again to confirm deleting the profile.",
+    "error": "Could not delete the profile. Please try again."
+  }
+}

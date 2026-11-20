@@ -1,0 +1,56 @@
+{
+  "loading": "Ładowanie powiadomień…",
+  "noMatches": "Brak zdarzeń spełniających wybrane filtry.",
+  "markAllAsRead": "Oznacz jako przeczytane",
+  "unreadCount_one": "{{count}} nieprzeczytane",
+  "unreadCount_few": "{{count}} nieprzeczytane",
+  "unreadCount_many": "{{count}} nieprzeczytanych",
+  "unreadCount_other": "{{count}} nieprzeczytanego",
+  "eventCount_one": "{{count}} zdarzenie",
+  "eventCount_few": "{{count}} zdarzenia",
+  "eventCount_many": "{{count}} zdarzeń",
+  "eventCount_other": "{{count}} zdarzenia",
+  "push": {
+    "default": "Włącz powiadomienia",
+    "enabled": "Powiadomienia włączone (zapisz ponownie)",
+    "denied": "Powiadomienia zablokowane w przeglądarce. Spróbuj ponownie",
+    "unsupported": "Ta przeglądarka nie obsługuje powiadomień. Spróbuj ponownie",
+    "failed": "Nie udało się włączyć powiadomień. Spróbuj ponownie"
+  },
+  "filters": {
+    "severity": {
+      "ALL": "Wszystkie priorytety",
+      "CRITICAL": "Pilne",
+      "WARNING": "Ostrzeżenia"
+    },
+    "date": {
+      "ALL": "Wszystkie daty",
+      "TODAY": "Dziś",
+      "YESTERDAY": "Wczoraj"
+    }
+  },
+  "types": {
+    "SOS": {
+      "label": "PILNE - SOS",
+      "title": "Naciśnięto przycisk SOS. Sprawdź, co się dzieje."
+    },
+    "MISSED_TASK": {
+      "label": "ZADANIE - NIEWYKONANE",
+      "title": "Zadanie „{{task}}” nie zostało potwierdzone."
+    },
+    "LATE_COMPLETION": {
+      "label": "ZADANIE - PO CZASIE",
+      "title": "Zadanie „{{task}}” potwierdzono z opóźnieniem."
+    },
+    "NO_WAKE_UP": {
+      "label": "PORANNA AKTYWNOŚĆ",
+      "title": "Brak potwierdzenia porannej aktywności."
+    }
+  },
+  "details": {
+    "missed": "Zadanie „{{task}}” zaplanowane na {{time}} nie zostało potwierdzone.",
+    "late": "Zadanie „{{task}}” zaplanowane na {{time}} potwierdzono z opóźnieniem.",
+    "scheduledAt": "Zaplanowane na: {{time}}",
+    "completedAt": "Potwierdzone: {{time}}"
+  }
+}

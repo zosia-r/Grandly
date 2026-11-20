@@ -1,0 +1,52 @@
+{
+  "logoAlt": "Grandly logo",
+  "caregiverPanel": "Caregiver panel",
+  "title": "Sign in",
+  "subtitle": "Use your Google account.",
+  "signingIn": "Signing in...",
+  "signInWithGoogle": "Sign in with Google",
+  "modules": {
+    "dashboard": { "title": "Dashboard", "text": "Summary of the senior's condition" },
+    "alerts": { "title": "Notifications", "text": "Alerts and events" },
+    "calendar": { "title": "Calendar & medication", "text": "Appointments, reminders" },
+    "reports": { "title": "Health reports", "text": "Many parameters" }
+  },
+  "authErrors": {
+    "default": "Could not sign in with Google. Please try again.",
+    "popupBlocked": "The browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+    "networkRequestFailed": "No internet connection. Check your connection and try again.",
+    "tooManyRequests": "Too many sign-in attempts. Wait a moment and try again.",
+    "userDisabled": "This account has been blocked. Contact the administrator.",
+    "unauthorizedDomain": "Signing in from this address is not configured. Contact the administrator.",
+    "accountExistsWithDifferentCredential": "An account with this email address already exists with a different sign-in method."
+  },
+  "syncErrors": {
+    "default": "Could not sign in. Please try again.",
+    "unverifiedEmail": "This Google account has no verified email address.",
+    "emailTaken": "This email address is already assigned to another account. Contact the administrator.",
+    "unavailable": "The sign-in service is temporarily unavailable. Please try again later."
+  },
+  "pairing": {
+    "title": "Connect the senior's phone",
+    "scan": "Scan the code in the Grandly app on the phone used by <name>{{name}}</name>.",
+    "generating": "Generating code",
+    "generatingEllipsis": "Generating code…",
+    "manualCode": "Or enter the code manually",
+    "checking": "Checking connection…",
+    "expiresIn": "The code expires in <time>{{time}}</time>",
+    "newCode": "Generate a new code",
+    "done": "Done",
+    "paired": {
+      "title": "Phone connected",
+      "text": "<name>{{name}}</name> can now use the Grandly app on their phone."
+    },
+    "expired": {
+      "title": "Code expired",
+      "text": "The code is no longer valid. If the senior's phone has not been connected, generate a new code."
+    },
+    "error": {
+      "title": "Could not generate a code",
+      "text": "Check your internet connection and try again."
+    }
+  }
+}

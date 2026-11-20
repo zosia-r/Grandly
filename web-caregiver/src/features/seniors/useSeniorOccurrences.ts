@@ -2,11 +2,11 @@ import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSeniorOccurrences } from "../../api/reminders";
 import { describeApiError } from "../../api/errors";
+import { useTranslation } from "react-i18next";
 import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";
 import { addDaysToKey, zonedDateTimeToIso } from "./senior-time";
 
-const LOAD_ERROR = "Nie udało się pobrać przypomnień. Spróbuj ponownie.";
 
 // Occurrences of the selected senior between two date keys (both inclusive, in the senior's zone)
 export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
@@ -35,13 +35,14 @@ export const useSeniorOccurrences = (fromKey: string, toKey: string) => {
   }, [queryClient, seniorId]);
 
   const { data, error, isPending, isPlaceholderData } = query;
+  const { t } = useTranslation('errors');
   return useMemo(
     () => ({
       occurrences: data ?? [],
       loading: Boolean(seniorId) && (isPending || isPlaceholderData),
-      error: error && !data ? describeApiError(error, LOAD_ERROR) : null,
+      error: error && !data ? describeApiError(error, t("load.reminders")) : null,
       reload,
     }),
-    [data, error, isPending, isPlaceholderData, seniorId, reload]
+    [data, error, isPending, isPlaceholderData, seniorId, reload, t]
   );
 };

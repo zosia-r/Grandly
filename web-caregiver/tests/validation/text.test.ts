@@ -3,23 +3,23 @@ import { sanitizeMultilineText, sanitizeText, validateEntryDescription, validate
 
 describe('validatePersonName', () => {
   it.each(['Anna', 'Łucja', 'Żaneta', 'Kowalska-Nowak', "O'Connor", 'Jan Maria', 'José'])('accepts %s', (name) => {
-    expect(validatePersonName(name, 'Imię')).toBeUndefined();
+    expect(validatePersonName(name, 'firstName')).toBeUndefined();
   });
 
   it.each([
     '#%^&*', 'Jan2', '<script>alert(1)</script>', '-Anna', 'Anna-', "Jan''", 'Jan--Nowak',
     'A', '😀', 'Jan😀', 'Jan_Kowal', 'Jan.', '   ', '',
   ])('rejects %j', (name) => {
-    expect(validatePersonName(name, 'Imię')).toBeDefined();
+    expect(validatePersonName(name, 'firstName')).toBeDefined();
   });
 
   it('ignores zero-width characters and extra spaces', () => {
-    expect(validatePersonName('  An\u200Bna  ', 'Imię')).toBeUndefined();
+    expect(validatePersonName('  An\u200Bna  ', 'firstName')).toBeUndefined();
     expect(sanitizeText('  Jan \t  Maria\u200B ')).toBe('Jan Maria');
   });
 
   it('rejects names over 100 letters', () => {
-    expect(validatePersonName('a'.repeat(101), 'Nazwisko')).toBeDefined();
+    expect(validatePersonName('a'.repeat(101), 'lastName')).toBeDefined();
   });
 });
 

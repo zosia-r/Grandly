@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Camera, UserPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Collapse, Dropdown, Switch } from '../../components/ui';
 import { FormModal, FormModalField } from '../../components/FormModal';
 import {
@@ -21,21 +22,6 @@ const WAKE_UP_TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   return { value: time, label: time };
 });
 
-const COPY = {
-  create: {
-    title: 'Nowy podopieczny',
-    submit: 'Dodaj podopiecznego',
-    submitting: 'Dodawanie…',
-    error: 'Nie udało się dodać podopiecznego. Spróbuj ponownie.',
-  },
-  edit: {
-    title: 'Edytuj profil',
-    submit: 'Zapisz zmiany',
-    submitting: 'Zapisywanie…',
-    error: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
-  },
-} as const;
-
 // Adds a senior, or edits one when `senior` is given
 export const SeniorFormModal = ({
   senior,
@@ -46,7 +32,10 @@ export const SeniorFormModal = ({
   onClose: () => void;
   onSubmit: (data: SeniorFormData, photoUrl: string | null) => Promise<void>;
 }) => {
-  const copy = COPY[senior ? 'edit' : 'create'];
+  const { t } = useTranslation(['seniors', 'common']);
+  const copy = senior
+    ? { title: t('form.editTitle'), submit: t('common:saveChanges'), submitting: t('common:saving'), error: t('common:saveError') }
+    : { title: t('form.createTitle'), submit: t('addSenior'), submitting: t('form.adding'), error: t('form.addError') };
   const [firstName, setFirstName] = useState(senior?.first_name ?? '');
   const [lastName, setLastName] = useState(senior?.last_name ?? '');
   const [hasWakeUpAlert, setHasWakeUpAlert] = useState(Boolean(senior?.wake_up_alert_time));
@@ -123,7 +112,7 @@ export const SeniorFormModal = ({
               previewName ? 'text-[#2A1045]' : 'text-slate-300'
             }`}
           >
-            {previewName || 'Imię i nazwisko'}
+            {previewName || t('common:fullName')}
           </p>
           {senior && (
             <div className="mt-1 flex flex-wrap gap-x-3 text-[13px] font-medium">
@@ -133,7 +122,7 @@ export const SeniorFormModal = ({
                 className="flex items-center gap-1 text-[#6B4D8C] cursor-pointer hover:underline"
               >
                 <Camera size={14} />
-                {photoUrl ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+                {photoUrl ? t('form.changePhoto') : t('form.addPhoto')}
               </button>
               {photoUrl && (
                 <button
@@ -141,7 +130,7 @@ export const SeniorFormModal = ({
                   onClick={() => setPhotoUrl(null)}
                   className="text-slate-500 cursor-pointer hover:text-[#3A1A5C] hover:underline"
                 >
-                  Usuń zdjęcie
+                  {t('form.removePhoto')}
                 </button>
               )}
               <input ref={photoInputRef} type="file" accept={SENIOR_PHOTO_TYPES.join(',')} hidden onChange={handlePhotoChange} />
@@ -158,7 +147,7 @@ export const SeniorFormModal = ({
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormModalField
           id="senior-first-name"
-          label="Imię"
+          label={t('common:firstName')}
           type="text"
           autoFocus
           autoComplete="off"
@@ -172,7 +161,7 @@ export const SeniorFormModal = ({
         />
         <FormModalField
           id="senior-last-name"
-          label="Nazwisko"
+          label={t('common:lastName')}
           type="text"
           autoComplete="off"
           maxLength={SENIOR_NAME_MAX_LENGTH}
@@ -189,10 +178,10 @@ export const SeniorFormModal = ({
         <div className="flex items-start justify-between gap-6">
           <div>
             <p id="wake-up-alert-label" className="text-sm font-semibold text-[#2A1045]">
-              Alert o braku pobudki
+              {t('form.wakeUpAlert')}
             </p>
             <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
-              Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny.
+              {t('form.wakeUpAlertHint')}
             </p>
           </div>
           <Switch

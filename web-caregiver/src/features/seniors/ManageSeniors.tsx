@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { BellRing, Check, Pencil, QrCode, Trash2, UserPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Card,
   LoadingState,
@@ -16,15 +17,8 @@ import { SeniorFormModal } from './SeniorFormModal';
 import { useAddSeniorFlow } from './useAddSeniorFlow';
 import { useSelectSeniorWithPopup } from './useSelectSeniorWithPopup';
 
-const DELETED_SENIOR_DATA = [
-  'przypomnienia i leki',
-  'wydarzenia w kalendarzu',
-  'powiadomienia',
-  'dane telemetryczne',
-  'nagrania audio',
-];
-
 export const ManageSeniors = () => {
+  const { t } = useTranslation(['seniors', 'layout']);
   const { seniors, selectedSenior, isLoading, updateSenior, deleteSenior } = useSeniors();
   const { select: selectSenior, popup: selectedPopup } = useSelectSeniorWithPopup();
   const { openAddSenior, openPairing, modals } = useAddSeniorFlow();
@@ -48,16 +42,16 @@ export const ManageSeniors = () => {
 
   return (
     <PageContainer>
-      <PageHeader title="Zarządzaj seniorami" subtitle="Dane podopiecznych pod Twoją opieką">
+      <PageHeader title={t('layout:routes.seniors')} subtitle={t('manage.subtitle')}>
         <PrimaryButton icon={<UserPlus size={16} />} onClick={openAddSenior}>
-          Dodaj podopiecznego
+          {t('addSenior')}
         </PrimaryButton>
       </PageHeader>
 
       <Card>
-        <SectionHeader title="Podopieczni" subtitle={`Liczba podopiecznych: ${seniors.length}`} />
+        <SectionHeader title={t('manage.listTitle')} subtitle={t('manage.count', { count: seniors.length })} />
         {isLoading ? (
-          <LoadingState text="Ładowanie podopiecznych…" />
+          <LoadingState text={t('manage.loading')} />
         ) : (
           <ul className="mt-6 divide-y divide-gray-100">
             {seniors.map((senior) => (
@@ -66,28 +60,28 @@ export const ManageSeniors = () => {
                   type="button"
                   onClick={() => selectSenior(senior.id)}
                   aria-pressed={senior.id === selectedSenior?.id}
-                  aria-label={`Wybierz podopiecznego: ${getSeniorFullName(senior)}`}
+                  aria-label={t('manage.select', { name: getSeniorFullName(senior) })}
                   className="-m-2 flex min-w-0 flex-1 items-center gap-4 rounded-xl p-2 text-left cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
                 >
                   <SeniorAvatar firstName={senior.first_name} lastName={senior.last_name} photoUrl={senior.photo_url} size="lg" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-semibold text-gray-800 wrap-break-word">
                       {getSeniorFullName(senior)}
-                      {senior.id === selectedSenior?.id && <Check size={16} className="text-[#6B4D8C]" aria-label="Wybrany" />}
+                      {senior.id === selectedSenior?.id && <Check size={16} className="text-[#6B4D8C]" aria-label={t('manage.selected')} />}
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
                       <BellRing size={14} className="text-[#8873AD]" />
                       {senior.wake_up_alert_time
-                        ? `Alert o braku pobudki: ${senior.wake_up_alert_time}`
-                        : 'Alert o braku pobudki wyłączony'}
+                        ? t('manage.wakeUpAlertAt', { time: senior.wake_up_alert_time })
+                        : t('manage.wakeUpAlertOff')}
                     </p>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => openPairing(senior)}
-                  aria-label={`Połącz telefon: ${getSeniorFullName(senior)}`}
-                  title="Wygeneruj kod QR do połączenia telefonu"
+                  aria-label={t('manage.pair', { name: getSeniorFullName(senior) })}
+                  title={t('manage.pairHint')}
                   className="flex items-center rounded-xl p-2.5 text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
                 >
                   <QrCode size={16} />
@@ -95,7 +89,7 @@ export const ManageSeniors = () => {
                 <button
                   type="button"
                   onClick={() => setEditedSenior(senior)}
-                  aria-label={`Edytuj profil: ${getSeniorFullName(senior)}`}
+                  aria-label={t('manage.edit', { name: getSeniorFullName(senior) })}
                   className="flex items-center rounded-xl p-2.5 text-[#6B4D8C] cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
                 >
                   <Pencil size={16} />
@@ -103,7 +97,7 @@ export const ManageSeniors = () => {
                 <button
                   type="button"
                   onClick={() => setDeletedSenior(senior)}
-                  aria-label={`Usuń profil: ${getSeniorFullName(senior)}`}
+                  aria-label={t('manage.delete', { name: getSeniorFullName(senior) })}
                   className="flex items-center rounded-xl p-2.5 text-red-600 cursor-pointer transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20"
                 >
                   <Trash2 size={16} />
@@ -117,13 +111,13 @@ export const ManageSeniors = () => {
       {editedSenior && <SeniorFormModal senior={editedSenior} onClose={closeEdit} onSubmit={handleEdit} />}
       {deletedSenior && (
         <DeleteConfirmDialog
-          title="Usunąć profil podopiecznego?"
+          title={t('delete.title')}
           name={getSeniorFullName(deletedSenior)}
-          description="Profil zostanie trwale usunięty razem ze wszystkimi powiązanymi danymi:"
-          deletedItems={DELETED_SENIOR_DATA}
-          submitLabel="Usuń profil"
-          reauthMessage="Zaloguj się ponownie, aby potwierdzić usunięcie profilu."
-          errorFallback="Nie udało się usunąć profilu. Spróbuj ponownie."
+          description={t('delete.description')}
+          deletedItems={t('delete.items', { returnObjects: true })}
+          submitLabel={t('delete.submit')}
+          reauthMessage={t('delete.reauth')}
+          errorFallback={t('delete.error')}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

@@ -1,0 +1,19 @@
+{
+  "logoAlt": "Logo",
+  "logout": "Wyloguj się",
+  "logoutError": "Nie udało się wylogować. Spróbuj ponownie.",
+  "nav": {
+    "dashboard": "Dashboard",
+    "alerts": "Powiadomienia",
+    "calendar": "Kalendarz",
+    "reports": "Raporty Zdrowotne"
+  },
+  "routes": {
+    "dashboard": "Dashboard",
+    "alerts": "Powiadomienia",
+    "calendar": "Kalendarz & Leki",
+    "reports": "Raporty Zdrowotne",
+    "seniors": "Zarządzaj seniorami",
+    "login": "Logowanie"
+  }
+}

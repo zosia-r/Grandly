@@ -1,0 +1,11 @@
+{
+  "invalidData": "The server rejected the entered data. Please check the form.",
+  "network": "Could not connect to the server. Please try again later.",
+  "popupBlocked": "The browser blocked the sign-in window. Allow pop-ups and try again.",
+  "load": {
+    "alerts": "Could not load notifications. Please try again.",
+    "reminders": "Could not load reminders. Please try again.",
+    "wakeUp": "Could not load the morning check-in. Please try again.",
+    "entry": "Could not load the entry. Please try again."
+  }
+}

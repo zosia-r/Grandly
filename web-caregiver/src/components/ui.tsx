@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTone, type Tone } from './tone';
 
@@ -156,15 +157,18 @@ export const DangerButton = ({
   </button>
 );
 
-export const DangerZone = ({ subtitle, children }: { subtitle?: string; children: React.ReactNode }) => (
-  <Card className="border border-rose-200">
-    <div className="mb-4">
-      <h2 className="text-xs font-bold text-rose-600 tracking-wide uppercase">Strefa niebezpieczna</h2>
-      {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
-    </div>
-    {children}
-  </Card>
-);
+export const DangerZone = ({ subtitle, children }: { subtitle?: string; children: React.ReactNode }) => {
+  const { t } = useTranslation();
+  return (
+    <Card className="border border-rose-200">
+      <div className="mb-4">
+        <h2 className="text-xs font-bold text-rose-600 tracking-wide uppercase">{t('dangerZone')}</h2>
+        {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
+      </div>
+      {children}
+    </Card>
+  );
+};
 
 // ============================================================
 // FORM CONTROLS
@@ -225,6 +229,7 @@ export const TimePicker = ({
   invalid?: boolean;
   disabled?: boolean;
 }) => {
+  const { t } = useTranslation();
   const [hour = '', minute = ''] = value.split(':');
   return (
     <div className="flex items-center gap-2">
@@ -232,7 +237,7 @@ export const TimePicker = ({
         value={hour}
         onChange={(h) => onChange(`${h}:${minute || '00'}`)}
         options={hourOptions}
-        placeholder="GG"
+        placeholder={t('hourPlaceholder')}
         minWidth="min-w-[84px]"
         invalid={invalid}
         disabled={disabled}
@@ -243,7 +248,7 @@ export const TimePicker = ({
         value={minute}
         onChange={(m) => onChange(`${hour || '00'}:${m}`)}
         options={minuteOptions}
-        placeholder="MM"
+        placeholder={t('minutePlaceholder')}
         minWidth="min-w-[84px]"
         invalid={invalid}
         disabled={disabled}
@@ -502,6 +507,7 @@ export const Modal = ({
   closeOnBackdrop?: boolean;
   labelledBy?: string;
 }) => {
+  const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -531,7 +537,7 @@ export const Modal = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Zamknij"
+          aria-label={t('close')}
           className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 cursor-pointer transition-colors hover:bg-[#F3EFFA] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
         >
           <X size={18} />
@@ -551,14 +557,17 @@ export const LoadingState = ({ text }: { text: string }) => (
   <p className="text-sm text-gray-400 py-6 text-center">{text}</p>
 );
 
-export const ErrorBanner = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-    <span>{message}</span>
-    <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
-      Spróbuj ponownie
-    </button>
-  </div>
-);
+export const ErrorBanner = ({ message, onRetry }: { message: string; onRetry: () => void }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <span>{message}</span>
+      <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+        {t('retry')}
+      </button>
+    </div>
+  );
+};
 
 export const EmptyState = ({ icon, text }: { icon: React.ReactNode; text: string }) => (
   <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -567,8 +576,11 @@ export const EmptyState = ({ icon, text }: { icon: React.ReactNode; text: string
   </div>
 );
 
-export const ShowAllLink = ({ to, count }: { to: string; count: number }) => (
-  <Link to={to} className="block text-center text-sm font-medium text-[#6B4D8C] hover:underline pt-3">
-    Zobacz wszystkie ({count})
-  </Link>
-);
+export const ShowAllLink = ({ to, count }: { to: string; count: number }) => {
+  const { t } = useTranslation();
+  return (
+    <Link to={to} className="block text-center text-sm font-medium text-[#6B4D8C] hover:underline pt-3">
+      {t('showAll', { count })}
+    </Link>
+  );
+};

@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import logoImage from '../assets/logo_light.svg';
-import { ROUTE_LABELS, ROUTES } from '../routes';
+import { ROUTE_NAMES, ROUTES } from '../routes';
+import { formatDate, formatTime } from '../i18n/format';
+import { useIntlLocale } from '../i18n/useIntlLocale';
 import { logout } from '../firebase';
 import { unsubscribeFromPush } from '../features/alerts/push-subscription';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
@@ -13,6 +16,8 @@ import { AccountMenu } from '../features/account/AccountMenu';
 
 // Ticks every second on its own, so the rest of the layout does not re-render with it
 const HeaderClock = () => {
+  // Re-renders the clock right away when the language changes
+  useIntlLocale();
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
@@ -20,14 +25,14 @@ const HeaderClock = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const dateString = currentTime.toLocaleDateString('pl-PL', {
+  const dateString = formatDate(currentTime, {
     weekday: 'short',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
 
-  const timeString = currentTime.toLocaleTimeString('pl-PL', {
+  const timeString = formatTime(currentTime, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -51,6 +56,7 @@ export const Layout = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const location = useLocation();
+  const { t } = useTranslation('layout');
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -59,19 +65,19 @@ export const Layout = () => {
       await unsubscribeFromPush();
       await logout();
     } catch {
-      setLogoutError('Nie udało się wylogować. Spróbuj ponownie.');
+      setLogoutError(t('logoutError'));
     } finally {
       setIsLoggingOut(false);
     }
   };
 
-  const currentPageTitle = ROUTE_LABELS[location.pathname] ?? 'Dashboard';
+  const currentPageTitle = t(`routes.${ROUTE_NAMES[location.pathname] ?? 'dashboard'}`);
 
   const navItems = [
-    { to: ROUTES.dashboard, icon: <Home size={20} />, label: 'Dashboard' },
-    { to: ROUTES.alerts, icon: <Bell size={20} />, label: 'Powiadomienia' },
-    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz' },
-    { to: ROUTES.reports, icon: <FileText size={20} />, label: 'Raporty Zdrowotne' },
+    { to: ROUTES.dashboard, icon: <Home size={20} />, label: t('nav.dashboard') },
+    { to: ROUTES.alerts, icon: <Bell size={20} />, label: t('nav.alerts') },
+    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: t('nav.calendar') },
+    { to: ROUTES.reports, icon: <FileText size={20} />, label: t('nav.reports') },
   ] as const;
 
   return (
@@ -93,7 +99,7 @@ export const Layout = () => {
             <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
-                alt="Logo"
+                alt={t('logoAlt')}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -157,8 +163,8 @@ export const Layout = () => {
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              title="Wyloguj się"
-              aria-label="Wyloguj się"
+              title={t('logout')}
+              aria-label={t('logout')}
               className="group flex items-center justify-center rounded-lg p-1.5 text-gray-400 cursor-pointer transition-colors duration-200 hover:text-[#6B4D8C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoggingOut ? (

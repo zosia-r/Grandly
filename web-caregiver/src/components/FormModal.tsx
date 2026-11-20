@@ -1,4 +1,5 @@
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, PrimaryButton } from './ui';
 
 const inputClass = (hasError: boolean) =>
@@ -53,35 +54,38 @@ export const FormModal = ({
   onSubmit: (event: FormEvent) => void;
   onClose: () => void;
   children: ReactNode;
-}) => (
-  <Modal onClose={onClose} closeOnBackdrop={false} labelledBy={titleId} maxWidth="max-w-[440px]" contentClassName="">
-    <form onSubmit={onSubmit} noValidate>
-      <div className="px-7 pt-7 sm:px-8 sm:pt-8">
-        <h2 id={titleId} className="text-center text-[22px] font-bold tracking-tight text-[#2A1045]">
-          {title}
-        </h2>
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Modal onClose={onClose} closeOnBackdrop={false} labelledBy={titleId} maxWidth="max-w-[440px]" contentClassName="">
+      <form onSubmit={onSubmit} noValidate>
+        <div className="px-7 pt-7 sm:px-8 sm:pt-8">
+          <h2 id={titleId} className="text-center text-[22px] font-bold tracking-tight text-[#2A1045]">
+            {title}
+          </h2>
 
-        {children}
+          {children}
 
-        {submitError && (
-          <p role="alert" className="mt-5 rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-            {submitError}
-          </p>
-        )}
-      </div>
+          {submitError && (
+            <p role="alert" className="mt-5 rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
+              {submitError}
+            </p>
+          )}
+        </div>
 
-      <div className="mt-8 flex flex-col-reverse gap-2 border-t border-[#EFEBF6] px-7 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-11 rounded-xl px-5 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-[#F0EBF7] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
-        >
-          Anuluj
-        </button>
-        <PrimaryButton type="submit" disabled={isSubmitting} className="h-11 px-6">
-          {isSubmitting ? submittingLabel : submitLabel}
-        </PrimaryButton>
-      </div>
-    </form>
-  </Modal>
-);
+        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-[#EFEBF6] px-7 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-11 rounded-xl px-5 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-[#F0EBF7] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
+          >
+            {t('cancel')}
+          </button>
+          <PrimaryButton type="submit" disabled={isSubmitting} className="h-11 px-6">
+            {isSubmitting ? submittingLabel : submitLabel}
+          </PrimaryButton>
+        </div>
+      </form>
+    </Modal>
+  );
+};

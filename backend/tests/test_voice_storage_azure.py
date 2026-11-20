@@ -14,6 +14,7 @@ from app.services.voice_storage import (
     AzureVoiceStorage,
     InvalidRecording,
     LocalVoiceStorage,
+    RecordingNotFound,
     StorageUnavailable,
     get_storage,
     recording_path,
@@ -23,6 +24,15 @@ from app.services.voice_storage import (
 class FakeBlob:
     def __init__(self, name: str):
         self.name = name
+
+
+class FakeDownload:
+    def __init__(self, content: bytes):
+        self.content = content
+
+    async def readinto(self, stream):
+        stream.write(self.content)
+        return len(self.content)
 
 
 class FakeContainer:
@@ -41,6 +51,12 @@ class FakeContainer:
         if name in self.blobs and not overwrite:
             raise AssertionError("the backend must overwrite")
         self.blobs[name] = data.read()
+
+    async def download_blob(self, name):
+        self._check()
+        if name not in self.blobs:
+            raise ResourceNotFoundError("no such blob")
+        return FakeDownload(self.blobs[name])
 
     async def delete_blob(self, name):
         self._check()
@@ -113,6 +129,39 @@ async def test_save_reports_an_azure_failure_as_storage_unavailable(container):
         await AzureVoiceStorage().save(upload(wav()), recording_path(uuid4(), uuid4()))
 
     assert container.blobs == {}
+
+
+async def test_download_copies_the_blob_to_a_local_file(container, tmp_path):
+    path = recording_path(uuid4(), uuid4())
+    container.blobs = {path: wav(seconds=2)}
+    destination = tmp_path / "recording.wav"
+
+    await AzureVoiceStorage().download(path, destination)
+
+    assert destination.read_bytes() == wav(seconds=2)
+    # The blob stays until the worker deletes it
+    assert path in container.blobs
+
+
+async def test_download_of_a_missing_blob_raises_not_found(container, tmp_path):
+    destination = tmp_path / "recording.wav"
+
+    with pytest.raises(RecordingNotFound):
+        await AzureVoiceStorage().download(recording_path(uuid4(), uuid4()), destination)
+
+    assert not destination.exists()
+
+
+async def test_download_reports_an_azure_failure_as_storage_unavailable(container, tmp_path):
+    path = recording_path(uuid4(), uuid4())
+    container.blobs = {path: wav()}
+    container.fail_with = ServiceRequestError("unreachable")
+    destination = tmp_path / "recording.wav"
+
+    with pytest.raises(StorageUnavailable):
+        await AzureVoiceStorage().download(path, destination)
+
+    assert not destination.exists()
 
 
 async def test_delete_removes_one_blob(container):

@@ -1,0 +1,172 @@
+"""The queue loop: takes the QUEUED voice sessions one by one and processes them.
+
+For each session (the database side is app.services.voice_processing):
+1. claim it (PROCESSING, one more attempt) and download its recordings to a temporary directory
+2. the pipeline (grandly_ml): features and quality of every recording
+3. the model: the session's probability, overall and per task; without the senior's sex (not set by the
+   caregiver) there is no score, only the features
+4. write the results, DONE; then delete the recordings from the storage
+
+A failure puts the session back in the queue, FAILED after the 3rd attempt; a missing recording fails it
+at once. Between sessions: sessions left PROCESSING by a stopped worker go back to the queue, and the
+recordings of DONE / FAILED sessions not deleted yet are deleted.
+
+Nothing of a recording is logged except numbers (data_protection.md): no transcript.
+"""
+
+import asyncio
+import logging
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.db.session import AsyncSessionLocal, engine
+from app.models.voice import VoiceQualityStatus
+from app.services.voice_processing import (
+    ClaimedSession,
+    RecordingResult,
+    SessionScore,
+    claim_next_session,
+    delete_processed_recordings,
+    fail_session,
+    requeue_stale_sessions,
+    save_results,
+)
+from app.services.voice_storage import RecordingNotFound, download_recording
+
+logger = logging.getLogger("voice_worker")
+
+# How often an empty queue is checked. Processing a session takes 2-7 min and a senior records once a
+# week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
+# waiting (the next session is claimed right after the previous one)
+POLL_SECONDS = 60
+
+
+class NoRecordings(Exception):
+    """A queued session without any uploaded recording."""
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Worker:
+    def __init__(self, pipeline, model):
+        # grandly_ml.pipeline.VoicePipeline (loads its models stage by stage, for every session)
+        # and grandly_ml.model.SessionModel (small, kept loaded)
+        self.pipeline = pipeline
+        self.model = model
+
+    async def run(self) -> None:
+        """Process sessions until the process is stopped."""
+        while True:
+            try:
+                await self.housekeeping()
+                processed = await self.process_next()
+            except Exception:
+                # The database unreachable, for example; the session (if any) stays PROCESSING and is
+                # taken back as stale
+                logger.exception("Worker round failed")
+                processed = False
+
+            if not processed:
+                await asyncio.sleep(POLL_SECONDS)
+
+    async def housekeeping(self) -> None:
+        async with AsyncSessionLocal() as db:
+            requeued = await requeue_stale_sessions(db, utcnow())
+        if requeued:
+            logger.warning("%d interrupted session(s) taken back", requeued)
+
+        async with AsyncSessionLocal() as db:
+            deleted = await delete_processed_recordings(db, utcnow())
+        if deleted:
+            logger.info("Deleted %d recording(s)", deleted)
+
+    async def process_next(self) -> bool:
+        """Process the oldest QUEUED session; False when there is none."""
+        async with AsyncSessionLocal() as db:
+            claimed = await claim_next_session(db, utcnow())
+        if claimed is None:
+            return False
+
+        # No database connection is kept open during the minutes of processing
+        await engine.dispose()
+
+        tasks = ", ".join(r.task for r in claimed.recordings) or "none"
+        logger.info("Session %s: attempt %d, recordings %s", claimed.id, claimed.attempt, tasks)
+        started = time.monotonic()
+
+        try:
+            results, score = await self.process(claimed)
+        except (RecordingNotFound, NoRecordings) as error:
+            await self.fail(claimed, f"{type(error).__name__}: {error}", permanent=True)
+        except Exception as error:
+            logger.exception("Session %s failed", claimed.id)
+            await self.fail(claimed, f"{type(error).__name__}: {error}")
+        else:
+            async with AsyncSessionLocal() as db:
+                saved = await save_results(db, claimed, self.pipeline.version, results, score)
+            if saved:
+                logger.info(
+                    "Session %s done in %.0f s: %s",
+                    claimed.id,
+                    time.monotonic() - started,
+                    f"probability {score.probability:.3f}" if score else "no score",
+                )
+            else:
+                logger.warning("Session %s was deleted or taken back meanwhile; results dropped", claimed.id)
+
+        await self.housekeeping()
+        return True
+
+    async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore | None]:
+        from grandly_ml.pipeline import Recording, json_safe
+
+        if not claimed.recordings:
+            raise NoRecordings("the session has no uploaded recording")
+
+        with tempfile.TemporaryDirectory() as directory:
+            recordings = []
+            for queued in claimed.recordings:
+                path = Path(directory) / f"{queued.task}.wav"
+                await download_recording(queued.storage_path, path)
+                recordings.append(Recording(path, queued.task, queued.params, cache_key=queued.variant_id))
+
+            # CPU-bound for minutes; in a thread, so the event loop (and the database driver) stays usable
+            outputs = await asyncio.to_thread(self.pipeline.process_session, recordings)
+
+        results = [
+            RecordingResult(
+                recording_id=queued.id,
+                features=json_safe(output.features),
+                audio=json_safe(output.audio),
+                quality_status=VoiceQualityStatus(output.quality_status),
+                quality_reason=output.quality_reason,
+            )
+            for queued, output in zip(claimed.recordings, outputs)
+        ]
+
+        if claimed.sex is None:
+            logger.warning("Session %s: the senior's sex is not set, no score (features saved)", claimed.id)
+            return results, None
+
+        # The model gets the features as the pipeline returned them (NaN, not None: imputed inside)
+        prediction = self.model.predict(
+            {queued.task: output.features for queued, output in zip(claimed.recordings, outputs)}, claimed.sex
+        )
+        score = SessionScore(
+            model_version=self.model.version,
+            probability=prediction["probability"],
+            task_probabilities=prediction["task_probabilities"],
+        )
+        return results, score
+
+    async def fail(self, claimed: ClaimedSession, error: str, permanent: bool = False) -> None:
+        async with AsyncSessionLocal() as db:
+            status = await fail_session(db, claimed, error, permanent=permanent)
+        if status is None:
+            logger.warning("Session %s was deleted or taken back meanwhile", claimed.id)
+        else:
+            logger.warning("Session %s: %s -> %s", claimed.id, error, status.value)

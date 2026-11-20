@@ -1,7 +1,8 @@
 """Smoke test of the container: processes up to 3 local recordings as one session, without the queue.
 
-Checks that the image works (models download and load, the database with the task variants is
-reachable) and how much memory a session takes under the container's limit:
+Checks that the image works (the models load, the database with the task variants is reachable) and how
+much memory a session takes under the container's limit. Needs the models downloaded first
+(python -m voice_worker.download_models):
 
     docker compose run --rm -v ./voice-worker/samples:/samples voice-worker python -m voice_worker.smoke /samples
 

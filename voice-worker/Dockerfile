@@ -51,8 +51,9 @@ ENV PYTHONPATH=/app:/app/backend:/app/ml/src PYTHONUNBUFFERED=1
 ENV MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=65536
 # Whisper precision on the CPU: int16, or int8 when memory is short (grandly_ml.config)
 ENV VOICE_ASR_COMPUTE_TYPE=int16
-# Downloaded models (Whisper, aligner, embeddings) are kept in a volume, so they are downloaded once
-ENV HF_HOME=/cache/models/hf TORCH_HOME=/cache/models/torch
+# Downloaded models (Whisper, aligner, embeddings) are kept in a volume, downloaded once by
+# `python -m voice_worker.download_models`; everything else runs offline: no requests to Hugging Face
+ENV HF_HOME=/cache/models/hf TORCH_HOME=/cache/models/torch HF_HUB_OFFLINE=1
 # The same directory as in the backend container: a relative path of the backend settings
 # resolves against the code's location, which differs here
 ENV VOICE_STORAGE_DIR=/data/voice

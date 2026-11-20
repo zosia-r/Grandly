@@ -11,7 +11,6 @@
     <string name="nav_start">START</string>
     <string name="nav_reminders">PRZYPOMNIENIA</string>
     <string name="nav_calendar">KALENDARZ</string>
-    <string name="nav_alarm">ALARM</string>
 
     <!-- Contact Screen -->
     <string name="title_who_to_call">DO KOGO\nZADZWOŃIĆ?</string>
@@ -161,4 +160,42 @@
     <string name="sos_confirm_details_push_only">Wyślemy powiadomienie do opiekuna.</string>
     <string name="sos_auto_send_countdown">SOS zostanie wysłany automatycznie za %1$d s</string>
 
+    <string name="voice_task_counter">Zadanie %1$d z %2$d</string>
+    <string name="voice_start">Start</string>
+    <string name="voice_next">Dalej</string>
+    <string name="voice_finish">Zakończ</string>
+    <string name="voice_exercise_finished">Ćwiczenie zakończone</string>
+    <string name="voice_back_home">Powrót</string>
+    <string name="voice_mic_permission_denied">Aby wykonać ćwiczenie, aplikacja potrzebuje dostępu do mikrofonu. Naciśnij Start i zezwól na nagrywanie.</string>
+    <string name="voice_quality_too_short">Nagranie było za krótkie. Spróbuj jeszcze raz.</string>
+    <string name="voice_quality_silence">Na nagraniu nie słychać głosu. Spróbuj jeszcze raz.</string>
+    <string name="voice_quality_too_quiet">Nagranie jest zbyt ciche. Trzymaj telefon bliżej ust i spróbuj jeszcze raz.</string>
+    <string name="voice_retry">Powtórz</string>
+    <string name="voice_load_error">Nie udało się pobrać ćwiczenia. Sprawdź połączenie z internetem.</string>
+    <string name="voice_reload">Spróbuj ponownie</string>
+    <string name="voice_consent_title">Zgoda na analizę głosu</string>
+    <string name="voice_consent_what">Raz w tygodniu poprosimy Cię o trzy krótkie ćwiczenia głosowe. Aplikacja nagra Twój głos i przeanalizuje go, np. sprawdzi, jak płynnie mówisz. Nagranie jest usuwane po analizie.</string>
+    <string name="voice_consent_who">Wyniki analizy widzisz Ty i Twój opiekun. Opiekun nie ma dostępu do samych nagrań.</string>
+    <string name="voice_consent_how_long">Wyniki przechowujemy, dopóki nie wycofasz zgody albo nie usuniesz konta. Zgoda jest ważna 6 miesięcy, potem zapytamy Cię ponownie.</string>
+    <string name="voice_consent_not_diagnostic">To nie jest badanie medyczne. Aplikacja nie stawia diagnozy i nie jest narzędziem diagnostycznym.</string>
+    <string name="voice_consent_voluntary">Zgoda jest dobrowolna. Jeśli jej nie udzielisz, pozostałe funkcje aplikacji działają tak samo. Zgodę możesz wycofać w każdej chwili, a my usuniemy wtedy Twoje dane głosowe.</string>
+    <string name="voice_consent_checkbox">Rozumiem i zgadzam się na nagrywanie i analizę mojego głosu</string>
+    <string name="voice_consent_accept">Wyrażam zgodę</string>
+    <string name="voice_consent_decline">Nie teraz</string>
+    <string name="voice_consent_withdrawn_notice">Zgoda została wycofana, a Twoje dane głosowe zostały usunięte.</string>
+    <string name="voice_hub_title">Ćwiczenie głosowe</string>
+    <string name="voice_hub_description">Trzy krótkie zadania głosowe. Zajmie to kilka minut.</string>
+    <string name="voice_hub_start">Zacznij ćwiczenie</string>
+    <string name="voice_withdraw">Wycofaj zgodę</string>
+    <string name="voice_withdraw_dialog_title">Wycofać zgodę?</string>
+    <string name="voice_withdraw_dialog_text">Usuniemy wszystkie Twoje nagrania i wyniki ćwiczeń głosowych. Tej operacji nie można cofnąć.</string>
+    <string name="voice_withdraw_confirm">Wycofaj</string>
+    <string name="voice_cancel">Anuluj</string>
+    <string name="voice_action_error">Coś poszło nie tak. Sprawdź połączenie z internetem i spróbuj jeszcze raz.</string>
+    <string name="voice_reminder_title">Ćwiczenie głosowe</string>
+    <string name="voice_reminder_action">Zacznij ćwiczenie</string>
+    <string name="voice_consent_card_title">Co się stanie z Twoim głosem?</string>
+    <string name="voice_unavailable">Ćwiczenie głosowe nie jest teraz dostępne.</string>
+    <string name="voice_unavailable_next">Następne będzie dostępne: %1$s</string>
+    <string name="voice_task_done">Zadanie %1$d z %2$d wykonane!</string>
 </resources>

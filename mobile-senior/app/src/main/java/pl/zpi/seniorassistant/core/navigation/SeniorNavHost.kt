@@ -11,7 +11,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import pl.zpi.seniorassistant.feature.alarm.AlarmScreen
+import pl.zpi.seniorassistant.feature.voice.VoiceEntryScreen
+import pl.zpi.seniorassistant.feature.voice.VoiceReminderCard
 import pl.zpi.seniorassistant.feature.calendar.AddEventScreen
 import pl.zpi.seniorassistant.feature.reminders.AddReminderScreen
 import pl.zpi.seniorassistant.feature.reminders.ReminderConfirmationScreen
@@ -197,6 +198,9 @@ fun SeniorNavHost(
                 onAddNewClick = { navController.navigate(NavRoute.AddReminder.route) },
                 onReminderClick = { reminderId ->
                     navController.navigate(NavRoute.ReminderConfirmation.createRoute(reminderId))
+                },
+                topContent = {
+                    VoiceReminderCard(onClick = { navController.navigate(NavRoute.VoiceExercise.route) })
                 }
             )
         }
@@ -247,6 +251,15 @@ fun SeniorNavHost(
             )
         }
 
-        composable(NavRoute.Alarm.route) { AlarmScreen() }
+        composable(NavRoute.VoiceExercise.route) {
+            VoiceEntryScreen(
+                onExit = {
+                    navController.navigate(NavRoute.Start.route) {
+                        popUpTo(NavRoute.Start.route) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
     }
 }

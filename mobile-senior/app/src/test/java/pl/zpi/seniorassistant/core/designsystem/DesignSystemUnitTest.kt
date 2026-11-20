@@ -59,7 +59,6 @@ class DesignSystemUnitTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.nav_start)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.nav_reminders)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.nav_calendar)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.nav_alarm)).assertIsDisplayed()
 
         rule.onNodeWithText(str(R.string.nav_reminders)).performClick()
         assertEquals(NavRoute.Reminders, selectedRoute)

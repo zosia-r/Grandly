@@ -47,6 +47,16 @@ class SosRepository @Inject constructor(
         return true
     }
 
+    suspend fun refreshCaregiverPhone() {
+        try {
+            profileRepository.refreshName()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SosRepository", "Could not refresh caregiver phone: ${e.javaClass.simpleName}")
+        }
+    }
+
     fun caregiverPhone(): String? {
         return (profileRepository.cachedCaregiverPhone())
             ?.filter { it.isDigit() || it == '+' }

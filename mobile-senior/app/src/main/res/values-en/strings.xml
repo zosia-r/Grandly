@@ -11,7 +11,6 @@
     <string name="nav_start">START</string>
     <string name="nav_reminders">REMINDERS</string>
     <string name="nav_calendar">CALENDAR</string>
-    <string name="nav_alarm">ALARM</string>
 
     <!-- Contact Screen -->
     <string name="title_who_to_call">WHO TO\nCALL?</string>
@@ -145,4 +144,42 @@
     <string name="sos_confirm_details">We will send a notification and a text message to your caregiver, and then call them.</string>
     <string name="sos_confirm_details_push_only">We will send a notification to your caregiver.</string>
     <string name="sos_auto_send_countdown">SOS will be sent automatically in %1$d s</string>
+    <string name="voice_task_counter">Task %1$d of %2$d</string>
+    <string name="voice_start">Start</string>
+    <string name="voice_next">Next</string>
+    <string name="voice_finish">Finish</string>
+    <string name="voice_exercise_finished">Exercise completed</string>
+    <string name="voice_back_home">Back</string>
+    <string name="voice_mic_permission_denied">To complete the exercise, the app needs access to the microphone. Press Start and allow recording.</string>
+    <string name="voice_quality_too_short">The recording was too short. Try again.</string>
+    <string name="voice_quality_silence">No voice can be heard in the recording. Try again.</string>
+    <string name="voice_quality_too_quiet">The recording is too quiet. Hold the phone closer to your mouth and try again.</string>
+    <string name="voice_retry">Retry</string>
+    <string name="voice_load_error">Could not load the exercise. Check your internet connection.</string>
+    <string name="voice_reload">Try again</string>
+    <string name="voice_consent_title">Consent to voice analysis</string>
+    <string name="voice_consent_what">Once a week we will ask you to do three short voice exercises. The app will record your voice and analyse it, for example to check how fluently you speak. The recording is deleted after the analysis.</string>
+    <string name="voice_consent_who">You and your caregiver can see the results of the analysis. Your caregiver cannot listen to the recordings.</string>
+    <string name="voice_consent_how_long">We keep the results until you withdraw your consent or delete your account. The consent is valid for 6 months, then we will ask you again.</string>
+    <string name="voice_consent_not_diagnostic">This is not a medical test. The app does not give a diagnosis and is not a diagnostic tool.</string>
+    <string name="voice_consent_voluntary">Consent is voluntary. If you do not give it, the rest of the app works the same. You can withdraw your consent at any time, and we will then delete your voice data.</string>
+    <string name="voice_consent_checkbox">I understand and agree to my voice being recorded and analysed</string>
+    <string name="voice_consent_accept">I agree</string>
+    <string name="voice_consent_decline">Not now</string>
+    <string name="voice_consent_withdrawn_notice">Your consent has been withdrawn and your voice data has been deleted.</string>
+    <string name="voice_hub_title">Voice exercise</string>
+    <string name="voice_hub_description">Three short voice tasks. It takes a few minutes.</string>
+    <string name="voice_hub_start">Start the exercise</string>
+    <string name="voice_withdraw">Withdraw consent</string>
+    <string name="voice_withdraw_dialog_title">Withdraw consent?</string>
+    <string name="voice_withdraw_dialog_text">We will delete all your recordings and voice exercise results. This cannot be undone.</string>
+    <string name="voice_withdraw_confirm">Withdraw</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_action_error">Something went wrong. Check your internet connection and try again.</string>
+    <string name="voice_reminder_title">Voice exercise</string>
+    <string name="voice_reminder_action">Start the exercise</string>
+    <string name="voice_consent_card_title">What happens to your voice?</string>
+    <string name="voice_unavailable">The voice exercise is not available right now.</string>
+    <string name="voice_unavailable_next">The next one will be available: %1$s</string>
+    <string name="voice_task_done">Task %1$d of %2$d done!</string>
 </resources>

@@ -1,0 +1,26 @@
+{
+  "menu": {
+    "trigger": "Konto: {{name}}",
+    "editProfile": "Edytuj profil",
+    "deleteAccount": "Usuń konto",
+    "language": "Język"
+  },
+  "edit": {
+    "title": "Edytuj konto",
+    "phoneNumber": "Numer telefonu (opcjonalnie)"
+  },
+  "delete": {
+    "title": "Usunąć konto?",
+    "description": "Wszystkie dane zostaną trwale utracone, a telefony podopiecznych wylogowane. Usunięte zostaną:",
+    "items": [
+      "profil opiekuna",
+      "profile wszystkich podopiecznych",
+      "przypomnienia i leki",
+      "wydarzenia w kalendarzu",
+      "powiadomienia",
+      "dane telemetryczne i nagrania audio"
+    ],
+    "reauth": "Zaloguj się ponownie, aby potwierdzić usunięcie konta.",
+    "error": "Nie udało się usunąć konta. Spróbuj ponownie."
+  }
+}

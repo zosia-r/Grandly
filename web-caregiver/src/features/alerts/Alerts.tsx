@@ -1,23 +1,15 @@
 import { useState } from 'react';
 import { BellOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Dropdown, PrimaryButton, SecondaryButton, PageContainer, PageHeader, Pill, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
-import { type SeverityFilter, type DateFilter, severityOptions, dateOptions, filterAlerts, groupAlertsByDate, pluralizePl } from './alerts-data';
+import { type SeverityFilter, type DateFilter, SEVERITY_FILTERS, DATE_FILTERS, filterAlerts, groupAlertsByDate } from './alerts-data';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
-import type { PushStatus } from './usePushNotifications';
 import { useSeniors } from '../seniors/seniors-context';
 import { todayKeyInZone } from '../seniors/senior-time';
 
-// TODO: change after PWA tests 
-const pushButtonLabels: Record<PushStatus, string> = {
-  default: 'Włącz powiadomienia',
-  enabled: 'Powiadomienia włączone (zapisz ponownie)',
-  denied: 'Powiadomienia zablokowane w przeglądarce. Spróbuj ponownie',
-  unsupported: 'Ta przeglądarka nie obsługuje powiadomień. Spróbuj ponownie',
-  failed: 'Nie udało się włączyć powiadomień. Spróbuj ponownie',
-};
-
 export const Alerts = () => {
+  const { t } = useTranslation(['alerts', 'common', 'layout']);
   const { alerts, loading, error, reload, markAllAsRead, pushStatus, enablePush } = useAlerts();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
@@ -28,18 +20,21 @@ export const Alerts = () => {
   const unreadCount = alerts.filter((a) => !a.isRead).length;
   const filtered = filterAlerts(alerts, severityFilter, dateFilter, todayKey, timeZone);
   const groups = groupAlertsByDate(filtered, todayKey, timeZone);
+  const dateOptions = DATE_FILTERS.map((value) => ({ value, label: t(`filters.date.${value}`) }));
+  const severityOptions = SEVERITY_FILTERS.map((value) => ({ value, label: t(`filters.severity.${value}`) }));
 
   return (
     <PageContainer>
       {/* HEADING */}
       <PageHeader
-        title="Powiadomienia"
-        subtitle={`${unreadCount} ${pluralizePl(unreadCount, 'nieprzeczytane', 'nieprzeczytane', 'nieprzeczytanych')}`}
+        title={t('layout:routes.alerts')}
+        subtitle={t('unreadCount', { count: unreadCount })}
       >
         <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
         <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
-        <SecondaryButton onClick={enablePush}>{pushButtonLabels[pushStatus]}</SecondaryButton>
-        <PrimaryButton onClick={markAllAsRead} disabled={unreadCount === 0}>Oznacz jako przeczytane</PrimaryButton>
+        {/* TODO: change after PWA tests */}
+        <SecondaryButton onClick={enablePush}>{t(`push.${pushStatus}`)}</SecondaryButton>
+        <PrimaryButton onClick={markAllAsRead} disabled={unreadCount === 0}>{t('markAllAsRead')}</PrimaryButton>
       </PageHeader>
 
       {/* LISTA */}
@@ -47,11 +42,11 @@ export const Alerts = () => {
         {error ? (
           <ErrorBanner message={error} onRetry={reload} />
         ) : !selectedSenior && !seniorLoading ? (
-          <EmptyState icon={<BellOff size={32} />} text="Wybierz lub dodaj podopiecznego" />
+          <EmptyState icon={<BellOff size={32} />} text={t('common:selectOrAddSenior')} />
         ) : loading || seniorLoading ? (
-          <LoadingState text="Ładowanie powiadomień…" />
+          <LoadingState text={t('loading')} />
         ) : groups.length === 0 ? (
-          <p className="text-sm text-gray-400 py-10 text-center">Brak zdarzeń spełniających wybrane filtry.</p>
+          <p className="text-sm text-gray-400 py-10 text-center">{t('noMatches')}</p>
         ) : (
           groups.map(([label, items]) => (
             <section key={label}>
@@ -59,7 +54,7 @@ export const Alerts = () => {
                 <span className="text-xs font-semibold text-gray-400 tracking-wide">{label}</span>
                 <div className="flex-1 h-px bg-gray-200" />
                 <Pill tone="purple">
-                  {items.length} {pluralizePl(items.length, 'zdarzenie', 'zdarzenia', 'zdarzeń')}
+                  {t('eventCount', { count: items.length })}
                 </Pill>
               </div>
               <AlertList alerts={items} />

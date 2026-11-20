@@ -1,5 +1,6 @@
 // Date validation of calendar entries, in the senior's time zone. Date keys are 'YYYY-MM-DD'.
 import { dateKeyInZone, zonedDateTimeToIso } from '../features/seniors/senior-time';
+import { i18n } from '../i18n';
 
 export const MAX_YEARS_AHEAD = 5;
 export const MAX_RECURRENCE_COUNT = 500;
@@ -48,10 +49,10 @@ export const validateEntryDate = ({
   now?: number;
   allowPast?: boolean;
 }): string | undefined => {
-  if (date === '') return 'Wybierz datę.';
-  if (!isValidDateKey(date)) return 'Nieprawidłowa data.';
-  if (!allowPast && date < todayKey(timeZone, now)) return 'Nie można dodać wpisu w przeszłości.';
-  if (date > maxDateKey(timeZone, now)) return `Data może być najwyżej ${MAX_YEARS_AHEAD} lat do przodu.`;
+  if (date === '') return i18n.t('validation:date.required');
+  if (!isValidDateKey(date)) return i18n.t('validation:date.invalid');
+  if (!allowPast && date < todayKey(timeZone, now)) return i18n.t('validation:date.past');
+  if (date > maxDateKey(timeZone, now)) return i18n.t('validation:date.tooFar', { count: MAX_YEARS_AHEAD });
   return undefined;
 };
 
@@ -72,10 +73,10 @@ export const validateEntryTime = ({
   allowPast?: boolean;
 }): string | undefined => {
   if (isAllDay) return undefined;
-  if (time === '') return 'Wybierz godzinę.';
-  if (!TIME_PATTERN.test(time)) return 'Nieprawidłowa godzina.';
+  if (time === '') return i18n.t('validation:time.required');
+  if (!TIME_PATTERN.test(time)) return i18n.t('validation:time.invalid');
   if (allowPast || !isValidDateKey(date) || date !== todayKey(timeZone, now)) return undefined;
-  if (Date.parse(zonedDateTimeToIso(date, time, timeZone)) <= now) return 'Ta godzina już minęła.';
+  if (Date.parse(zonedDateTimeToIso(date, time, timeZone)) <= now) return i18n.t('validation:time.past');
   return undefined;
 };
 
@@ -108,21 +109,21 @@ export const validateRecurrence = ({
   const max = MAX_INTERVAL[frequency];
   const intervalNumber = parseWholeNumber(interval);
   if (intervalNumber === null || intervalNumber < 1 || intervalNumber > max) {
-    errors.interval = `Podaj liczbę całkowitą od 1 do ${max}.`;
+    errors.interval = i18n.t('validation:wholeNumberRange', { max });
   }
 
   if (end === 'UNTIL') {
-    if (until === '') errors.until = 'Wybierz datę zakończenia.';
-    else if (!isValidDateKey(until)) errors.until = 'Nieprawidłowa data zakończenia.';
-    else if (date !== '' && until < date) errors.until = 'Data zakończenia nie może być przed datą rozpoczęcia.';
-    else if (until < todayKey(timeZone, now)) errors.until = 'Data zakończenia nie może być w przeszłości.';
-    else if (until > maxDateKey(timeZone, now)) errors.until = `Data zakończenia może być najwyżej ${MAX_YEARS_AHEAD} lat do przodu.`;
+    if (until === '') errors.until = i18n.t('validation:until.required');
+    else if (!isValidDateKey(until)) errors.until = i18n.t('validation:until.invalid');
+    else if (date !== '' && until < date) errors.until = i18n.t('validation:until.beforeStart');
+    else if (until < todayKey(timeZone, now)) errors.until = i18n.t('validation:until.past');
+    else if (until > maxDateKey(timeZone, now)) errors.until = i18n.t('validation:until.tooFar', { count: MAX_YEARS_AHEAD });
   }
 
   if (end === 'COUNT') {
     const countNumber = parseWholeNumber(count);
     if (countNumber === null || countNumber < 1 || countNumber > MAX_RECURRENCE_COUNT) {
-      errors.count = `Podaj liczbę całkowitą od 1 do ${MAX_RECURRENCE_COUNT}.`;
+      errors.count = i18n.t('validation:wholeNumberRange', { max: MAX_RECURRENCE_COUNT });
     }
   }
   return errors;

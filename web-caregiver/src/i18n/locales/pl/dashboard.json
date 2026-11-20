@@ -1,0 +1,25 @@
+{
+  "greeting": "Dzień dobry, {{name}}",
+  "greetingFallback": "Dzień dobry, Opiekunie",
+  "subtitle": "Przegląd stanu",
+  "behavioralAnalysis": "ANALIZA BEHAWIORALNA AI",
+  "trend": {
+    "UP": "Wzrost",
+    "DOWN": "Spadek",
+    "FLAT": "Stabilnie"
+  },
+  "alertsTitle": "POWIADOMIENIA I ALERTY",
+  "newCount": "{{count}} nowe",
+  "noNewAlerts": "Brak nowych powiadomień",
+  "todayCount": "{{count}} dziś",
+  "loadingReminders": "Ładowanie przypomnień…",
+  "noRemindersToday": "Brak przypomnień na dziś",
+  "morning": {
+    "title": "PORANNE PRZYWITANIE",
+    "missing": "Brak",
+    "waiting": "Oczekiwanie",
+    "received": "Przywitanie odebrane o {{time}}",
+    "missingUntil": "Brak porannego przywitania do {{time}}",
+    "pending": "Jeszcze nie odznaczono, alert o {{time}}"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "invalidData": "Serwer odrzucił wprowadzone dane. Sprawdź formularz.",
+  "network": "Nie udało się połączyć z serwerem. Spróbuj ponownie później.",
+  "popupBlocked": "Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna i spróbuj ponownie.",
+  "load": {
+    "alerts": "Nie udało się pobrać powiadomień. Spróbuj ponownie.",
+    "reminders": "Nie udało się pobrać przypomnień. Spróbuj ponownie.",
+    "wakeUp": "Nie udało się pobrać porannego przywitania. Spróbuj ponownie.",
+    "entry": "Nie udało się pobrać wpisu. Spróbuj ponownie."
+  }
+}

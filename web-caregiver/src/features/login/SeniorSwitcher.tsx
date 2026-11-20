@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, ChevronDown, RotateCw, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniors } from '../seniors/seniors-context';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
@@ -15,6 +16,7 @@ export const SeniorSwitcher = ({
   onNavigate?: () => void;
   variant?: 'sidebar' | 'topbar';
 }) => {
+  const { t } = useTranslation(['seniors', 'common', 'layout']);
   const { seniors, selectedSenior: selected, isLoading, loadFailed, reloadSeniors } = useSeniors();
   const { select: selectSenior, popup } = useSelectSeniorWithPopup();
   const [isOpen, setIsOpen] = useState(false);
@@ -23,10 +25,10 @@ export const SeniorSwitcher = ({
   const selectedId = selected?.id ?? null;
 
   const placeholderLabel = isLoading
-    ? 'Ładowanie…'
+    ? t('common:loading')
     : loadFailed
-      ? 'Nie udało się pobrać podopiecznych'
-      : 'Brak podopiecznych';
+      ? t('switcher.loadError')
+      : t('switcher.empty');
 
   useDismiss(containerRef, isOpen, setIsOpen);
 
@@ -49,7 +51,7 @@ export const SeniorSwitcher = ({
         onClick={() => setIsOpen((open) => !open)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label={isTopbar ? `Podopieczny: ${selected ? getSeniorFullName(selected) : placeholderLabel}` : undefined}
+        aria-label={isTopbar ? t('switcher.trigger', { name: selected ? getSeniorFullName(selected) : placeholderLabel }) : undefined}
         className={
           isTopbar
             ? 'max-w-full flex items-center gap-2 rounded-xl py-1 pl-1 pr-2 text-left text-gray-800 cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20'
@@ -78,7 +80,7 @@ export const SeniorSwitcher = ({
           </span>
         ) : (
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] uppercase tracking-wide text-gray-300">Podopieczny</p>
+            <p className="text-[11px] uppercase tracking-wide text-gray-300">{t('switcher.label')}</p>
             <p className="font-semibold text-sm leading-snug wrap-break-word">
               {selected ? getSeniorFullName(selected) : placeholderLabel}
             </p>
@@ -100,7 +102,7 @@ export const SeniorSwitcher = ({
           className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-300 cursor-pointer transition-colors hover:bg-[#4A2470] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
         >
           <RotateCw size={14} />
-          Spróbuj ponownie
+          {t('common:retry')}
         </button>
       )}
 
@@ -139,7 +141,7 @@ export const SeniorSwitcher = ({
             to={ROUTES.seniors}
             onClick={handleManageSeniors}
             icon={<Users size={15} strokeWidth={1.75} />}
-            label="Zarządzaj seniorami"
+            label={t('layout:routes.seniors')}
             className="border-t border-gray-100"
           />
         </div>

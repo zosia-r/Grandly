@@ -1,0 +1,60 @@
+{
+  "title": "AI Reports — Early Detection of Cognitive Impairment",
+  "subtitle": "Behavioral and acoustic analysis",
+  "period": {
+    "last6Months": "Last 6 months"
+  },
+  "status": {
+    "OK": "Normal",
+    "MONITOR": "Monitor",
+    "WARNING": "Warning"
+  },
+  "anomalyTrend": {
+    "UP": "up vs. last week",
+    "DOWN": "down vs. last week",
+    "FLAT": "no change"
+  },
+  "metrics": {
+    "voiceScore": "Voice analysis score",
+    "behavioralDeviation": "Behavioral deviation",
+    "modelConfidence": "ML model confidence",
+    "systemOk": "System OK",
+    "modelVersion": "Model {{version}}",
+    "weeklyAnomalies": "Weekly anomalies",
+    "pointsPer30Days": "{{value}} pts / 30 days",
+    "percentPer30Days": "{{value}}% / 30 days"
+  },
+  "threshold": "Threshold",
+  "voice": {
+    "title": "Voice Analysis",
+    "nounPronounRatio": "Noun/pronoun ratio",
+    "vocabularyRichness": "Vocabulary richness",
+    "pauseFrequency": "Acoustic pause frequency",
+    "description": "Trend of linguistic indicators from voice messages · index 0–100 (higher = healthier)",
+    "alertTitle": "ML analysis:"
+  },
+  "telemetry": {
+    "title": "UI Behavioral Telemetry",
+    "normal": "Normal",
+    "anomaly": "Anomaly",
+    "description": "Anomalies in smartphone use · 12 weeks",
+    "reactionTime": "NAVIGATION REACTION TIME (MS)",
+    "reactionThreshold": "Threshold: {{value}} ms",
+    "typingSpeed": "TYPING SPEED (CHARS/MIN)",
+    "typingThreshold": "Threshold: {{value}} chars/min",
+    "alertTitle": "Anomalies detected:"
+  },
+  "stability": {
+    "title": "Cognitive stability score",
+    "zones": {
+      "normal": "Normal",
+      "monitor": "Monitoring",
+      "consultation": "Consultation"
+    },
+    "mlDeviation": "ML behavioral deviation",
+    "trend30d": "Trend (30 days)",
+    "lastAnalysis": "Last analysis",
+    "alertTitle": "Needs monitoring",
+    "alertText": "The value {{score}}% is approaching the {{threshold}}% threshold (neurological consultation)."
+  }
+}

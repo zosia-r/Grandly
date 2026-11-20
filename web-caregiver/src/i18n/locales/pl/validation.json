@@ -1,0 +1,81 @@
+{
+  "allowedChars": "litery, cyfry, spacje i znaki . , : ; ! ? ( ) - – ' \" „ ” / + %",
+  "firstName": {
+    "required": "Podaj imię.",
+    "pattern": "Imię może zawierać tylko litery, spację, myślnik i apostrof.",
+    "tooShort_one": "Imię musi mieć co najmniej {{count}} znak.",
+    "tooShort_few": "Imię musi mieć co najmniej {{count}} znaki.",
+    "tooShort_many": "Imię musi mieć co najmniej {{count}} znaków.",
+    "tooShort_other": "Imię musi mieć co najmniej {{count}} znaku.",
+    "tooLong_one": "Imię może mieć najwyżej {{count}} znak.",
+    "tooLong_few": "Imię może mieć najwyżej {{count}} znaki.",
+    "tooLong_many": "Imię może mieć najwyżej {{count}} znaków.",
+    "tooLong_other": "Imię może mieć najwyżej {{count}} znaku."
+  },
+  "lastName": {
+    "required": "Podaj nazwisko.",
+    "pattern": "Nazwisko może zawierać tylko litery, spację, myślnik i apostrof.",
+    "tooShort_one": "Nazwisko musi mieć co najmniej {{count}} znak.",
+    "tooShort_few": "Nazwisko musi mieć co najmniej {{count}} znaki.",
+    "tooShort_many": "Nazwisko musi mieć co najmniej {{count}} znaków.",
+    "tooShort_other": "Nazwisko musi mieć co najmniej {{count}} znaku.",
+    "tooLong_one": "Nazwisko może mieć najwyżej {{count}} znak.",
+    "tooLong_few": "Nazwisko może mieć najwyżej {{count}} znaki.",
+    "tooLong_many": "Nazwisko może mieć najwyżej {{count}} znaków.",
+    "tooLong_other": "Nazwisko może mieć najwyżej {{count}} znaku."
+  },
+  "sex": {
+    "required": "Wybierz płeć."
+  },
+  "entryTitle": {
+    "required": "Podaj tytuł.",
+    "pattern": "Tytuł może zawierać tylko $t(allowedChars).",
+    "tooShort_one": "Tytuł musi mieć co najmniej {{count}} znak.",
+    "tooShort_few": "Tytuł musi mieć co najmniej {{count}} znaki.",
+    "tooShort_many": "Tytuł musi mieć co najmniej {{count}} znaków.",
+    "tooShort_other": "Tytuł musi mieć co najmniej {{count}} znaku.",
+    "tooLong_one": "Tytuł może mieć najwyżej {{count}} znak.",
+    "tooLong_few": "Tytuł może mieć najwyżej {{count}} znaki.",
+    "tooLong_many": "Tytuł może mieć najwyżej {{count}} znaków.",
+    "tooLong_other": "Tytuł może mieć najwyżej {{count}} znaku."
+  },
+  "entryDescription": {
+    "pattern": "Opis może zawierać tylko $t(allowedChars).",
+    "tooLong_one": "Opis może mieć najwyżej {{count}} znak.",
+    "tooLong_few": "Opis może mieć najwyżej {{count}} znaki.",
+    "tooLong_many": "Opis może mieć najwyżej {{count}} znaków.",
+    "tooLong_other": "Opis może mieć najwyżej {{count}} znaku."
+  },
+  "phoneNumber": "Podaj poprawny numer telefonu (7–15 cyfr).",
+  "date": {
+    "required": "Wybierz datę.",
+    "invalid": "Nieprawidłowa data.",
+    "past": "Nie można dodać wpisu w przeszłości.",
+    "tooFar_one": "Data może być najwyżej {{count}} rok do przodu.",
+    "tooFar_few": "Data może być najwyżej {{count}} lata do przodu.",
+    "tooFar_many": "Data może być najwyżej {{count}} lat do przodu.",
+    "tooFar_other": "Data może być najwyżej {{count}} roku do przodu."
+  },
+  "time": {
+    "required": "Wybierz godzinę.",
+    "invalid": "Nieprawidłowa godzina.",
+    "past": "Ta godzina już minęła."
+  },
+  "until": {
+    "required": "Wybierz datę zakończenia.",
+    "invalid": "Nieprawidłowa data zakończenia.",
+    "beforeStart": "Data zakończenia nie może być przed datą rozpoczęcia.",
+    "past": "Data zakończenia nie może być w przeszłości.",
+    "tooFar_one": "Data zakończenia może być najwyżej {{count}} rok do przodu.",
+    "tooFar_few": "Data zakończenia może być najwyżej {{count}} lata do przodu.",
+    "tooFar_many": "Data zakończenia może być najwyżej {{count}} lat do przodu.",
+    "tooFar_other": "Data zakończenia może być najwyżej {{count}} roku do przodu."
+  },
+  "wholeNumberRange": "Podaj liczbę całkowitą od 1 do {{max}}.",
+  "photo": {
+    "type": "Wybierz zdjęcie JPG, PNG lub WebP.",
+    "tooLarge": "Zdjęcie może mieć najwyżej {{size}} MB.",
+    "invalid": "Plik nie jest poprawnym zdjęciem.",
+    "readError": "Nie udało się wczytać zdjęcia."
+  }
+}

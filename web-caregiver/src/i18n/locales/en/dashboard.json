@@ -1,0 +1,25 @@
+{
+  "greeting": "Hello, {{name}}",
+  "greetingFallback": "Hello, Caregiver",
+  "subtitle": "Overview",
+  "behavioralAnalysis": "AI BEHAVIORAL ANALYSIS",
+  "trend": {
+    "UP": "Rising",
+    "DOWN": "Falling",
+    "FLAT": "Stable"
+  },
+  "alertsTitle": "NOTIFICATIONS AND ALERTS",
+  "newCount": "{{count}} new",
+  "noNewAlerts": "No new notifications",
+  "todayCount": "{{count}} today",
+  "loadingReminders": "Loading reminders…",
+  "noRemindersToday": "No reminders for today",
+  "morning": {
+    "title": "MORNING CHECK-IN",
+    "missing": "Missing",
+    "waiting": "Waiting",
+    "received": "Check-in received at {{time}}",
+    "missingUntil": "No morning check-in by {{time}}",
+    "pending": "Not checked in yet, alert at {{time}}"
+  }
+}

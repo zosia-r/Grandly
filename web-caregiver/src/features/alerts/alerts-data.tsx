@@ -1,9 +1,10 @@
 import React from 'react';
-import type { Option } from '../../components/ui';
 import type { Tone } from '../../components/tone';
 import { AlertTriangle, CalendarX, Clock, Sunrise } from 'lucide-react';
 import type { AlertOccurrence, AlertResponse, AlertType } from '../../api/alerts';
 import { dateKeyInZone, timeInZone } from '../seniors/senior-time';
+import { i18n } from '../../i18n';
+import { formatDate } from '../../i18n/format';
 
 export type { AlertType };
 
@@ -19,31 +20,27 @@ export interface AlertItem {
   seniorId: string;
   type: AlertType;
   severity: Severity;
-  categoryLabel: string;
-  title: string;
   timestamp: string; // ISO 8601
   isRead: boolean;
   occurrence: AlertOccurrence | null;
 }
-
-const alertTexts: Record<AlertType, { label: string; title: (task: string) => string }> = {
-  SOS: { label: 'PILNE - SOS', title: () => 'Naciśnięto przycisk SOS. Sprawdź, co się dzieje.' },
-  MISSED_TASK: { label: 'ZADANIE - NIEWYKONANE', title: (task) => `Zadanie „${task}” nie zostało potwierdzone.` },
-  LATE_COMPLETION: { label: 'ZADANIE - PO CZASIE', title: (task) => `Zadanie „${task}” potwierdzono z opóźnieniem.` },
-  NO_WAKE_UP: { label: 'PORANNA AKTYWNOŚĆ', title: () => 'Brak potwierdzenia porannej aktywności.' },
-};
 
 export const toAlertItem = (alert: AlertResponse): AlertItem => ({
   id: alert.id,
   seniorId: alert.senior.id,
   type: alert.type,
   severity: alert.type === 'SOS' ? 'CRITICAL' : 'WARNING',
-  categoryLabel: alertTexts[alert.type].label,
-  title: alertTexts[alert.type].title(alert.occurrence?.title ?? ''),
   timestamp: alert.created_at,
   isRead: alert.read_at !== null,
   occurrence: alert.occurrence,
 });
+
+// Texts are resolved on render (not stored in AlertItem), so the cached alerts follow a language change.
+// Keep in sync with describeAlert in public/sw.js
+export const alertCategoryLabel = (alert: AlertItem): string => i18n.t(`alerts:types.${alert.type}.label`);
+
+export const alertTitle = (alert: AlertItem): string =>
+  i18n.t(`alerts:types.${alert.type}.title`, { task: alert.occurrence?.title ?? '' });
 
 export interface NewAlertMessage {
   type: 'NEW_ALERT';
@@ -57,17 +54,9 @@ export const alertIcon: Record<AlertType, React.ReactNode> = {
   NO_WAKE_UP: <Sunrise size={16} />,
 };
 
-export const severityOptions: Option<SeverityFilter>[] = [
-  { value: 'ALL', label: 'Wszystkie priorytety' },
-  { value: 'CRITICAL', label: 'Pilne' },
-  { value: 'WARNING', label: 'Ostrzeżenia' },
-];
-
-export const dateOptions: Option<DateFilter>[] = [
-  { value: 'ALL', label: 'Wszystkie daty' },
-  { value: 'TODAY', label: 'Dziś' },
-  { value: 'YESTERDAY', label: 'Wczoraj' },
-];
+// Labels in alerts:filters.severity.<value> and alerts:filters.date.<value>
+export const SEVERITY_FILTERS: SeverityFilter[] = ['ALL', 'CRITICAL', 'WARNING'];
+export const DATE_FILTERS: DateFilter[] = ['ALL', 'TODAY', 'YESTERDAY'];
 
 export const formatAlertTime = (iso: string, timeZone: string) => timeInZone(iso, timeZone);
 
@@ -81,11 +70,9 @@ const alertDaysAgo = (alert: AlertItem, referenceDateIso: string, timeZone: stri
 
 export const formatGroupLabel = (dateIso: string, referenceDateIso: string) => {
   const diff = daysAgo(dateIso, referenceDateIso);
-  if (diff === 0) return 'DZIŚ';
-  if (diff === 1) return 'WCZORAJ';
-  return new Date(dateIso)
-    .toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })
-    .toUpperCase();
+  if (diff === 0) return i18n.t('today').toUpperCase();
+  if (diff === 1) return i18n.t('yesterday').toUpperCase();
+  return formatDate(new Date(dateIso), { day: 'numeric', month: 'long' }).toUpperCase();
 };
 
 const dateFilterDays: Record<Exclude<DateFilter, 'ALL'>, number> = { TODAY: 0, YESTERDAY: 1 };
@@ -111,11 +98,4 @@ export const groupAlertsByDate = (filteredAlerts: AlertItem[], referenceDate: st
     map.get(label)!.push(alert);
   }
   return Array.from(map.entries());
-};
-
-export const pluralizePl = (n: number, one: string, few: string, many: string) => {
-  if (n === 1) return one;
-  const lastTwo = n % 100;
-  const last = n % 10;
-  return last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? few : many;
 };

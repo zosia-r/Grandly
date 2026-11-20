@@ -1,19 +1,15 @@
 import { useState } from 'react';
 import { CalendarOff, CalendarX } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Modal, OptionCardGroup, PrimaryButton, SecondaryButton, type IconOption } from '../../components/ui';
 import { describeApiError } from '../../api/errors';
 import type { DeleteScope } from './calendar-data';
 
 type SeriesScope = Exclude<DeleteScope, 'ALL'>;
 
-const scopeOptions: IconOption<SeriesScope>[] = [
-  { value: 'OCCURRENCE', label: 'Tylko to wystąpienie', icon: <CalendarX size={24} /> },
-  { value: 'SERIES', label: 'Zakończ serię', icon: <CalendarOff size={24} /> },
-];
-
-const SCOPE_HINT: Record<SeriesScope, string> = {
-  OCCURRENCE: 'Pozostałe wystąpienia zostaną bez zmian.',
-  SERIES: 'To i wszystkie kolejne wystąpienia zostaną usunięte. Wcześniejsze pozostaną w historii.',
+const SCOPE_ICON: Record<SeriesScope, React.ReactNode> = {
+  OCCURRENCE: <CalendarX size={24} />,
+  SERIES: <CalendarOff size={24} />,
 };
 
 export const DeleteEntryDialog = ({
@@ -28,7 +24,13 @@ export const DeleteEntryDialog = ({
   onConfirm: (scope: DeleteScope) => Promise<void>;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation(['calendar', 'common']);
   const [scope, setScope] = useState<SeriesScope>('OCCURRENCE');
+  const scopeOptions: IconOption<SeriesScope>[] = (Object.keys(SCOPE_ICON) as SeriesScope[]).map((value) => ({
+    value,
+    label: t(`delete.scope.${value}.label`),
+    icon: SCOPE_ICON[value],
+  }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -40,7 +42,7 @@ export const DeleteEntryDialog = ({
       await onConfirm(scope);
     } catch (err) {
       console.error('Failed to delete calendar entry:', err);
-      setSubmitError(describeApiError(err, 'Nie udało się usunąć. Spróbuj ponownie.'));
+      setSubmitError(describeApiError(err, t('delete.error')));
       setIsSubmitting(false);
     }
   };
@@ -50,18 +52,18 @@ export const DeleteEntryDialog = ({
       <div className="flex flex-col gap-5">
         <div className="text-center">
           <h2 id="delete-entry-title" className="text-xl font-bold text-[#3A1A5C]">
-            Usunąć z kalendarza?
+            {t('delete.title')}
           </h2>
-          <p className="text-sm text-gray-500 mt-1 wrap-break-word">„{title}”</p>
+          <p className="text-sm text-gray-500 mt-1 wrap-break-word">{t('common:quoted', { text: title })}</p>
         </div>
 
         {isRecurring ? (
           <div className="flex flex-col gap-2">
             <OptionCardGroup value={scope} onChange={setScope} options={scopeOptions} className="grid-cols-2" />
-            <p className="text-xs text-slate-500">{SCOPE_HINT[scope]}</p>
+            <p className="text-xs text-slate-500">{t(`delete.scope.${scope}.hint`)}</p>
           </div>
         ) : (
-          <p className="text-sm text-center text-gray-600">Tej operacji nie można cofnąć.</p>
+          <p className="text-sm text-center text-gray-600">{t('common:cannotUndo')}</p>
         )}
 
         {submitError && (
@@ -71,9 +73,9 @@ export const DeleteEntryDialog = ({
         )}
 
         <div className="flex justify-end gap-3 pt-5 border-t border-gray-100">
-          <SecondaryButton onClick={onClose}>Anuluj</SecondaryButton>
+          <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>
           <PrimaryButton onClick={handleConfirm} disabled={isSubmitting}>
-            {isSubmitting ? 'Usuwanie…' : 'Usuń'}
+            {isSubmitting ? t('common:deleting') : t('common:delete')}
           </PrimaryButton>
         </div>
       </div>

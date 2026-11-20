@@ -7,10 +7,9 @@ export const ROUTES = {
   login: '/logowanie',
 } as const;
 
-export const ROUTE_LABELS: Record<string, string> = {
-  [ROUTES.dashboard]: 'Dashboard',
-  [ROUTES.alerts]: 'Powiadomienia',
-  [ROUTES.calendar]: 'Kalendarz & Leki',
-  [ROUTES.reports]: 'Raporty Zdrowotne',
-  [ROUTES.seniors]: 'Zarządzaj seniorami',
-};
+export type RouteName = keyof typeof ROUTES;
+
+// Page titles are translated in the layout namespace under routes.<name>
+export const ROUTE_NAMES: Record<string, RouteName> = Object.fromEntries(
+  Object.entries(ROUTES).map(([name, path]) => [path, name as RouteName]),
+);

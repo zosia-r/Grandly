@@ -119,7 +119,7 @@ export const buildRrule = (r: RecurrenceInput): string => {
   const parts = [`FREQ=${r.frequency}`];
   if (r.interval > 1) parts.push(`INTERVAL=${r.interval}`);
   if (r.frequency === 'WEEKLY' && r.byDay.length > 0) {
-    const days = (Object.keys(WEEKDAY_LABEL) as Weekday[]).filter((d) => r.byDay.includes(d));
+    const days = WEEKDAYS.filter((d) => r.byDay.includes(d));
     parts.push(`BYDAY=${days.join(',')}`);
   }
   if (r.end === 'UNTIL') parts.push(`UNTIL=${r.until.replaceAll('-', '')}T235959`);
@@ -132,14 +132,14 @@ export const parseRrule = (rrule: string): RecurrenceInput | null => {
   const fields = Object.fromEntries(rrule.split(';').map((part) => part.split('=') as [string, string]));
   const known = new Set(['FREQ', 'INTERVAL', 'BYDAY', 'UNTIL', 'COUNT']);
   if (Object.keys(fields).some((key) => !known.has(key))) return null;
-  if (!(fields.FREQ in RECURRENCE_UNIT)) return null;
+  if (!(RECURRENCE_FREQUENCIES as string[]).includes(fields.FREQ)) return null;
 
   const until = fields.UNTIL?.match(/^(\d{4})(\d{2})(\d{2})(T\d{6})?$/);
   if (fields.UNTIL !== undefined && !until) return null;
   const isWholeNumber = (value: string | undefined) => value === undefined || /^[1-9]\d{0,3}$/.test(value);
   if (!isWholeNumber(fields.INTERVAL) || !isWholeNumber(fields.COUNT)) return null;
   const byDay = fields.BYDAY ? fields.BYDAY.split(',') : [];
-  if (byDay.some((day) => !(day in WEEKDAY_LABEL))) return null;
+  if (byDay.some((day) => !(WEEKDAYS as string[]).includes(day))) return null;
 
   return {
     frequency: fields.FREQ as RecurrenceFrequency,
@@ -160,13 +160,6 @@ export const endRruleBefore = (rrule: string, dateKey: string): string => {
   return [...kept, `UNTIL=${until.replaceAll('-', '')}T235959`].join(';');
 };
 
-// Polish plural form: 1 tydzień, 2 tygodnie, 5 tygodni
-export const pluralPl = (n: number, [one, few, many]: readonly [string, string, string]) => {
-  if (n === 1) return one;
-  const lastDigit = n % 10;
-  const lastTwo = n % 100;
-  return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
-};
 export const computeProgress = (items: DailyPlanItem[]) => {
   const reminders = items.filter((item) => item.requiresConfirmation);
   return { completed: reminders.filter((item) => item.isCompleted).length, total: reminders.length };
@@ -210,47 +203,14 @@ export const EVENT_TONE: Record<EventType, Tone> = {
   OTHER: 'lightPurple',
 };
 
-export const EVENT_LABEL: Record<EventType, string> = {
-  DOCTOR: 'Wizyty lekarskie',
-  BIRTHDAY: 'Urodziny',
-  OTHER: 'Inne wydarzenia',
-};
+// Order of the options and of the legend; labels are in the calendar namespace
+export const EVENT_TYPES: EventType[] = ['DOCTOR', 'BIRTHDAY', 'OTHER'];
 
-export const EVENT_TYPE_LABEL: Record<EventType, string> = {
-  DOCTOR: 'Wizyta u lekarza',
-  BIRTHDAY: 'Urodziny',
-  OTHER: 'Inne',
-};
+export const REMINDER_TYPES: ReminderType[] = ['MEASUREMENT', 'MEDICATION', 'OTHER'];
 
-export const RECURRENCE_UNIT: Record<RecurrenceFrequency, readonly [string, string, string]> = {
-  DAILY: ['dzień', 'dni', 'dni'],
-  WEEKLY: ['tydzień', 'tygodnie', 'tygodni'],
-  MONTHLY: ['miesiąc', 'miesiące', 'miesięcy'],
-  YEARLY: ['rok', 'lata', 'lat'],
-};
+export const RECURRENCE_FREQUENCIES: RecurrenceFrequency[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'];
 
-// Locative after "Po": po 1 razie, po 2 razach, po 5 razach
-export const RECURRENCE_COUNT_UNIT = ['razie', 'razach', 'razach'] as const;
+// Week order, also used for BYDAY
+export const WEEKDAYS: Weekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
-// Key order is the week order, also used for BYDAY
-export const WEEKDAY_LABEL: Record<Weekday, string> = {
-  MO: 'Pn',
-  TU: 'Wt',
-  WE: 'Śr',
-  TH: 'Cz',
-  FR: 'Pt',
-  SA: 'So',
-  SU: 'Nd',
-};
-
-export const RECURRENCE_END_LABEL: Record<RecurrenceEnd, string> = {
-  NEVER: 'Nigdy',
-  UNTIL: 'W dniu',
-  COUNT: 'Po',
-};
-
-export const REMINDER_TYPE_LABEL: Record<ReminderType, string> = {
-  MEASUREMENT: 'Pomiar',
-  MEDICATION: 'Lek',
-  OTHER: 'Aktywność',
-};
+export const RECURRENCE_ENDS: RecurrenceEnd[] = ['NEVER', 'UNTIL', 'COUNT'];

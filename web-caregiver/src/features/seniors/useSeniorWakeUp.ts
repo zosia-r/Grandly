@@ -2,10 +2,10 @@ import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSeniorWakeUps } from "../../api/wake-ups";
 import { describeApiError } from "../../api/errors";
+import { useTranslation } from "react-i18next";
 import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";
 
-const LOAD_ERROR = "Nie udało się pobrać porannego przywitania. Spróbuj ponownie.";
 
 // The selected senior's morning check-in on one day (date key in the senior's zone).
 // Not fetched when the senior has no wake-up alert set
@@ -25,13 +25,14 @@ export const useSeniorWakeUp = (dayKey: string) => {
   const reload = useCallback(() => void refetch(), [refetch]);
 
   const { data, error, isPending } = query;
+  const { t } = useTranslation('errors');
   return useMemo(
     () => ({
       wakeUp: data ?? null,
       loading: enabled && isPending,
-      error: error && data === undefined ? describeApiError(error, LOAD_ERROR) : null,
+      error: error && data === undefined ? describeApiError(error, t("load.wakeUp")) : null,
       reload,
     }),
-    [data, error, isPending, enabled, reload]
+    [data, error, isPending, enabled, reload, t]
   );
 };

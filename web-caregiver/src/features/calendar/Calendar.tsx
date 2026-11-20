@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ReactCalendar from 'react-calendar';
+import { useTranslation } from 'react-i18next';
 import 'react-calendar/dist/Calendar.css';
 import './Calendar.css'
 import { CheckCircle2, Circle, CalendarX, Plus } from 'lucide-react';
@@ -7,8 +8,10 @@ import { Card, SectionHeader, Pill, IconTile, Dot, PageContainer, PageHeader, Pr
 import { getTone } from '../../components/tone';
 import { CategoryIcon } from '../../components/CategoryIcon';
 
-import { type DailyPlanItem, type EventType, EVENT_TONE, EVENT_LABEL } from './calendar-data';
+import { type DailyPlanItem, EVENT_TONE, EVENT_TYPES } from './calendar-data';
 import { formatDateKey } from './calendar-utils';
+import { formatDate } from '../../i18n/format';
+import { useIntlLocale } from '../../i18n/useIntlLocale';
 import { useCalendar } from './calendar-context';
 import { CalendarAddModal } from './CalendarEntryModal';
 import { CalendarEditModal } from './CalendarEditModal';
@@ -17,6 +20,8 @@ import { useSeniors } from '../seniors/seniors-context';
 type CalendarValue = Date | null | [Date | null, Date | null];
 
 export const Calendar: React.FC = () => {
+  const { t } = useTranslation(['calendar', 'layout']);
+  const locale = useIntlLocale();
   const { eventsByDate, getDailyPlan, setVisibleMonth, loading, error, reload } = useCalendar();
   const { isLoading: seniorLoading } = useSeniors();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
@@ -24,7 +29,7 @@ export const Calendar: React.FC = () => {
   const [editedItem, setEditedItem] = useState<DailyPlanItem | null>(null);
 
   const selectedDateKey = formatDateKey(selectedDate);
-  const selectedDateLabel = selectedDate.toLocaleDateString('pl-PL', {
+  const selectedDateLabel = formatDate(selectedDate, {
     day: 'numeric',
     month: 'long'
   });
@@ -41,11 +46,11 @@ export const Calendar: React.FC = () => {
     <PageContainer>
       {/* HEADER */}
       <PageHeader
-        title="Kalendarz"
-        subtitle="Kalendarz i szczegółowy plan dnia"
+        title={t('layout:nav.calendar')}
+        subtitle={t('subtitle')}
       >
         <PrimaryButton icon={<Plus size={16} />} onClick={() => setIsAddOpen(true)}>
-          Dodaj do kalendarza
+          {t('add.title')}
         </PrimaryButton>
       </PageHeader>
 
@@ -58,7 +63,7 @@ export const Calendar: React.FC = () => {
             {/* CUSTOM CALENDAR WRAPPER */}
             <div className="custom-calendar-wrapper">
               <ReactCalendar
-                locale="pl-PL"
+                locale={locale}
                 value={selectedDate}
                 onChange={handleDateChange}
                 onActiveStartDateChange={({ activeStartDate }) => {
@@ -83,11 +88,11 @@ export const Calendar: React.FC = () => {
 
             {/* LEGEND */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-6 pt-6 border-t border-gray-100">
-              <span className="text-xs font-semibold text-gray-400 tracking-wider">LEGENDA:</span>
-              {(Object.keys(EVENT_LABEL) as EventType[]).map((type) => (
+              <span className="text-xs font-semibold text-gray-400 tracking-wider">{t('legend')}</span>
+              {EVENT_TYPES.map((type) => (
                 <span key={type} className="flex items-center gap-2 text-sm text-gray-600">
                   <Dot tone={EVENT_TONE[type]} className="w-2.5 h-2.5" />
-                  {EVENT_LABEL[type]}
+                  {t(`eventLegend.${type}`)}
                 </span>
               ))}
             </div>
@@ -98,19 +103,19 @@ export const Calendar: React.FC = () => {
         <div className="lg:col-span-1 flex flex-col gap-6">
           <Card>
             <SectionHeader
-              title={`PLAN DNIA`}
+              title={t('dayPlan')}
               subtitle={`${selectedDateLabel}`}
               badge={
                 <Pill tone="purple">
-                  {dayPlanData.progress.completed} / {dayPlanData.progress.total} ukończone
+                  {t('progress', { completed: dayPlanData.progress.completed, total: dayPlanData.progress.total })}
                 </Pill>
               }
             />
 
             {(loading || seniorLoading) && dayPlanData.dailyPlan.length === 0 ? (
-              <LoadingState text="Ładowanie planu…" />
+              <LoadingState text={t('loadingPlan')} />
             ) : dayPlanData.dailyPlan.length === 0 ? (
-              <EmptyState icon={<CalendarX size={32} />} text="Brak zaplanowanych czynności na ten dzień" />
+              <EmptyState icon={<CalendarX size={32} />} text={t('emptyDay')} />
             ) : (
               <div className="flex flex-col gap-1.5 mb-2">
                 {dayPlanData.dailyPlan.map((item) => {
@@ -123,7 +128,7 @@ export const Calendar: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => setEditedItem(item)}
-                      aria-label={`Edytuj: ${item.title}`}
+                      aria-label={t('editItem', { title: item.title })}
                       className={`flex w-full items-center gap-3 px-3 py-2 rounded-xl border text-left cursor-pointer transition-colors hover:bg-[#F7F5FB] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
                         isReminder ? 'border-transparent' : 'border-gray-200 shadow-sm'
                       }`}
@@ -138,7 +143,7 @@ export const Calendar: React.FC = () => {
                         <p className="text-xs text-gray-400 truncate">{item.description}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                        <span className="text-xs font-medium text-gray-400">{item.allDay ? 'Cały dzień' : item.scheduledTime}</span>
+                        <span className="text-xs font-medium text-gray-400">{item.allDay ? t('allDay') : item.scheduledTime}</span>
                         <div className="h-[18px]">
                           {item.requiresConfirmation &&
                             (item.isCompleted ? (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { Trans, useTranslation } from 'react-i18next';
 import { CircleCheck, LoaderCircle, TimerOff } from 'lucide-react';
 import { Modal } from '../../components/ui';
 import logoDark from '../../assets/logo_dark.svg';
@@ -44,7 +45,10 @@ export const PairingQrModal = ({
   senior: Senior;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation(['login', 'common']);
   const [pairing, setPairing] = useState<PairingState>({ status: 'loading' });
+  const seniorName = getSeniorFullName(senior);
+  const nameComponents = { name: <span className="font-medium text-[#2A1045] wrap-break-word" /> };
   const [remainingMs, setRemainingMs] = useState(0);
   // Bumped to request a new code
   const [attempt, setAttempt] = useState(0);
@@ -136,11 +140,10 @@ export const PairingQrModal = ({
             <CircleCheck size={26} strokeWidth={1.75} />
           </div>
           <h2 id="pairing-title" className="mt-4 text-[22px] font-bold tracking-tight text-[#2A1045]">
-            Telefon połączony
+            {t('pairing.paired.title')}
           </h2>
           <p role="status" className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            <span className="font-medium text-[#2A1045] wrap-break-word">{getSeniorFullName(senior)}</span> może
-            już korzystać z aplikacji Grandly na swoim telefonie.
+            <Trans t={t} i18nKey="pairing.paired.text" values={{ name: seniorName }} components={nameComponents} />
           </p>
           <div className="mt-7 flex justify-center">
             <button
@@ -148,7 +151,7 @@ export const PairingQrModal = ({
               onClick={onClose}
               className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
             >
-              Gotowe
+              {t('pairing.done')}
             </button>
           </div>
         </div>
@@ -158,12 +161,10 @@ export const PairingQrModal = ({
             <TimerOff size={26} strokeWidth={1.75} />
           </div>
           <h2 id="pairing-title" className="mt-4 text-[22px] font-bold tracking-tight text-[#2A1045]">
-            {pairing.status === 'expired' ? 'Kod wygasł' : 'Nie udało się wygenerować kodu'}
+            {pairing.status === 'expired' ? t('pairing.expired.title') : t('pairing.error.title')}
           </h2>
           <p role="alert" className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            {pairing.status === 'expired'
-              ? 'Kod nie jest już ważny. Jeśli telefon seniora nie został połączony, wygeneruj nowy kod.'
-              : 'Sprawdź połączenie z internetem i spróbuj ponownie.'}
+            {pairing.status === 'expired' ? t('pairing.expired.text') : t('pairing.error.text')}
           </p>
           <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
             <button
@@ -171,25 +172,24 @@ export const PairingQrModal = ({
               onClick={onClose}
               className="h-11 rounded-xl px-5 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-[#F0EBF7] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
             >
-              Zamknij
+              {t('common:close')}
             </button>
             <button
               type="button"
               onClick={requestNewCode}
               className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
             >
-              Wygeneruj nowy kod
+              {t('pairing.newCode')}
             </button>
           </div>
         </div>
       ) : (
         <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
           <h2 id="pairing-title" className="text-[22px] font-bold tracking-tight text-[#2A1045]">
-            Połącz telefon seniora
+            {t('pairing.title')}
           </h2>
           <p className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            Zeskanuj kod w aplikacji Grandly na telefonie, z którego korzysta{' '}
-            <span className="font-medium text-[#2A1045] wrap-break-word">{getSeniorFullName(senior)}</span>.
+            <Trans t={t} i18nKey="pairing.scan" values={{ name: seniorName }} components={nameComponents} />
           </p>
 
           <div className="mx-auto mt-6 w-fit rounded-2xl border border-[#E3DEF0] bg-white p-4 shadow-[0_12px_32px_rgba(58,26,92,0.08)]">
@@ -208,13 +208,13 @@ export const PairingQrModal = ({
                 </div>
               </div>
             ) : (
-              <div className="flex h-48 w-48 items-center justify-center text-[#8873AD]" aria-label="Generowanie kodu">
+              <div className="flex h-48 w-48 items-center justify-center text-[#8873AD]" aria-label={t('pairing.generating')}>
                 <LoaderCircle size={28} className="animate-spin" />
               </div>
             )}
           </div>
 
-          <p className="mt-5 text-[13px] text-slate-500">Lub wpisz kod ręcznie</p>
+          <p className="mt-5 text-[13px] text-slate-500">{t('pairing.manualCode')}</p>
           <p className="mt-1 h-8 font-mono text-2xl font-semibold tracking-[0.2em] text-[#2A1045]">
             {pairing.status === 'ready' ? formatCode(pairing.code) : ''}
           </p>
@@ -234,13 +234,18 @@ export const PairingQrModal = ({
               className={`mt-2 text-[13px] tabular-nums ${isExpiringSoon ? 'text-rose-600' : 'text-slate-500'}`}
             >
               {pairing.status === 'ready' && remainingMs === 0 ? (
-                'Sprawdzanie połączenia…'
+                t('pairing.checking')
               ) : pairing.status === 'ready' ? (
                 <>
-                  Kod wygaśnie za <span className="font-semibold">{formatRemaining(remainingMs)}</span>
+                  <Trans
+                    t={t}
+                    i18nKey="pairing.expiresIn"
+                    values={{ time: formatRemaining(remainingMs) }}
+                    components={{ time: <span className="font-semibold" /> }}
+                  />
                 </>
               ) : (
-                'Generowanie kodu…'
+                t('pairing.generatingEllipsis')
               )}
             </p>
           </div>

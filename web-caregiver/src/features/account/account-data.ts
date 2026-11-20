@@ -1,5 +1,6 @@
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
-import { validateSeniorForm } from '../seniors/seniors-data';
+import { validatePersonNames } from '../seniors/seniors-data';
+import { i18n } from '../../i18n';
 
 export const CAREGIVER_NAME_MAX_LENGTH = 100;
 
@@ -9,15 +10,15 @@ export const normalizePhoneNumber = (value: string): string => value.replace(/[\
 const PHONE_NUMBER_PATTERN = /^\+?\d{7,15}$/;
 
 export const validateCaregiverForm = (data: CaregiverFormData): CaregiverFieldErrors => {
-  const errors: CaregiverFieldErrors = validateSeniorForm(data);
+  const errors: CaregiverFieldErrors = validatePersonNames(data);
   if (data.phone_number && !PHONE_NUMBER_PATTERN.test(normalizePhoneNumber(data.phone_number))) {
-    errors.phone_number = 'Podaj poprawny numer telefonu (7–15 cyfr).';
+    errors.phone_number = i18n.t('validation:phoneNumber');
   }
   return errors;
 };
 
 export const getCaregiverDisplayName = (caregiver: Caregiver | null): string => {
-  if (!caregiver) return 'Opiekun';
+  if (!caregiver) return i18n.t('caregiver');
   const fullName = [caregiver.first_name, caregiver.last_name].filter(Boolean).join(' ');
   return fullName || caregiver.email;
 };

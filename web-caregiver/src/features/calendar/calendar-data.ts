@@ -134,11 +134,17 @@ export const parseRrule = (rrule: string): RecurrenceInput | null => {
   if (Object.keys(fields).some((key) => !known.has(key))) return null;
   if (!(fields.FREQ in RECURRENCE_UNIT)) return null;
 
-  const until = fields.UNTIL?.match(/^(\d{4})(\d{2})(\d{2})/);
+  const until = fields.UNTIL?.match(/^(\d{4})(\d{2})(\d{2})(T\d{6})?$/);
+  if (fields.UNTIL !== undefined && !until) return null;
+  const isWholeNumber = (value: string | undefined) => value === undefined || /^[1-9]\d{0,3}$/.test(value);
+  if (!isWholeNumber(fields.INTERVAL) || !isWholeNumber(fields.COUNT)) return null;
+  const byDay = fields.BYDAY ? fields.BYDAY.split(',') : [];
+  if (byDay.some((day) => !(day in WEEKDAY_LABEL))) return null;
+
   return {
     frequency: fields.FREQ as RecurrenceFrequency,
     interval: Number(fields.INTERVAL ?? 1),
-    byDay: fields.BYDAY ? (fields.BYDAY.split(',') as Weekday[]) : [],
+    byDay: byDay as Weekday[],
     end: until ? 'UNTIL' : fields.COUNT ? 'COUNT' : 'NEVER',
     until: until ? `${until[1]}-${until[2]}-${until[3]}` : '',
     count: Number(fields.COUNT ?? 10),

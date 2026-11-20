@@ -20,6 +20,26 @@ import {
 import { describeApiError } from '../../api/errors';
 import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
+import { useSeniors } from '../seniors/seniors-context';
+import {
+  ENTRY_DESCRIPTION_MAX_LENGTH,
+  ENTRY_TITLE_MAX_LENGTH,
+  sanitizeMultilineText,
+  sanitizeText,
+  validateEntryDescription,
+  validateEntryTitle,
+} from '../../validation/text';
+import {
+  MAX_INTERVAL,
+  currentTime,
+  MAX_RECURRENCE_COUNT,
+  maxDateKey,
+  parseWholeNumber,
+  todayKey,
+  validateEntryDate,
+  validateEntryTime,
+  validateRecurrence,
+} from '../../validation/datetime';
 import {
   ALL_DAY_TIME,
   EVENT_TYPE_LABEL,
@@ -70,12 +90,6 @@ const WEEKDAYS = Object.keys(WEEKDAY_LABEL) as Weekday[];
 const subLabelClass = 'mb-1.5 block text-[13px] font-medium text-slate-600';
 const subErrorClass = 'mt-1.5 text-xs font-medium text-[#6B4D8C]';
 
-// Positive whole number typed into a number input, or null
-const parsePositive = (value: string) => {
-  const n = Number(value);
-  return Number.isInteger(n) && n >= 1 ? n : null;
-};
-
 // The recurrence fields start from the entry's rule, or from the defaults when it is one-time or not known
 const recurrenceDefaults = (rrule: string | null): RecurrenceInput => ({
   frequency: 'DAILY',
@@ -91,6 +105,8 @@ interface CalendarEntryModalProps {
   heading: string;
   subheading: string;
   initialValues: EntryFormValues;
+  // 'edit' allows keeping a start date that has already passed, e.g. a series started last month
+  mode: 'create' | 'edit';
   // Rejecting keeps the form open with an error message
   onSubmit: (input: NewEntryInput) => Promise<void> | void;
   onClose: () => void;
@@ -103,11 +119,14 @@ export const CalendarEntryModal = ({
   heading,
   subheading,
   initialValues,
+  mode,
   onSubmit,
   onClose,
   footerStart,
 }: CalendarEntryModalProps) => {
   const { categories } = useCalendar();
+  const { selectedSenior } = useSeniors();
+  const timeZone = selectedSenior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [initialRecurrence] = useState(() => recurrenceDefaults(initialValues.rrule));
   const [kind, setKind] = useState<EntryKind>(initialValues.kind);
   const [title, setTitle] = useState(initialValues.title);
@@ -128,28 +147,35 @@ export const CalendarEntryModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // All-day categories (e.g. birthdays) have no time; until categories load, the time is asked for
   const isAllDay = categories.find((c) => c.code === entryCategoryCode({ kind, eventType, reminderType }))?.all_day ?? false;
 
-  const intervalNumber = parsePositive(intervalInput);
-  const countNumber = parsePositive(count);
+  const intervalNumber = parseWholeNumber(intervalInput);
+  const countNumber = parseWholeNumber(count);
   const unitOptions: Option<RecurrenceFrequency>[] = (Object.keys(RECURRENCE_UNIT) as RecurrenceFrequency[]).map(
-    (value) => ({ value, label: pluralPl(intervalNumber ?? 1, RECURRENCE_UNIT[value]) })
+    (value) => ({ value, label: pluralPl(intervalNumber || 1, RECURRENCE_UNIT[value]) })
   );
 
-  const titleError = submitted && title.trim() === '' ? 'Podaj tytuł' : undefined;
-  const dateError = submitted && date === '' ? 'Wybierz datę' : undefined;
-  const timeError = submitted && !isAllDay && time === '' ? 'Wybierz godzinę' : undefined;
-  const recurrenceErrors = {
-    interval: intervalNumber === null ? 'Podaj liczbę większą od 0' : undefined,
-    until:
-      end !== 'UNTIL' ? undefined
-      : until === '' ? 'Wybierz datę zakończenia'
-      : date !== '' && until < date ? 'Data zakończenia nie może być przed datą rozpoczęcia'
-      : undefined,
-    count: end === 'COUNT' && countNumber === null ? 'Podaj liczbę większą od 0' : undefined,
+  const [now, setNow] = useState(currentTime);
+  const startUnchanged = mode === 'edit' && date === initialValues.date && (isAllDay || time === initialValues.time);
+  const allowPastDate = mode === 'edit' && date === initialValues.date;
+  const minDate = allowPastDate ? undefined : todayKey(timeZone, now);
+  const maxDate = maxDateKey(timeZone, now);
+
+  const errors = {
+    title: validateEntryTitle(title),
+    description: validateEntryDescription(description),
+    date: validateEntryDate({ date, timeZone, now, allowPast: allowPastDate }),
+    time: validateEntryTime({ date, time, isAllDay, timeZone, now, allowPast: startUnchanged }),
   };
-  const hasRecurrenceError = isRecurring && Object.values(recurrenceErrors).some(Boolean);
+  const recurrenceErrors = isRecurring
+    ? validateRecurrence({ frequency, interval: intervalInput, end, until, count, date, timeZone, now })
+    : {};
+  const hasError = Object.values(errors).some(Boolean) || Object.values(recurrenceErrors).some(Boolean);
+  const showError = (field: keyof typeof errors) => (submitted ? errors[field] : undefined);
+  const titleError = showError('title');
+  const descriptionError = showError('description');
+  const dateError = showError('date');
+  const timeError = showError('time');
   const showRecurrenceError = (field: keyof typeof recurrenceErrors) => (submitted ? recurrenceErrors[field] : undefined);
 
   const toggleDay = (day: Weekday) =>
@@ -159,15 +185,18 @@ export const CalendarEntryModal = ({
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitted(true);
-    if (title.trim() === '' || date === '' || (!isAllDay && time === '') || hasRecurrenceError) return;
+    const submitTime = currentTime();
+    setNow(submitTime);
+    const timeNowError = validateEntryTime({ date, time, isAllDay, timeZone, now: submitTime, allowPast: startUnchanged });
+    if (hasError || timeNowError) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
     try {
       await onSubmit({
         kind,
-        title: title.trim(),
-        description: description.trim(),
+        title: sanitizeText(title),
+        description: sanitizeMultilineText(description),
         date,
         time: isAllDay ? ALL_DAY_TIME : time,
         eventType,
@@ -197,12 +226,14 @@ export const CalendarEntryModal = ({
         </div>
 
         <FormField label="Tytuł" icon={<FileText size={18} />} error={titleError}>
-          <TextInput invalid={!!titleError} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Wpisz tytuł" />
+          <TextInput invalid={!!titleError} maxLength={ENTRY_TITLE_MAX_LENGTH} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Wpisz tytuł" />
         </FormField>
 
-        <FormField label="Opis" icon={<AlignLeft size={18} />}>
+        <FormField label="Opis" icon={<AlignLeft size={18} />} error={descriptionError}>
           <TextArea
             rows={3}
+            invalid={!!descriptionError}
+            maxLength={ENTRY_DESCRIPTION_MAX_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Dodaj opis"
@@ -211,7 +242,7 @@ export const CalendarEntryModal = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <FormField label="Data" icon={<CalendarDays size={18} />} error={dateError}>
-            <DatePicker invalid={!!dateError} value={date} onChange={setDate} />
+            <DatePicker invalid={!!dateError} value={date} onChange={setDate} minDate={minDate} maxDate={maxDate} />
           </FormField>
           <FormField label="Godzina" icon={<Clock size={18} />} error={timeError}>
             <TimePicker invalid={!!timeError} value={isAllDay ? '' : time} onChange={setTime} disabled={isAllDay} />
@@ -249,6 +280,8 @@ export const CalendarEntryModal = ({
                       <TextInput
                         type="number"
                         min={1}
+                        max={MAX_INTERVAL[frequency]}
+                        step={1}
                         aria-label="Odstęp"
                         invalid={!!showRecurrenceError('interval')}
                         value={intervalInput}
@@ -296,7 +329,14 @@ export const CalendarEntryModal = ({
                     <Dropdown value={end} onChange={setEnd} options={recurrenceEndOptions} minWidth="min-w-[170px]" />
                     {end === 'UNTIL' && (
                       <div className="w-[260px] max-w-full">
-                        <DatePicker invalid={!!showRecurrenceError('until')} value={until} onChange={setUntil} placement="top" />
+                        <DatePicker
+                          invalid={!!showRecurrenceError('until')}
+                          value={until}
+                          onChange={setUntil}
+                          placement="top"
+                          minDate={[date, todayKey(timeZone, now)].filter(Boolean).sort().at(-1)}
+                          maxDate={maxDate}
+                        />
                       </div>
                     )}
                     {end === 'COUNT' && (
@@ -305,6 +345,8 @@ export const CalendarEntryModal = ({
                           <TextInput
                             type="number"
                             min={1}
+                            max={MAX_RECURRENCE_COUNT}
+                            step={1}
                             aria-label="Liczba powtórzeń"
                             invalid={!!showRecurrenceError('count')}
                             value={count}
@@ -344,11 +386,15 @@ export const CalendarEntryModal = ({
 
 export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
   const { addEntry } = useCalendar();
+  const { selectedSenior } = useSeniors();
+  const today = todayKey(selectedSenior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  // A day in the past is selected in the calendar: a new entry starts today instead
   return (
     <CalendarEntryModal
       heading="Dodaj do kalendarza"
       subheading="Utwórz wydarzenie lub przypomnienie"
-      initialValues={emptyEntryValues(initialDate)}
+      initialValues={emptyEntryValues(initialDate < today ? today : initialDate)}
+      mode="create"
       onSubmit={addEntry}
       onClose={onClose}
     />

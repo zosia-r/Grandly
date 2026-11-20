@@ -1,9 +1,11 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Camera, UserPlus } from 'lucide-react';
 import { Collapse, Dropdown, Switch } from '../../components/ui';
-import { FormModal, FormModalField } from '../../components/form-modal';
+import { FormModal, FormModalField } from '../../components/FormModal';
 import {
   readPhotoAsDataUrl,
+  sanitizePersonName,
+  SENIOR_PHOTO_TYPES,
   SENIOR_NAME_MAX_LENGTH,
   validateSeniorForm,
   type Senior,
@@ -74,8 +76,8 @@ export const SeniorFormModal = ({
     event.preventDefault();
     if (isSubmitting) return;
     const data: SeniorFormData = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
+      first_name: sanitizePersonName(firstName),
+      last_name: sanitizePersonName(lastName),
       wake_up_alert_time: hasWakeUpAlert && wakeUpTime ? wakeUpTime : null,
     };
     const fieldErrors = validateSeniorForm(data);
@@ -142,7 +144,7 @@ export const SeniorFormModal = ({
                   Usuń zdjęcie
                 </button>
               )}
-              <input ref={photoInputRef} type="file" accept="image/*" hidden onChange={handlePhotoChange} />
+              <input ref={photoInputRef} type="file" accept={SENIOR_PHOTO_TYPES.join(',')} hidden onChange={handlePhotoChange} />
             </div>
           )}
         </div>

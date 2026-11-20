@@ -18,12 +18,16 @@ export const DatePicker = ({
   onChange,
   invalid,
   placement = 'bottom',
+  minDate,
+  maxDate,
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
   // 'top' opens the calendar above the field, e.g. near the bottom of a modal
   placement?: 'top' | 'bottom';
+  minDate?: string;
+  maxDate?: string;
 }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -50,6 +54,8 @@ export const DatePicker = ({
           <ReactCalendar
             locale="pl-PL"
             value={value ? parseDateKey(value) : null}
+            minDate={minDate ? parseDateKey(minDate) : undefined}
+            maxDate={maxDate ? parseDateKey(maxDate) : undefined}
             onChange={(val) => {
               if (val instanceof Date) {
                 onChange(formatDateKey(val));

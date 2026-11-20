@@ -1,3 +1,5 @@
+import { isSafePhotoUrl } from './seniors-data';
+
 const SIZE_CLASS = {
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',
@@ -19,7 +21,7 @@ export const SeniorAvatar = ({
   size?: keyof typeof SIZE_CLASS;
   className?: string;
 }) =>
-  photoUrl ? (
+  photoUrl && isSafePhotoUrl(photoUrl) ? (
     <img
       src={photoUrl}
       alt=""

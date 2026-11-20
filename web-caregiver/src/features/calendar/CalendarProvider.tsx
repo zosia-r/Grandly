@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { listCategories, type Category } from '../../api/categories';
+import { queryKeys } from '../../api/query-client';
 import { ApiError } from '../../api/client';
 import {
   createReminder,
@@ -29,6 +31,10 @@ import {
 } from './calendar-data';
 
 const MONTH_PADDING_DAYS = 7;
+const EMPTY_CATEGORIES: Category[] = [];
+
+// Categories are fixed on the backend, so they are fetched once per session
+const categoriesQuery = { queryKey: queryKeys.categories, queryFn: listCategories, staleTime: Infinity, gcTime: Infinity };
 const NO_DATES_DETAIL = 'Recurrence rule does not produce any dates';
 
 const monthRange = (date: Date) => {
@@ -41,27 +47,10 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior: senior } = useSeniors();
   const [range, setRange] = useState(() => monthRange(new Date()));
   const { occurrences: fetched, loading, error, reload } = useSeniorOccurrences(range.from, range.to);
-  // Categories are fixed, so they are loaded once;
-  const categoriesRef = useRef<Promise<Category[]> | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const queryClient = useQueryClient();
 
-  const loadCategories = useCallback(() => {
-    categoriesRef.current ??= listCategories().then(
-      (loaded) => {
-        setCategories(loaded);
-        return loaded;
-      },
-      (err) => {
-        categoriesRef.current = null;
-        throw err;
-      }
-    );
-    return categoriesRef.current;
-  }, []);
-
-  useEffect(() => {
-    loadCategories().catch((err) => console.error('Failed to load categories:', err));
-  }, [loadCategories]);
+  const categories = useQuery(categoriesQuery).data ?? EMPTY_CATEGORIES;
+  const loadCategories = useCallback(() => queryClient.ensureQueryData(categoriesQuery), [queryClient]);
 
   const timeZone = senior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const seniorId = senior?.id ?? null;

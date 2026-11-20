@@ -11,6 +11,38 @@ import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
 import { useAddSeniorFlow } from '../features/seniors/useAddSeniorFlow';
 import { AccountMenu } from '../features/account/AccountMenu';
 
+// Ticks every second on its own, so the rest of the layout does not re-render with it
+const HeaderClock = () => {
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const dateString = currentTime.toLocaleDateString('pl-PL', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const timeString = currentTime.toLocaleTimeString('pl-PL', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  return (
+    <>
+      <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
+        {dateString}
+      </span>
+      <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
+    </>
+  );
+};
+
 export const Layout = () => {
   const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
   const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
@@ -18,7 +50,6 @@ export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
 
   const handleLogout = async () => {
@@ -34,25 +65,7 @@ export const Layout = () => {
     }
   };
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const currentPageTitle = ROUTE_LABELS[location.pathname] ?? 'Dashboard';
-
-  const dateString = currentTime.toLocaleDateString('pl-PL', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const timeString = currentTime.toLocaleTimeString('pl-PL', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
 
   const navItems = [
     { to: ROUTES.dashboard, icon: <Home size={20} />, label: 'Dashboard' },
@@ -122,10 +135,7 @@ export const Layout = () => {
             </button>
 
             <Calendar size={20} className="text-[#8873AD] hidden md:block flex-shrink-0" />
-            <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
-              {dateString}
-            </span>
-            <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
+            <HeaderClock />
 
             {!hasNoSeniors && (
               <div className="min-w-0 lg:hidden md:ml-5 md:pl-6 md:border-l md:border-gray-200">

@@ -22,16 +22,9 @@ from sqlalchemy import select
 import app.models  # noqa: F401  (registers all models, so their relationships resolve)
 from app.db.session import AsyncSessionLocal, engine
 from app.models.voice import VoiceTaskVariant
-from voice_worker.logs import configure_logging
+from voice_worker.logs import configure_logging, memory_gb, reset_memory_peak
 
 TASKS = ("SFT", "PFT", "CTD")
-
-
-def memory_gb() -> tuple[float, float]:
-    """(in use, peak) of this process, from /proc/self/status."""
-    with open("/proc/self/status") as status:
-        values = dict(line.split(":", 1) for line in status if line.startswith(("VmRSS", "VmHWM")))
-    return int(values["VmRSS"].split()[0]) / 1024**2, int(values["VmHWM"].split()[0]) / 1024**2
 
 
 class Meter:
@@ -52,7 +45,7 @@ class Meter:
         )
         self.last, self.last_time = now, time.time()
         # Resets the peak, so the next line shows the peak of its own stage
-        Path("/proc/self/clear_refs").write_text("5")
+        reset_memory_peak()
 
 
 async def load_variants(codes: list[str]) -> dict[str, VoiceTaskVariant]:

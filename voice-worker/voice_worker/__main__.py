@@ -13,7 +13,7 @@ from contextlib import suppress
 import app.models  # noqa: F401  (registers all models, so their relationships resolve)
 from app.db.session import engine
 from voice_worker.download_models import models_ready
-from voice_worker.logs import configure_logging
+from voice_worker.logs import StageLog, configure_logging
 from voice_worker.worker import Worker
 
 logger = logging.getLogger("voice_worker")
@@ -24,12 +24,13 @@ async def main() -> None:
     from grandly_ml.pipeline import VoicePipeline
 
     # Checks VOICE_ASR_COMPUTE_TYPE and the model files at once, before any session is claimed
-    pipeline = VoicePipeline.cpu()
+    stage_log = StageLog()
+    pipeline = VoicePipeline.cpu(on_stage=stage_log)
     model = SessionModel.load()
     logger.info("Voice-worker started: pipeline %s, model %s", pipeline.version, model.version)
 
     try:
-        await Worker(pipeline, model).run()
+        await Worker(pipeline, model, stage_log).run()
     finally:
         await engine.dispose()
 

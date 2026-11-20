@@ -52,11 +52,13 @@ def utcnow() -> datetime:
 
 
 class Worker:
-    def __init__(self, pipeline, model):
+    def __init__(self, pipeline, model, stage_log=None):
         # grandly_ml.pipeline.VoicePipeline (loads its models stage by stage, for every session)
         # and grandly_ml.model.SessionModel (small, kept loaded)
         self.pipeline = pipeline
         self.model = model
+        # voice_worker.logs.StageLog, the pipeline's on_stage: started again for every session
+        self.stage_log = stage_log
 
     async def run(self) -> None:
         """Process sessions until the process is stopped."""
@@ -97,6 +99,8 @@ class Worker:
         tasks = ", ".join(r.task for r in claimed.recordings) or "none"
         logger.info("Session %s: attempt %d, recordings %s", claimed.id, claimed.attempt, tasks)
         started = time.monotonic()
+        if self.stage_log is not None:
+            self.stage_log.start()
 
         try:
             results, score = await self.process(claimed)
@@ -133,6 +137,8 @@ class Worker:
                 path = Path(directory) / f"{queued.task}.wav"
                 await download_recording(queued.storage_path, path)
                 recordings.append(Recording(path, queued.task, queued.params, cache_key=queued.variant_id))
+            if self.stage_log is not None:
+                self.stage_log("recordings downloaded")
 
             # CPU-bound for minutes; in a thread, so the event loop (and the database driver) stays usable
             outputs = await asyncio.to_thread(self.pipeline.process_session, recordings)

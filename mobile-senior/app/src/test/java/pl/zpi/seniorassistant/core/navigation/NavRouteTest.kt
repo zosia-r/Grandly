@@ -21,7 +21,7 @@ class NavRouteTest {
         assertEquals("add_reminder", NavRoute.AddReminder.route)
         assertEquals("calendar", NavRoute.Calendar.route)
         assertEquals("add_event?date={date}", NavRoute.AddEvent.route)
-        assertEquals("alarm", NavRoute.Alarm.route)
+        assertEquals("voice_exercise", NavRoute.VoiceExercise.route)
     }
 
     @Test

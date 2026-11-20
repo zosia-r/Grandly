@@ -288,15 +288,18 @@ export const SegmentedControl = <T extends string>({
   </div>
 );
 
+// size 'sm': one row with the icon on the left and the label centered, for short options in narrow forms
 export const OptionCardGroup = <T extends string>({
   value,
   onChange,
   options,
+  size = 'md',
   className = '',
 }: {
-  value: T;
+  value: T | null; // null = nothing selected yet
   onChange: (value: T) => void;
   options: IconOption<T>[];
+  size?: 'sm' | 'md';
   className?: string;
 }) => (
   <div role="radiogroup" className={`grid gap-3 ${className}`}>
@@ -309,20 +312,28 @@ export const OptionCardGroup = <T extends string>({
           role="radio"
           aria-checked={active}
           onClick={() => onChange(o.value)}
-          className={`relative flex flex-col items-center justify-center gap-2 h-28 rounded-xl border px-3 py-4 text-sm font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
+          className={`relative flex items-center justify-center gap-2 rounded-xl border text-sm ${
+            size === 'sm' ? 'h-12 px-8' : 'flex-col h-28 px-3 py-4'
+          } font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
             active
               ? 'border-[#6B4D8C] bg-[#F2F0F8] text-[#3A1A5C]'
               : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
           }`}
         >
           <span
-            className={`absolute top-2.5 right-2.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+            className={`absolute right-2.5 ${size === 'sm' ? 'top-1/2 -translate-y-1/2' : 'top-2.5'} w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
               active ? 'border-[#6B4D8C]' : 'border-gray-300'
             }`}
           >
             {active && <span className="w-2 h-2 rounded-full bg-[#6B4D8C]" />}
           </span>
-          <span className={active ? 'text-[#6B4D8C]' : 'text-gray-400'}>{o.icon}</span>
+          <span
+            className={`${size === 'sm' ? 'absolute left-3.5 top-1/2 -translate-y-1/2' : ''} ${
+              active ? 'text-[#6B4D8C]' : 'text-gray-400'
+            }`}
+          >
+            {o.icon}
+          </span>
           {o.label}
         </button>
       );

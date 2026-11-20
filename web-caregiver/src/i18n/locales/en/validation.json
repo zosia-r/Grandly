@@ -16,6 +16,9 @@
     "tooLong_one": "The last name may have at most {{count}} character.",
     "tooLong_other": "The last name may have at most {{count}} characters."
   },
+  "sex": {
+    "required": "Select the sex."
+  },
   "entryTitle": {
     "required": "Enter a title.",
     "pattern": "The title may only contain $t(allowedChars).",

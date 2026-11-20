@@ -1,17 +1,19 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Camera, UserPlus } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { Camera, Mars, UserPlus, Venus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Collapse, Dropdown, Switch } from '../../components/ui';
+import { Collapse, Dropdown, OptionCardGroup, Switch, type IconOption } from '../../components/ui';
 import { FormModal, FormModalField } from '../../components/FormModal';
 import {
   readPhotoAsDataUrl,
   sanitizePersonName,
   SENIOR_PHOTO_TYPES,
   SENIOR_NAME_MAX_LENGTH,
+  SENIOR_SEXES,
   validateSeniorForm,
   type Senior,
   type SeniorFieldErrors,
   type SeniorFormData,
+  type SeniorSex,
 } from './seniors-data';
 import { SeniorAvatar } from './SeniorAvatar';
 
@@ -21,6 +23,11 @@ const WAKE_UP_TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   const time = `${hours}:${i % 2 ? '30' : '00'}`;
   return { value: time, label: time };
 });
+
+const SEX_ICON: Record<SeniorSex, ReactNode> = {
+  FEMALE: <Venus size={18} />,
+  MALE: <Mars size={18} />,
+};
 
 // Adds a senior, or edits one when `senior` is given
 export const SeniorFormModal = ({
@@ -38,6 +45,7 @@ export const SeniorFormModal = ({
     : { title: t('form.createTitle'), submit: t('addSenior'), submitting: t('form.adding'), error: t('form.addError') };
   const [firstName, setFirstName] = useState(senior?.first_name ?? '');
   const [lastName, setLastName] = useState(senior?.last_name ?? '');
+  const [sex, setSex] = useState<SeniorSex | null>(senior?.sex ?? null);
   const [hasWakeUpAlert, setHasWakeUpAlert] = useState(Boolean(senior?.wake_up_alert_time));
   const [wakeUpTime, setWakeUpTime] = useState(senior?.wake_up_alert_time ?? '09:00');
   const [photoUrl, setPhotoUrl] = useState(senior?.photo_url ?? null);
@@ -46,6 +54,12 @@ export const SeniorFormModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const sexOptions: IconOption<SeniorSex>[] = SENIOR_SEXES.map((value) => ({
+    value,
+    label: t(`form.sex.${value}`),
+    icon: SEX_ICON[value],
+  }));
 
   const previewName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
 
@@ -64,19 +78,20 @@ export const SeniorFormModal = ({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSubmitting) return;
-    const data: SeniorFormData = {
+    const draft = {
       first_name: sanitizePersonName(firstName),
       last_name: sanitizePersonName(lastName),
+      sex,
       wake_up_alert_time: hasWakeUpAlert && wakeUpTime ? wakeUpTime : null,
     };
-    const fieldErrors = validateSeniorForm(data);
+    const fieldErrors = validateSeniorForm(draft);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    if (Object.keys(fieldErrors).length > 0 || !draft.sex) return;
+    const data: SeniorFormData = { ...draft, sex: draft.sex };
 
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      // On success the parent closes the modal, so the state is not reset here
       await onSubmit(data, photoUrl);
     } catch {
       setSubmitError(copy.error);
@@ -172,6 +187,32 @@ export const SeniorFormModal = ({
           }}
           error={errors.last_name}
         />
+      </div>
+
+      <div
+        role="group"
+        aria-labelledby="senior-sex-label"
+        aria-describedby={errors.sex ? 'senior-sex-error' : undefined}
+        className="mt-4"
+      >
+        <p id="senior-sex-label" className="mb-1.5 text-[13px] font-medium text-slate-600">
+          {t('form.sex.label')}
+        </p>
+        <OptionCardGroup
+          value={sex}
+          onChange={(value) => {
+            setSex(value);
+            clearError('sex');
+          }}
+          options={sexOptions}
+          size="sm"
+          className="grid-cols-2"
+        />
+        {errors.sex && (
+          <p id="senior-sex-error" className="mt-1.5 text-xs font-medium text-[#6B4D8C]">
+            {errors.sex}
+          </p>
+        )}
       </div>
 
       <div className="mt-6 border-t border-[#EFEBF6] pt-5">

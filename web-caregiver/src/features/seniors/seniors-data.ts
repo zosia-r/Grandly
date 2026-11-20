@@ -1,10 +1,14 @@
 import { PERSON_NAME_MAX_LENGTH, sanitizeText, validatePersonName } from '../../validation/text';
 import { i18n } from '../../i18n';
 
+export const SENIOR_SEXES = ['FEMALE', 'MALE'] as const;
+export type SeniorSex = (typeof SENIOR_SEXES)[number];
+
 export interface Senior {
   id: string;
   first_name: string;
   last_name: string;
+  sex: SeniorSex | null; // null for seniors added before it was asked for
   // IANA name, e.g. "Europe/Warsaw"; reminder times are local to this zone
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM", local time of the senior
@@ -12,25 +16,36 @@ export interface Senior {
   photo_url?: string | null;
 }
 
-// Mirrors SeniorCreate on the backend (caregiver_id and timezone are filled in there)
+// Mirrors SeniorCreate and SeniorUpdate on the backend (caregiver_id and timezone are filled in there)
 export interface SeniorFormData {
   first_name: string;
   last_name: string;
+  sex: SeniorSex;
   wake_up_alert_time: string | null;
 }
 
 export const SENIOR_NAME_MAX_LENGTH = PERSON_NAME_MAX_LENGTH;
 export const SENIOR_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
-export type SeniorFieldErrors = Partial<Record<'first_name' | 'last_name', string>>;
+type PersonNameErrors = Partial<Record<'first_name' | 'last_name', string>>;
+export type SeniorFieldErrors = PersonNameErrors & Partial<Record<'sex', string>>;
 
-// Names only, so the caregiver's account form reuses it
-export const validateSeniorForm = (data: Pick<SeniorFormData, 'first_name' | 'last_name'>): SeniorFieldErrors => {
-  const errors: SeniorFieldErrors = {};
+// Shared with the caregiver's account form
+export const validatePersonNames = (data: Pick<SeniorFormData, 'first_name' | 'last_name'>): PersonNameErrors => {
+  const errors: PersonNameErrors = {};
   const firstName = validatePersonName(data.first_name, 'firstName');
   const lastName = validatePersonName(data.last_name, 'lastName');
   if (firstName) errors.first_name = firstName;
   if (lastName) errors.last_name = lastName;
+  return errors;
+};
+
+// sex is null until the caregiver picks one
+export const validateSeniorForm = (
+  data: Omit<SeniorFormData, 'sex'> & { sex: SeniorSex | null },
+): SeniorFieldErrors => {
+  const errors: SeniorFieldErrors = validatePersonNames(data);
+  if (!data.sex) errors.sex = i18n.t('validation:sex.required');
   return errors;
 };
 

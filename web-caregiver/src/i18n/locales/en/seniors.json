@@ -33,6 +33,11 @@
     "addPhoto": "Add photo",
     "changePhoto": "Change photo",
     "removePhoto": "Remove photo",
+    "sex": {
+      "label": "Sex",
+      "FEMALE": "Female",
+      "MALE": "Male"
+    },
     "wakeUpAlert": "Missed wake-up alert",
     "wakeUpAlertHint": "You will get a notification if the senior does not confirm waking up by this time."
   },

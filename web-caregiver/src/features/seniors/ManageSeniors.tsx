@@ -30,7 +30,7 @@ export const ManageSeniors = () => {
 
   const handleEdit = async (data: SeniorFormData, photoUrl: string | null) => {
     if (!editedSenior) return;
-    updateSenior(editedSenior.id, { ...data, photo_url: photoUrl });
+    await updateSenior(editedSenior.id, data, photoUrl);
     setEditedSenior(null);
   };
 

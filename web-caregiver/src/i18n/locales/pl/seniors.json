@@ -33,6 +33,11 @@
     "addPhoto": "Dodaj zdjęcie",
     "changePhoto": "Zmień zdjęcie",
     "removePhoto": "Usuń zdjęcie",
+    "sex": {
+      "label": "Płeć",
+      "FEMALE": "Kobieta",
+      "MALE": "Mężczyzna"
+    },
     "wakeUpAlert": "Alert o braku pobudki",
     "wakeUpAlertHint": "Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny."
   },

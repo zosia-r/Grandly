@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
 import type { Senior, SeniorFormData } from './seniors-data';
-import type { SeniorEdit } from './senior-local-changes';
 
 interface SeniorsContextValue {
   seniors: Senior[];
@@ -10,7 +9,7 @@ interface SeniorsContextValue {
   reloadSeniors: () => void;
   selectSenior: (id: string) => void;
   addSenior: (data: SeniorFormData) => Promise<Senior>;
-  updateSenior: (id: string, edit: SeniorEdit) => void;
+  updateSenior: (id: string, data: SeniorFormData, photoUrl: string | null) => Promise<void>;
   deleteSenior: (id: string) => Promise<void>;
 }
 

@@ -1,5 +1,5 @@
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
-import { validateSeniorForm } from '../seniors/seniors-data';
+import { validatePersonNames } from '../seniors/seniors-data';
 import { i18n } from '../../i18n';
 
 export const CAREGIVER_NAME_MAX_LENGTH = 100;
@@ -10,7 +10,7 @@ export const normalizePhoneNumber = (value: string): string => value.replace(/[\
 const PHONE_NUMBER_PATTERN = /^\+?\d{7,15}$/;
 
 export const validateCaregiverForm = (data: CaregiverFormData): CaregiverFieldErrors => {
-  const errors: CaregiverFieldErrors = validateSeniorForm(data);
+  const errors: CaregiverFieldErrors = validatePersonNames(data);
   if (data.phone_number && !PHONE_NUMBER_PATTERN.test(normalizePhoneNumber(data.phone_number))) {
     errors.phone_number = i18n.t('validation:phoneNumber');
   }

@@ -24,6 +24,9 @@
     "tooLong_many": "Nazwisko może mieć najwyżej {{count}} znaków.",
     "tooLong_other": "Nazwisko może mieć najwyżej {{count}} znaku."
   },
+  "sex": {
+    "required": "Wybierz płeć."
+  },
   "entryTitle": {
     "required": "Podaj tytuł.",
     "pattern": "Tytuł może zawierać tylko $t(allowedChars).",

@@ -103,6 +103,56 @@ services:
     volumes:
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
 
+  # Processes the voice exercise sessions: speech recognition, features, the model (grandly_ml).
+  # Its own image (torch, WhisperX), built from the repository root: it uses ml/ and the backend code.
+  voice-worker:
+    build:
+      context: .
+      dockerfile: voice-worker/Dockerfile
+
+    container_name: zpi_voice_worker
+    # Not started by a plain `docker compose up` (a ~4 GB image): `docker compose --profile voice up`,
+    # or name the service (`docker compose build voice-worker`, `docker compose run voice-worker …`)
+    profiles: ["voice"]
+    # The queue loop is not written yet; for now only `docker compose run voice-worker python -m voice_worker.smoke`
+    restart: "no"
+    init: true
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # The backend applies the migrations (with the task variants) on start
+      backend:
+        condition: service_started
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+
+      # The same storage as the backend's
+      VOICE_STORAGE_BACKEND: ${VOICE_STORAGE_BACKEND:-local}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
+
+      # Whisper precision: int16 (default) or int8 when memory is short
+      VOICE_ASR_COMPUTE_TYPE: ${VOICE_ASR_COMPUTE_TYPE:-int16}
+
+    volumes:
+      - voice_data:/data/voice
+      # Whisper, the aligner and the embeddings (~4.5 GB), downloaded on the first run
+      - voice_models:/cache/models
+
+    # The limits of the 8 GB VM (the rest is for the database, the API and the system).
+    # Loading Whisper int16 takes ~6.8 GB for a few seconds: that part goes to swap
+    mem_limit: 6g
+    memswap_limit: 8g
+
 volumes:
   pgdata:
   voice_data:
+  voice_models:

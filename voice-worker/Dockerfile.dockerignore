@@ -1,0 +1,15 @@
+# The build context is the whole repository (ml/data and ml/venv alone are ~5 GB):
+# everything is left out except what the Dockerfile copies
+*
+
+!voice-worker/requirements.txt
+!voice-worker/voice_worker/
+!voice-worker/build/
+!ml/requirements.txt
+!ml/src/
+!ml/models/model_v1.1.0.joblib
+!ml/results/05_models_info.json
+!backend/app/
+
+**/__pycache__
+**/*.py[cod]

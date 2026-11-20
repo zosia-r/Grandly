@@ -1,0 +1,11 @@
+# The backend code the voice-worker imports: models, database session, recording storage
+# (versions as in backend/requirements.txt). The ML packages come from ml/requirements.txt (Dockerfile);
+# this file is installed on top of them with `-c ml/requirements.txt`, so shared packages keep their versions.
+fastapi>=0.110.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+sqlalchemy[asyncio]>=2.0.28
+asyncpg>=0.29.0
+azure-storage-blob>=12.19.0
+azure-identity>=1.15.0
+aiohttp>=3.9.0

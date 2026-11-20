@@ -4,10 +4,11 @@ import enum
 import uuid
 from datetime import datetime, time
 
-from sqlalchemy import DateTime, Enum as SQLEnum, String, Text, Time, ForeignKey
+from sqlalchemy import DateTime, Enum as SQLEnum, String, Text, Time, ForeignKey, select
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship, Mapped, mapped_column
+from sqlalchemy.orm import column_property, relationship, Mapped, mapped_column
 from app.db.session import Base
+from app.models.caregiver import Caregiver
 
 if TYPE_CHECKING:
     from app.models.alert import Alert
@@ -51,3 +52,9 @@ class Senior(Base):
     pairing_code: Mapped[SeniorPairingCode | None] = relationship(
         "SeniorPairingCode", back_populates="senior", cascade="all, delete-orphan", uselist=False
     )
+
+
+# Not a column: the caregiver's phone, read together with the senior
+Senior.caregiver_phone = column_property(
+    select(Caregiver.phone_number).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
+)

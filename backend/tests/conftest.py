@@ -463,7 +463,7 @@ def fill_senior_data(db, make_reminder_with_history):
                 position=1,
                 code="PFT_K",
                 instruction_text="Wymień jak najwięcej słów na literę K.",
-                params={"letter": "K"},
+                params={"letter": "k", "time_limit_s": 60, "relative_yield": 1.0},
             )
 
         session = VoiceSession(

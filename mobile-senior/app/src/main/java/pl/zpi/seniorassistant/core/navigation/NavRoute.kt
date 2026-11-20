@@ -34,7 +34,7 @@ sealed class NavRoute(val route: String) {
         fun createRoute(date: LocalDate? = null): String =
             if (date == null) "add_event" else "add_event?date=$date"
     }
-    object Alarm : NavRoute("alarm")
+    object VoiceExercise : NavRoute("voice_exercise")
 
     object ReminderConfirmation : NavRoute("reminder_confirmation/{reminderId}") {
         fun createRoute(reminderId: Long): String = "reminder_confirmation/$reminderId"

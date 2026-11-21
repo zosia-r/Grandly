@@ -4,6 +4,7 @@ from app.api.v1 import (
     alerts,
     caregivers,
     categories,
+    images,
     pairing,
     push_subscriptions,
     reminders,
@@ -23,3 +24,4 @@ api_router.include_router(alerts.router)
 api_router.include_router(wake_ups.router)
 api_router.include_router(push_subscriptions.router)
 api_router.include_router(voice.router)
+api_router.include_router(images.router)

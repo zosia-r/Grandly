@@ -61,12 +61,32 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def feature_keys(model) -> dict[str, list[str]]:
+    """Task -> every feature of a recording of that task the model takes: SFT and PFT 113, CTD 107.
+
+    The pipeline leaves a feature out when it is undefined, e.g. the times of the correct words when there
+    is none; voice.features then gets null for it instead, so every recording of a task has the same keys.
+    """
+    from grandly_ml.model import KIND_COLUMNS, TASKS
+
+    keys = {task: [] for task in TASKS}
+    for kind in model.kinds:
+        column_prefix, _ = KIND_COLUMNS[kind]
+        for task in TASKS:
+            # eGeMAPS is one model for the session: its columns are shared by the tasks
+            group = "all" if kind == "egemaps_avg" else task
+            prefix = column_prefix.format(task=task)
+            keys[task] += [column.removeprefix(prefix) for column in model.info["feature_sets"][f"{group}|{kind}"]]
+    return keys
+
+
 class Worker:
     def __init__(self, pipeline, model, stage_log=None):
         # grandly_ml.pipeline.VoicePipeline (loads its models stage by stage, for every session)
         # and grandly_ml.model.SessionModel (small, kept loaded)
         self.pipeline = pipeline
         self.model = model
+        self.feature_keys = feature_keys(model)
         # voice_worker.logs.StageLog, the pipeline's on_stage: started again for every session
         self.stage_log = stage_log
         self.stopping = asyncio.Event()
@@ -190,7 +210,8 @@ class Worker:
         results = [
             RecordingResult(
                 recording_id=queued.id,
-                features=json_safe(output.features),
+                # null for a feature the pipeline left out (see feature_keys), as for an undefined one (NaN)
+                features=dict.fromkeys(self.feature_keys[queued.task]) | json_safe(output.features),
                 audio=json_safe(output.audio),
                 quality_status=VoiceQualityStatus(output.quality_status),
                 quality_reason=output.quality_reason,

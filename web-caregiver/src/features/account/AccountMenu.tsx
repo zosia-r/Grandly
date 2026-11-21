@@ -1,23 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
 import { ChevronDown, Trash2, UserCog } from 'lucide-react';
-import { useAuth } from '../../auth/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../auth/auth-context';
 import type { CaregiverFormData } from '../../api/caregivers';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { MenuAction, menuPanelClass } from '../../components/menu';
 import { useDismiss } from '../../hooks/useDismiss';
 import { getCaregiverDisplayName, getCaregiverInitials } from './account-data';
 import { CaregiverFormModal } from './CaregiverFormModal';
-
-const DELETED_ACCOUNT_DATA = [
-  'profil opiekuna',
-  'profile wszystkich podopiecznych',
-  'przypomnienia i leki',
-  'wydarzenia w kalendarzu',
-  'powiadomienia',
-  'dane telemetryczne i nagrania audio',
-];
+import { LanguageMenuSection } from './LanguageMenuSection';
 
 export const AccountMenu = () => {
+  const { t } = useTranslation(['account', 'common']);
   const { caregiver, updateCaregiver, deleteAccount } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -48,7 +42,7 @@ export const AccountMenu = () => {
         onClick={() => setIsOpen((open) => !open)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={`Konto: ${displayName}`}
+        aria-label={t('menu.trigger', { name: displayName })}
         className="flex items-center gap-2 lg:gap-3 rounded-xl py-1 pl-1 pr-2 text-left cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
       >
         <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
@@ -58,7 +52,7 @@ export const AccountMenu = () => {
           <p className="font-semibold text-gray-800 truncate" title={displayName}>
             {displayName}
           </p>
-          <p className="text-xs text-gray-400">Opiekun</p>
+          <p className="text-xs text-gray-400">{t('common:caregiver')}</p>
         </div>
         <ChevronDown
           size={16}
@@ -70,12 +64,13 @@ export const AccountMenu = () => {
         <div role="menu" className={`absolute right-0 mt-2 z-40 w-64 max-w-[calc(100vw-2rem)] ${menuPanelClass}`}>
           <MenuAction
             icon={<UserCog size={15} strokeWidth={1.75} />}
-            label="Edytuj profil"
+            label={t('menu.editProfile')}
             onClick={() => openModal(setIsEditing)}
           />
+          <LanguageMenuSection />
           <MenuAction
             icon={<Trash2 size={15} strokeWidth={1.75} />}
-            label="Usuń konto"
+            label={t('menu.deleteAccount')}
             tone="danger"
             onClick={() => openModal(setIsDeleting)}
             className="border-t border-gray-100"
@@ -86,13 +81,13 @@ export const AccountMenu = () => {
       {isEditing && caregiver && <CaregiverFormModal caregiver={caregiver} onClose={closeEdit} onSubmit={handleEdit} />}
       {isDeleting && caregiver && (
         <DeleteConfirmDialog
-          title="Usunąć konto?"
+          title={t('delete.title')}
           name={caregiver.email}
-          description="Wszystkie dane zostaną trwale utracone, a telefony podopiecznych wylogowane. Usunięte zostaną:"
-          deletedItems={DELETED_ACCOUNT_DATA}
-          submitLabel="Usuń konto"
-          reauthMessage="Zaloguj się ponownie, aby potwierdzić usunięcie konta."
-          errorFallback="Nie udało się usunąć konta. Spróbuj ponownie."
+          description={t('delete.description')}
+          deletedItems={t('delete.items', { returnObjects: true })}
+          submitLabel={t('menu.deleteAccount')}
+          reauthMessage={t('delete.reauth')}
+          errorFallback={t('delete.error')}
           onConfirm={deleteAccount}
           onClose={closeDelete}
         />

@@ -7,7 +7,9 @@ import {
   LayoutDashboard,
   LoaderCircle,
 } from "lucide-react";
-import { useAuth } from "../../auth/AuthContext";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../auth/auth-context";
+import { i18n } from "../../i18n";
 import { completeRedirectLogin, loginWithGoogle } from "../../firebase";
 import logoLight from "../../assets/logo_light.svg";
 import logoDark from "../../assets/logo_dark.svg";
@@ -15,31 +17,30 @@ import logoDark from "../../assets/logo_dark.svg";
 // The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
 
-const DEFAULT_AUTH_ERROR = "Nie udało się zalogować przez Google. Spróbuj ponownie.";
+// Errors where "try again" is not enough – the user needs to know what to do (login:authErrors)
+const AUTH_ERROR_KEYS = {
+  "auth/popup-blocked": "popupBlocked",
+  "auth/network-request-failed": "networkRequestFailed",
+  "auth/too-many-requests": "tooManyRequests",
+  "auth/user-disabled": "userDisabled",
+  "auth/unauthorized-domain": "unauthorizedDomain",
+  "auth/account-exists-with-different-credential": "accountExistsWithDifferentCredential",
+} as const;
 
-// Errors where "try again" is not enough – the user needs to know what to do
-const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  "auth/popup-blocked": "Przeglądarka zablokowała okno logowania. Zezwól na wyskakujące okna dla tej strony i spróbuj ponownie.",
-  "auth/network-request-failed": "Brak połączenia z internetem. Sprawdź połączenie i spróbuj ponownie.",
-  "auth/too-many-requests": "Zbyt wiele prób logowania. Odczekaj chwilę i spróbuj ponownie.",
-  "auth/user-disabled": "To konto zostało zablokowane. Skontaktuj się z administratorem.",
-  "auth/unauthorized-domain": "Logowanie z tego adresu nie jest skonfigurowane. Skontaktuj się z administratorem.",
-  "auth/account-exists-with-different-credential":
-    "Konto z tym adresem e-mail istnieje już z inną metodą logowania.",
-};
+const isKnownAuthError = (code: string): code is keyof typeof AUTH_ERROR_KEYS => code in AUTH_ERROR_KEYS;
 
 // Returns null for errors that should not be shown
 const getAuthErrorMessage = (err: unknown): string | null => {
   const code = (err as { code?: string }).code;
   if (code && IGNORED_AUTH_ERRORS.includes(code)) return null;
-  return (code && AUTH_ERROR_MESSAGES[code]) || DEFAULT_AUTH_ERROR;
+  return i18n.t(`login:authErrors.${code && isKnownAuthError(code) ? AUTH_ERROR_KEYS[code] : "default"}`);
 };
 
 const modules = [
-  { icon: LayoutDashboard, title: "Dashboard", text: "Podsumowanie stanu podopiecznego" },
-  { icon: BellRing, title: "Powiadomienia", text: "Alerty i zdarzenia" },
-  { icon: CalendarCheck, title: "Kalendarz i leki", text: "Wizyty, przypomnienia" },
-  { icon: FileChartColumn, title: "Raporty zdrowotne", text: "Wiele parametrów" },
+  { icon: LayoutDashboard, key: "dashboard" },
+  { icon: BellRing, key: "alerts" },
+  { icon: CalendarCheck, key: "calendar" },
+  { icon: FileChartColumn, key: "reports" },
 ] as const;
 
 // Subtle background of the purple panel: drifting light blobs and floating particles
@@ -67,6 +68,7 @@ const backgroundKeyframes = `
 `;
 
 export const Login: React.FC = () => {
+  const { t } = useTranslation("login");
   const [loading, setLoading] = useState<boolean>(false);
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
   // Set when Google sign-in succeeded but the backend rejected the user
@@ -120,23 +122,23 @@ export const Login: React.FC = () => {
           <div className="absolute h-72 w-72 rounded-full bg-[#B9A6E0]/25 blur-3xl" />
           <img
             src={logoLight}
-            alt="Logo Grandly"
+            alt={t("logoAlt")}
             className="relative h-32 w-32 xl:h-40 xl:w-40 drop-shadow-[0_12px_32px_rgba(20,6,40,0.45)]"
           />
           <h2 className="relative mt-6 text-5xl xl:text-6xl font-bold tracking-tight bg-gradient-to-b from-white to-[#E4D9F7] bg-clip-text text-transparent">
             Grandly
           </h2>
-          <p className="relative mt-3 text-sm font-semibold uppercase tracking-[0.3em] text-white/60">Panel opiekuna</p>
+          <p className="relative mt-3 text-sm font-semibold uppercase tracking-[0.3em] text-white/60">{t("caregiverPanel")}</p>
         </div>
 
         <div className="relative flex min-h-0 flex-[1_1_0%] flex-col border-t border-white/10 pt-8 pb-8">
           <ul className="mx-auto grid w-fit grid-cols-1 gap-x-8 gap-y-3 xl:w-full xl:grid-cols-[auto_auto] xl:justify-between">
-            {modules.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex items-start gap-2.5 text-white/55">
+            {modules.map(({ icon: Icon, key }) => (
+              <li key={key} className="flex items-start gap-2.5 text-white/55">
                 <Icon size={16} className="mt-0.5 flex-shrink-0 text-white/40" />
                 <div className="text-xs leading-snug">
-                  <p className="font-medium text-white/70">{title}</p>
-                  <p className="text-white/40">{text}</p>
+                  <p className="font-medium text-white/70">{t(`modules.${key}.title`)}</p>
+                  <p className="text-white/40">{t(`modules.${key}.text`)}</p>
                 </div>
               </li>
             ))}
@@ -152,7 +154,7 @@ export const Login: React.FC = () => {
 
         <div className="relative w-full max-w-md">
           <div className="mb-10 flex flex-col items-center lg:hidden">
-            <img src={logoDark} alt="Logo Grandly" className="h-24 w-24 drop-shadow-[0_10px_24px_rgba(58,26,92,0.25)]" />
+            <img src={logoDark} alt={t("logoAlt")} className="h-24 w-24 drop-shadow-[0_10px_24px_rgba(58,26,92,0.25)]" />
             <span className="mt-3 text-5xl font-bold tracking-tight bg-gradient-to-b from-[#3A1A5C] to-[#6B4D8C] bg-clip-text text-transparent">
               Grandly
             </span>
@@ -160,10 +162,10 @@ export const Login: React.FC = () => {
 
           <div className="rounded-3xl border border-[#E3DEF0] bg-white p-8 sm:p-10 shadow-[0_24px_60px_rgba(58,26,92,0.10)]">
             <span className="inline-flex items-center rounded-full bg-[#F3EFFA] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B4D8C]">
-              Panel opiekuna
+              {t("caregiverPanel")}
             </span>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#2A1045]">Zaloguj się</h1>
-            <p className="mt-2 text-sm text-slate-500">Użyj swojego konta Google.</p>
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#2A1045]">{t("title")}</h1>
+            <p className="mt-2 text-sm text-slate-500">{t("subtitle")}</p>
 
             {error && (
               <div
@@ -186,7 +188,7 @@ export const Login: React.FC = () => {
               ) : (
                 <GoogleIcon />
               )}
-              {loading ? "Logowanie..." : "Zaloguj się przez Google"}
+              {loading ? t("signingIn") : t("signInWithGoogle")}
             </button>
           </div>
         </div>

@@ -1,0 +1,19 @@
+{
+  "logoAlt": "Logo",
+  "logout": "Sign out",
+  "logoutError": "Could not sign out. Please try again.",
+  "nav": {
+    "dashboard": "Dashboard",
+    "alerts": "Notifications",
+    "calendar": "Calendar",
+    "reports": "Health Reports"
+  },
+  "routes": {
+    "dashboard": "Dashboard",
+    "alerts": "Notifications",
+    "calendar": "Calendar & Medication",
+    "reports": "Health Reports",
+    "seniors": "Manage seniors",
+    "login": "Sign in"
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "subtitle": "Kalendarz i szczegółowy plan dnia",
+  "legend": "LEGENDA:",
+  "dayPlan": "PLAN DNIA",
+  "progress": "{{completed}} / {{total}} ukończone",
+  "loadingPlan": "Ładowanie planu…",
+  "emptyDay": "Brak zaplanowanych czynności na ten dzień",
+  "editItem": "Edytuj: {{title}}",
+  "allDay": "Cały dzień",
+  "eventLegend": {
+    "DOCTOR": "Wizyty lekarskie",
+    "BIRTHDAY": "Urodziny",
+    "OTHER": "Inne wydarzenia"
+  },
+  "eventType": {
+    "DOCTOR": "Wizyta u lekarza",
+    "BIRTHDAY": "Urodziny",
+    "OTHER": "Inne"
+  },
+  "reminderType": {
+    "MEASUREMENT": "Pomiar",
+    "MEDICATION": "Lek",
+    "OTHER": "Aktywność"
+  },
+  "kind": {
+    "EVENT": "Wydarzenie",
+    "REMINDER": "Przypomnienie"
+  },
+  "weekday": {
+    "MO": "Pn",
+    "TU": "Wt",
+    "WE": "Śr",
+    "TH": "Cz",
+    "FR": "Pt",
+    "SA": "So",
+    "SU": "Nd"
+  },
+  "add": {
+    "title": "Dodaj do kalendarza",
+    "subtitle": "Utwórz wydarzenie lub przypomnienie"
+  },
+  "edit": {
+    "title": "Edytuj wpis",
+    "loading": "Ładowanie wpisu…",
+    "seriesHint": "Zmiany dotyczą całej serii",
+    "eventHint": "Zmień szczegóły wydarzenia",
+    "reminderHint": "Zmień szczegóły przypomnienia"
+  },
+  "form": {
+    "title": "Tytuł",
+    "titlePlaceholder": "Wpisz tytuł",
+    "description": "Opis",
+    "descriptionPlaceholder": "Dodaj opis",
+    "date": "Data",
+    "datePlaceholder": "Wybierz datę",
+    "time": "Godzina",
+    "eventType": "Typ wydarzenia",
+    "reminderType": "Typ przypomnienia",
+    "saveError": "Nie udało się zapisać. Spróbuj ponownie."
+  },
+  "recurrence": {
+    "toggle": "Powtarza się?",
+    "every": "Powtarzaj co",
+    "interval": "Odstęp",
+    "onDays": "W dni",
+    "weekdays": "Dni tygodnia",
+    "noDaysHint": "Bez zaznaczonych dni – w ten sam dzień tygodnia co data.",
+    "ends": "Kończy się",
+    "count": "Liczba powtórzeń",
+    "end": {
+      "NEVER": "Nigdy",
+      "UNTIL": "W dniu",
+      "COUNT": "Po"
+    },
+    "countUnit_one": "razie",
+    "countUnit_few": "razach",
+    "countUnit_many": "razach",
+    "countUnit_other": "razach",
+    "unit": {
+      "DAILY_one": "dzień",
+      "DAILY_few": "dni",
+      "DAILY_many": "dni",
+      "DAILY_other": "dnia",
+      "WEEKLY_one": "tydzień",
+      "WEEKLY_few": "tygodnie",
+      "WEEKLY_many": "tygodni",
+      "WEEKLY_other": "tygodnia",
+      "MONTHLY_one": "miesiąc",
+      "MONTHLY_few": "miesiące",
+      "MONTHLY_many": "miesięcy",
+      "MONTHLY_other": "miesiąca",
+      "YEARLY_one": "rok",
+      "YEARLY_few": "lata",
+      "YEARLY_many": "lat",
+      "YEARLY_other": "roku"
+    }
+  },
+  "delete": {
+    "title": "Usunąć z kalendarza?",
+    "error": "Nie udało się usunąć. Spróbuj ponownie.",
+    "scope": {
+      "OCCURRENCE": {
+        "label": "Tylko to wystąpienie",
+        "hint": "Pozostałe wystąpienia zostaną bez zmian."
+      },
+      "SERIES": {
+        "label": "Zakończ serię",
+        "hint": "To i wszystkie kolejne wystąpienia zostaną usunięte. Wcześniejsze pozostaną w historii."
+      }
+    }
+  }
+}

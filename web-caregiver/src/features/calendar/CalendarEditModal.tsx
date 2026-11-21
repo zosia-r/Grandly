@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../../i18n';
 import { LoadingState, Modal, PrimaryButton, SecondaryButton } from '../../components/ui';
 import { describeApiError } from '../../api/errors';
 import { getReminder, type Reminder } from '../../api/reminders';
@@ -8,10 +10,9 @@ import { CalendarEntryModal } from './CalendarEntryModal';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { reminderToEntryValues, type DailyPlanItem } from './calendar-data';
 
-const LOAD_ERROR = 'Nie udało się pobrać wpisu. Spróbuj ponownie.';
-
 // Edits the whole reminder behind one entry of the daily plan, or deletes it
 export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onClose: () => void }) => {
+  const { t } = useTranslation(['calendar', 'common']);
   const { updateEntry, deleteEntry } = useCalendar();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ attempt: number; reminder: Reminder | null; error: string | null } | null>(null);
@@ -24,7 +25,7 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
       .catch((err) => {
         if (cancelled) return;
         console.error('Failed to load reminder:', err);
-        setResult({ attempt, reminder: null, error: describeApiError(err, LOAD_ERROR) });
+        setResult({ attempt, reminder: null, error: describeApiError(err, i18n.t('errors:load.entry')) });
       });
     return () => {
       cancelled = true;
@@ -43,12 +44,12 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
               {current.error}
             </p>
             <div className="flex justify-end gap-3">
-              <SecondaryButton onClick={onClose}>Zamknij</SecondaryButton>
-              <PrimaryButton onClick={() => setAttempt((a) => a + 1)}>Spróbuj ponownie</PrimaryButton>
+              <SecondaryButton onClick={onClose}>{t('common:close')}</SecondaryButton>
+              <PrimaryButton onClick={() => setAttempt((a) => a + 1)}>{t('common:retry')}</PrimaryButton>
             </div>
           </div>
         ) : (
-          <LoadingState text="Ładowanie wpisu…" />
+          <LoadingState text={t('edit.loading')} />
         )}
       </Modal>
     );
@@ -60,13 +61,14 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
   return (
     <>
       <CalendarEntryModal
-        heading="Edytuj wpis"
+        heading={t('edit.title')}
         subheading={
           isRecurring
-            ? 'Zmiany dotyczą całej serii'
-            : initialValues.kind === 'EVENT' ? 'Zmień szczegóły wydarzenia' : 'Zmień szczegóły przypomnienia'
+            ? t('edit.seriesHint')
+            : initialValues.kind === 'EVENT' ? t('edit.eventHint') : t('edit.reminderHint')
         }
         initialValues={initialValues}
+        mode="edit"
         onSubmit={(input) => updateEntry(reminder, input)}
         onClose={onClose}
         footerStart={
@@ -76,7 +78,7 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
             className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 cursor-pointer transition-colors hover:bg-[#F2F0F8] hover:text-[#6B4D8C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
           >
             <Trash2 size={16} />
-            Usuń
+            {t('common:delete')}
           </button>
         }
       />

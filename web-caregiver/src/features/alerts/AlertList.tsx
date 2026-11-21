@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconTile } from '../../components/ui';
 import { getTone, type Tone } from '../../components/tone';
-import { alertAccentTone, alertIcon, formatAlertTime, type AlertItem } from './alerts-data';
+import { alertAccentTone, alertCategoryLabel, alertIcon, alertTitle, formatAlertTime, type AlertItem } from './alerts-data';
 import { useAlerts } from './alerts-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { AlertDetailsModal } from './AlertDetailsModal';
 
 const AlertListRow = ({ alert, timeZone, onClick }: { alert: AlertItem; timeZone: string; onClick: () => void }) => {
+  // Re-renders the texts on a language change
+  useTranslation();
   const accent = alertAccentTone(alert.severity);
   const tone: Tone = alert.isRead ? 'gray' : accent;
 
@@ -22,9 +25,9 @@ const AlertListRow = ({ alert, timeZone, onClick }: { alert: AlertItem; timeZone
 
       <span className="flex-1 min-w-0">
         <span className={`text-xs font-semibold tracking-wide ${alert.isRead ? 'text-gray-400' : getTone(tone).softText}`}>
-          {alert.categoryLabel}
+          {alertCategoryLabel(alert)}
         </span>
-        <span className="block text-sm mt-0.5 text-gray-700 font-medium">{alert.title}</span>
+        <span className="block text-sm mt-0.5 text-gray-700 font-medium">{alertTitle(alert)}</span>
       </span>
 
       <span className="text-xs text-gray-400 italic flex-shrink-0">{formatAlertTime(alert.timestamp, timeZone)}</span>

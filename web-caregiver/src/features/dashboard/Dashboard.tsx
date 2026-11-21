@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
 import { mockDashboardSummary } from './dashboard-mock';
-import { trendLabel, type Trend } from './dashboard-data';
+import type { Trend } from './dashboard-data';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
@@ -21,6 +22,7 @@ const TrendIcon = ({ trend }: { trend: Trend }) => {
 };
 
 export const Dashboard = () => {
+  const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common']);
   const data = mockDashboardSummary;
 
   const { caregiver } = useAuth();
@@ -47,8 +49,8 @@ export const Dashboard = () => {
     <PageContainer>
       {/* HEADING */}
       <PageHeader
-        title={`Dzień dobry, ${caregiver?.first_name ?? 'Opiekunie'}`}
-        subtitle="Przegląd stanu"
+        title={caregiver?.first_name ? t('greeting', { name: caregiver.first_name }) : t('greetingFallback')}
+        subtitle={t('subtitle')}
       />
 
       {/* MAIN GRID */}
@@ -57,13 +59,13 @@ export const Dashboard = () => {
         {/* ROW 1 */}
         {/* BEHAVIORAL ANALYSIS AI */}
         <Card className={showMorning ? 'min-[1100px]:col-span-2' : 'min-[1100px]:col-span-3'}>
-          <SectionHeader title="ANALIZA BEHAWIORALNA AI" />
+          <SectionHeader title={t('behavioralAnalysis')} />
           <div className="flex flex-col gap-3">
             {data.behavioralAnalysis.metrics.map((metric) => (
               <div key={metric.label} className="flex items-center justify-between">
                 <span className="text-sm text-gray-700">{metric.label}</span>
                 <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
-                  {trendLabel[metric.trend]}
+                  {t(`trend.${metric.trend}`)}
                   <TrendIcon trend={metric.trend} />
                 </span>
               </div>
@@ -86,17 +88,17 @@ export const Dashboard = () => {
         <Card className="min-[1100px]:col-span-2 h-fit">
           <Link to={ROUTES.alerts} className="block hover:opacity-80 transition-opacity">
             <SectionHeader
-              title="POWIADOMIENIA I ALERTY"
-              badge={<PillBadge tone="purple">{unreadAlerts.length} nowe</PillBadge>}
+              title={t('alertsTitle')}
+              badge={<PillBadge tone="purple">{t('newCount', { count: unreadAlerts.length })}</PillBadge>}
             />
           </Link>
           {alertsError ? (
             <ErrorBanner message={alertsError} onRetry={reloadAlerts} />
           ) : alertsLoading ? (
-            <LoadingState text="Ładowanie powiadomień…" />
+            <LoadingState text={t('alerts:loading')} />
           ) : (
             alertsPreview.visible.length === 0 && (
-              <EmptyState icon={<BellOff size={32} />} text="Brak nowych powiadomień" />
+              <EmptyState icon={<BellOff size={32} />} text={t('noNewAlerts')} />
             )
           )}
           <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
@@ -110,17 +112,17 @@ export const Dashboard = () => {
         {/* REMINDERS */}
         <Card className="min-[1100px]:col-span-1 h-fit">
           <SectionHeader
-            title="PLAN DNIA"
-            badge={<PillBadge tone="purple">{todayReminders.length} dziś</PillBadge>}
+            title={t('calendar:dayPlan')}
+            badge={<PillBadge tone="purple">{t('todayCount', { count: todayReminders.length })}</PillBadge>}
           />
           {remindersError ? (
             <ErrorBanner message={remindersError} onRetry={reload} />
           ) : !selectedSenior && !seniorLoading ? (
-            <EmptyState icon={<CalendarX size={32} />} text="Wybierz lub dodaj podopiecznego" />
+            <EmptyState icon={<CalendarX size={32} />} text={t('common:selectOrAddSenior')} />
           ) : remindersLoading || seniorLoading ? (
-            <LoadingState text="Ładowanie przypomnień…" />
+            <LoadingState text={t('loadingReminders')} />
           ) : todayReminders.length === 0 ? (
-            <EmptyState icon={<CalendarX size={32} />} text="Brak przypomnień na dziś" />
+            <EmptyState icon={<CalendarX size={32} />} text={t('noRemindersToday')} />
           ) : (
             <div className="max-h-[400px] overflow-y-auto pr-1 flex flex-col gap-3">
               {todayReminders.map((reminder) => (

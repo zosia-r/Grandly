@@ -20,6 +20,9 @@ export const MenuAction = ({
   onClick,
   tone = 'default',
   className = '',
+  trailing,
+  role,
+  checked,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -27,6 +30,11 @@ export const MenuAction = ({
   onClick?: () => void;
   tone?: keyof typeof toneClass;
   className?: string;
+  // Shown at the right edge of the row, e.g. a check mark of the selected option
+  trailing?: React.ReactNode;
+  role?: 'menuitem' | 'menuitemradio';
+  // aria-checked of a menuitemradio
+  checked?: boolean;
 }) => {
   const classes = `w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-left cursor-pointer transition-colors ${toneClass[tone].row} ${className}`;
   const content = (
@@ -34,7 +42,8 @@ export const MenuAction = ({
       <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${toneClass[tone].tile}`}>
         {icon}
       </div>
-      {label}
+      <span className="flex-1 min-w-0">{label}</span>
+      {trailing}
     </>
   );
 
@@ -43,7 +52,7 @@ export const MenuAction = ({
       {content}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} className={classes}>
+    <button type="button" role={role} aria-checked={role === 'menuitemradio' ? checked : undefined} onClick={onClick} className={classes}>
       {content}
     </button>
   );

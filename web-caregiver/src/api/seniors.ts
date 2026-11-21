@@ -1,10 +1,11 @@
 import { apiFetch } from "./client";
-import type { Senior, SeniorFormData } from "../features/seniors/seniors-data";
+import type { Senior, SeniorFormData, SeniorSex } from "../features/seniors/seniors-data";
 
 interface SeniorResponse {
   id: string;
   first_name: string;
   last_name: string;
+  sex: SeniorSex | null;
   caregiver_id: string;
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM:SS"
@@ -31,6 +32,7 @@ const toSenior = (senior: SeniorResponse): Senior => ({
   id: senior.id,
   first_name: senior.first_name,
   last_name: senior.last_name,
+  sex: senior.sex,
   timezone: senior.timezone,
   wake_up_alert_time: senior.wake_up_alert_time?.slice(0, 5) ?? null,
 });
@@ -51,6 +53,15 @@ export const createSenior = async (data: SeniorFormData): Promise<Senior> =>
   toSenior(
     await apiFetch<SeniorResponse>("/api/v1/seniors/", {
       method: "POST",
+      body: JSON.stringify(data),
+    }),
+  );
+
+// Only the signed-in caregiver's own senior can be edited
+export const updateSenior = async (seniorId: string, data: SeniorFormData): Promise<Senior> =>
+  toSenior(
+    await apiFetch<SeniorResponse>(`/api/v1/seniors/${encodeURIComponent(seniorId)}`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     }),
   );

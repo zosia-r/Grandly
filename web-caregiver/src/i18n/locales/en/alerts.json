@@ -1,0 +1,52 @@
+{
+  "loading": "Loading notifications…",
+  "noMatches": "No events match the selected filters.",
+  "markAllAsRead": "Mark as read",
+  "unreadCount_one": "{{count}} unread",
+  "unreadCount_other": "{{count}} unread",
+  "eventCount_one": "{{count}} event",
+  "eventCount_other": "{{count}} events",
+  "push": {
+    "default": "Turn on notifications",
+    "enabled": "Notifications on (subscribe again)",
+    "denied": "Notifications blocked in the browser. Try again",
+    "unsupported": "This browser does not support notifications. Try again",
+    "failed": "Could not turn on notifications. Try again"
+  },
+  "filters": {
+    "severity": {
+      "ALL": "All priorities",
+      "CRITICAL": "Urgent",
+      "WARNING": "Warnings"
+    },
+    "date": {
+      "ALL": "All dates",
+      "TODAY": "Today",
+      "YESTERDAY": "Yesterday"
+    }
+  },
+  "types": {
+    "SOS": {
+      "label": "URGENT - SOS",
+      "title": "The SOS button was pressed. Check what is happening."
+    },
+    "MISSED_TASK": {
+      "label": "TASK - MISSED",
+      "title": "The task “{{task}}” was not confirmed."
+    },
+    "LATE_COMPLETION": {
+      "label": "TASK - LATE",
+      "title": "The task “{{task}}” was confirmed late."
+    },
+    "NO_WAKE_UP": {
+      "label": "MORNING ACTIVITY",
+      "title": "No confirmation of morning activity."
+    }
+  },
+  "details": {
+    "missed": "The task “{{task}}” scheduled for {{time}} was not confirmed.",
+    "late": "The task “{{task}}” scheduled for {{time}} was confirmed late.",
+    "scheduledAt": "Scheduled for: {{time}}",
+    "completedAt": "Confirmed: {{time}}"
+  }
+}

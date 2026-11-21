@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { ROUTES } from "../routes";
-import { useAuth } from "./AuthContext";
+import { useAuth } from "./auth-context";
 import { AuthLoader } from "./AuthLoader";
 
 // Lets only signed-in users through; others go to the login screen.

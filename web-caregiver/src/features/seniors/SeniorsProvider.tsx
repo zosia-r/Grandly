@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/client';
-import { createSenior, deleteSenior as deleteSeniorRequest, listSeniors } from '../../api/seniors';
+import {
+  createSenior,
+  deleteSenior as deleteSeniorRequest,
+  listSeniors,
+  updateSenior as updateSeniorRequest,
+} from '../../api/seniors';
 import { ensureRecentSignIn } from '../../firebase';
 import { SeniorsContext } from './seniors-context';
 import type { Senior, SeniorFormData } from './seniors-data';
@@ -8,7 +13,6 @@ import {
   applySeniorChanges,
   nextSeniorId,
   NO_SENIOR_CHANGES,
-  type SeniorEdit,
   type SeniorLocalChanges,
 } from './senior-local-changes';
 
@@ -48,7 +52,6 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  // Bumped to fetch the list again after a failure
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
@@ -78,7 +81,6 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     setLoadAttempt((attempt) => attempt + 1);
   }, []);
 
-  // A failure is usually a dropped connection, so try again as soon as it is back
   useEffect(() => {
     if (!loadFailed) return;
     window.addEventListener('online', reloadSeniors);
@@ -97,12 +99,13 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     return newSenior;
   }, [selectSenior]);
 
-  // Kept apart from the fetched list, so a reload does not undo an edit
   const seniors = useMemo(() => applySeniorChanges(fetchedSeniors, localChanges), [fetchedSeniors, localChanges]);
 
-  // Mock: changes the page's state only, see senior-local-changes.ts
-  const updateSenior = useCallback((id: string, edit: SeniorEdit) => {
-    setLocalChanges((current) => ({ ...current, [id]: { ...current[id], ...edit } }));
+  // The photo is a mock kept in the page's state only, see senior-local-changes.ts
+  const updateSenior = useCallback(async (id: string, data: SeniorFormData, photoUrl: string | null) => {
+    const updated = await updateSeniorRequest(id, data);
+    setFetchedSeniors((current) => current.map((senior) => (senior.id === id ? updated : senior)));
+    setLocalChanges((current) => ({ ...current, [id]: { photo_url: photoUrl } }));
   }, []);
 
   // May open a Google sign-in popup first, the backend requires a recent sign-in.

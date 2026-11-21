@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Activity, AlignLeft, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
 import {
   Modal,
@@ -20,19 +21,37 @@ import {
 import { describeApiError } from '../../api/errors';
 import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
+import { useSeniors } from '../seniors/seniors-context';
+import {
+  ENTRY_DESCRIPTION_MAX_LENGTH,
+  ENTRY_TITLE_MAX_LENGTH,
+  sanitizeMultilineText,
+  sanitizeText,
+  validateEntryDescription,
+  validateEntryTitle,
+} from '../../validation/text';
+import {
+  MAX_INTERVAL,
+  currentTime,
+  MAX_RECURRENCE_COUNT,
+  maxDateKey,
+  parseWholeNumber,
+  todayKey,
+  validateEntryDate,
+  validateEntryTime,
+  validateRecurrence,
+} from '../../validation/datetime';
 import {
   ALL_DAY_TIME,
-  EVENT_TYPE_LABEL,
-  RECURRENCE_COUNT_UNIT,
-  RECURRENCE_END_LABEL,
-  RECURRENCE_UNIT,
-  REMINDER_TYPE_LABEL,
-  WEEKDAY_LABEL,
+  EVENT_TYPES,
+  RECURRENCE_ENDS,
+  RECURRENCE_FREQUENCIES,
+  REMINDER_TYPES,
+  WEEKDAYS,
   buildRrule,
   emptyEntryValues,
   entryCategoryCode,
   parseRrule,
-  pluralPl,
   type EntryFormValues,
   type EntryKind,
   type EventType,
@@ -44,37 +63,22 @@ import {
   type Weekday,
 } from './calendar-data';
 
-const kindOptions: Option<EntryKind>[] = [
-  { value: 'EVENT', label: 'Wydarzenie' },
-  { value: 'REMINDER', label: 'Przypomnienie' },
-];
+const ENTRY_KINDS: EntryKind[] = ['EVENT', 'REMINDER'];
 
-const eventTypeOptions: IconOption<EventType>[] = [
-  { value: 'DOCTOR', label: EVENT_TYPE_LABEL.DOCTOR, icon: <Stethoscope size={24} /> },
-  { value: 'BIRTHDAY', label: EVENT_TYPE_LABEL.BIRTHDAY, icon: <Gift size={24} /> },
-  { value: 'OTHER', label: EVENT_TYPE_LABEL.OTHER, icon: <MoreHorizontal size={24} /> },
-];
+const EVENT_TYPE_ICON: Record<EventType, ReactNode> = {
+  DOCTOR: <Stethoscope size={24} />,
+  BIRTHDAY: <Gift size={24} />,
+  OTHER: <MoreHorizontal size={24} />,
+};
 
-const reminderTypeOptions: IconOption<ReminderType>[] = [
-  { value: 'MEASUREMENT', label: REMINDER_TYPE_LABEL.MEASUREMENT, icon: <Activity size={24} /> },
-  { value: 'MEDICATION', label: REMINDER_TYPE_LABEL.MEDICATION, icon: <PillIcon size={24} /> },
-  { value: 'OTHER', label: REMINDER_TYPE_LABEL.OTHER, icon: <Footprints size={24} /> },
-];
-
-const recurrenceEndOptions: Option<RecurrenceEnd>[] = (Object.keys(RECURRENCE_END_LABEL) as RecurrenceEnd[]).map(
-  (value) => ({ value, label: RECURRENCE_END_LABEL[value] })
-);
-
-const WEEKDAYS = Object.keys(WEEKDAY_LABEL) as Weekday[];
+const REMINDER_TYPE_ICON: Record<ReminderType, ReactNode> = {
+  MEASUREMENT: <Activity size={24} />,
+  MEDICATION: <PillIcon size={24} />,
+  OTHER: <Footprints size={24} />,
+};
 
 const subLabelClass = 'mb-1.5 block text-[13px] font-medium text-slate-600';
 const subErrorClass = 'mt-1.5 text-xs font-medium text-[#6B4D8C]';
-
-// Positive whole number typed into a number input, or null
-const parsePositive = (value: string) => {
-  const n = Number(value);
-  return Number.isInteger(n) && n >= 1 ? n : null;
-};
 
 // The recurrence fields start from the entry's rule, or from the defaults when it is one-time or not known
 const recurrenceDefaults = (rrule: string | null): RecurrenceInput => ({
@@ -91,6 +95,8 @@ interface CalendarEntryModalProps {
   heading: string;
   subheading: string;
   initialValues: EntryFormValues;
+  // 'edit' allows keeping a start date that has already passed, e.g. a series started last month
+  mode: 'create' | 'edit';
   // Rejecting keeps the form open with an error message
   onSubmit: (input: NewEntryInput) => Promise<void> | void;
   onClose: () => void;
@@ -103,11 +109,15 @@ export const CalendarEntryModal = ({
   heading,
   subheading,
   initialValues,
+  mode,
   onSubmit,
   onClose,
   footerStart,
 }: CalendarEntryModalProps) => {
+  const { t } = useTranslation(['calendar', 'common']);
   const { categories } = useCalendar();
+  const { selectedSenior } = useSeniors();
+  const timeZone = selectedSenior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [initialRecurrence] = useState(() => recurrenceDefaults(initialValues.rrule));
   const [kind, setKind] = useState<EntryKind>(initialValues.kind);
   const [title, setTitle] = useState(initialValues.title);
@@ -128,28 +138,51 @@ export const CalendarEntryModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // All-day categories (e.g. birthdays) have no time; until categories load, the time is asked for
   const isAllDay = categories.find((c) => c.code === entryCategoryCode({ kind, eventType, reminderType }))?.all_day ?? false;
 
-  const intervalNumber = parsePositive(intervalInput);
-  const countNumber = parsePositive(count);
-  const unitOptions: Option<RecurrenceFrequency>[] = (Object.keys(RECURRENCE_UNIT) as RecurrenceFrequency[]).map(
-    (value) => ({ value, label: pluralPl(intervalNumber ?? 1, RECURRENCE_UNIT[value]) })
-  );
+  const intervalNumber = parseWholeNumber(intervalInput);
+  const countNumber = parseWholeNumber(count);
+  const unitOptions: Option<RecurrenceFrequency>[] = RECURRENCE_FREQUENCIES.map((value) => ({
+    value,
+    label: t(`recurrence.unit.${value}`, { count: intervalNumber || 1 }),
+  }));
+  const kindOptions: Option<EntryKind>[] = ENTRY_KINDS.map((value) => ({ value, label: t(`kind.${value}`) }));
+  const eventTypeOptions: IconOption<EventType>[] = EVENT_TYPES.map((value) => ({
+    value,
+    label: t(`eventType.${value}`),
+    icon: EVENT_TYPE_ICON[value],
+  }));
+  const reminderTypeOptions: IconOption<ReminderType>[] = REMINDER_TYPES.map((value) => ({
+    value,
+    label: t(`reminderType.${value}`),
+    icon: REMINDER_TYPE_ICON[value],
+  }));
+  const recurrenceEndOptions: Option<RecurrenceEnd>[] = RECURRENCE_ENDS.map((value) => ({
+    value,
+    label: t(`recurrence.end.${value}`),
+  }));
 
-  const titleError = submitted && title.trim() === '' ? 'Podaj tytuł' : undefined;
-  const dateError = submitted && date === '' ? 'Wybierz datę' : undefined;
-  const timeError = submitted && !isAllDay && time === '' ? 'Wybierz godzinę' : undefined;
-  const recurrenceErrors = {
-    interval: intervalNumber === null ? 'Podaj liczbę większą od 0' : undefined,
-    until:
-      end !== 'UNTIL' ? undefined
-      : until === '' ? 'Wybierz datę zakończenia'
-      : date !== '' && until < date ? 'Data zakończenia nie może być przed datą rozpoczęcia'
-      : undefined,
-    count: end === 'COUNT' && countNumber === null ? 'Podaj liczbę większą od 0' : undefined,
+  const [now, setNow] = useState(currentTime);
+  const startUnchanged = mode === 'edit' && date === initialValues.date && (isAllDay || time === initialValues.time);
+  const allowPastDate = mode === 'edit' && date === initialValues.date;
+  const minDate = allowPastDate ? undefined : todayKey(timeZone, now);
+  const maxDate = maxDateKey(timeZone, now);
+
+  const errors = {
+    title: validateEntryTitle(title),
+    description: validateEntryDescription(description),
+    date: validateEntryDate({ date, timeZone, now, allowPast: allowPastDate }),
+    time: validateEntryTime({ date, time, isAllDay, timeZone, now, allowPast: startUnchanged }),
   };
-  const hasRecurrenceError = isRecurring && Object.values(recurrenceErrors).some(Boolean);
+  const recurrenceErrors = isRecurring
+    ? validateRecurrence({ frequency, interval: intervalInput, end, until, count, date, timeZone, now })
+    : {};
+  const hasError = Object.values(errors).some(Boolean) || Object.values(recurrenceErrors).some(Boolean);
+  const showError = (field: keyof typeof errors) => (submitted ? errors[field] : undefined);
+  const titleError = showError('title');
+  const descriptionError = showError('description');
+  const dateError = showError('date');
+  const timeError = showError('time');
   const showRecurrenceError = (field: keyof typeof recurrenceErrors) => (submitted ? recurrenceErrors[field] : undefined);
 
   const toggleDay = (day: Weekday) =>
@@ -159,15 +192,18 @@ export const CalendarEntryModal = ({
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitted(true);
-    if (title.trim() === '' || date === '' || (!isAllDay && time === '') || hasRecurrenceError) return;
+    const submitTime = currentTime();
+    setNow(submitTime);
+    const timeNowError = validateEntryTime({ date, time, isAllDay, timeZone, now: submitTime, allowPast: startUnchanged });
+    if (hasError || timeNowError) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
     try {
       await onSubmit({
         kind,
-        title: title.trim(),
-        description: description.trim(),
+        title: sanitizeText(title),
+        description: sanitizeMultilineText(description),
         date,
         time: isAllDay ? ALL_DAY_TIME : time,
         eventType,
@@ -179,7 +215,7 @@ export const CalendarEntryModal = ({
       onClose();
     } catch (err) {
       console.error('Failed to save calendar entry:', err);
-      setSubmitError(describeApiError(err, 'Nie udało się zapisać. Spróbuj ponownie.'));
+      setSubmitError(describeApiError(err, t('form.saveError')));
       setIsSubmitting(false);
     }
   };
@@ -196,31 +232,33 @@ export const CalendarEntryModal = ({
           <SegmentedControl value={kind} onChange={setKind} options={kindOptions} />
         </div>
 
-        <FormField label="Tytuł" icon={<FileText size={18} />} error={titleError}>
-          <TextInput invalid={!!titleError} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Wpisz tytuł" />
+        <FormField label={t('form.title')} icon={<FileText size={18} />} error={titleError}>
+          <TextInput invalid={!!titleError} maxLength={ENTRY_TITLE_MAX_LENGTH} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('form.titlePlaceholder')} />
         </FormField>
 
-        <FormField label="Opis" icon={<AlignLeft size={18} />}>
+        <FormField label={t('form.description')} icon={<AlignLeft size={18} />} error={descriptionError}>
           <TextArea
             rows={3}
+            invalid={!!descriptionError}
+            maxLength={ENTRY_DESCRIPTION_MAX_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Dodaj opis"
+            placeholder={t('form.descriptionPlaceholder')}
           />
         </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <FormField label="Data" icon={<CalendarDays size={18} />} error={dateError}>
-            <DatePicker invalid={!!dateError} value={date} onChange={setDate} />
+          <FormField label={t('form.date')} icon={<CalendarDays size={18} />} error={dateError}>
+            <DatePicker invalid={!!dateError} value={date} onChange={setDate} minDate={minDate} maxDate={maxDate} />
           </FormField>
-          <FormField label="Godzina" icon={<Clock size={18} />} error={timeError}>
+          <FormField label={t('form.time')} icon={<Clock size={18} />} error={timeError}>
             <TimePicker invalid={!!timeError} value={isAllDay ? '' : time} onChange={setTime} disabled={isAllDay} />
             {/* Set by the category: the backend has no all-day flag per entry */}
-            {isAllDay && <span className="text-xs text-slate-500">Cały dzień</span>}
+            {isAllDay && <span className="text-xs text-slate-500">{t('allDay')}</span>}
           </FormField>
         </div>
 
-        <FormField label={kind === 'EVENT' ? 'Typ wydarzenia' : 'Typ przypomnienia'} icon={<Tag size={18} />}>
+        <FormField label={kind === 'EVENT' ? t('form.eventType') : t('form.reminderType')} icon={<Tag size={18} />}>
           {kind === 'EVENT' ? (
             <OptionCardGroup value={eventType} onChange={setEventType} options={eventTypeOptions} className="grid-cols-3" />
           ) : (
@@ -235,7 +273,7 @@ export const CalendarEntryModal = ({
           <div className="flex-1 min-w-0">
             <div className="flex min-h-10 items-center justify-between gap-6">
               <p id="recurrence-label" className="text-sm font-semibold text-gray-700">
-                Powtarza się?
+                {t('recurrence.toggle')}
               </p>
               <Switch checked={isRecurring} onChange={setIsRecurring} labelledBy="recurrence-label" />
             </div>
@@ -243,13 +281,15 @@ export const CalendarEntryModal = ({
             <Collapse open={isRecurring}>
               <div className="mt-4 flex flex-col gap-4">
                 <div>
-                  <span className={subLabelClass}>Powtarzaj co</span>
+                  <span className={subLabelClass}>{t('recurrence.every')}</span>
                   <div className="flex items-center gap-2">
                     <div className="w-20">
                       <TextInput
                         type="number"
                         min={1}
-                        aria-label="Odstęp"
+                        max={MAX_INTERVAL[frequency]}
+                        step={1}
+                        aria-label={t('recurrence.interval')}
                         invalid={!!showRecurrenceError('interval')}
                         value={intervalInput}
                         onChange={(e) => setIntervalInput(e.target.value)}
@@ -263,8 +303,8 @@ export const CalendarEntryModal = ({
 
                 {frequency === 'WEEKLY' && (
                   <div>
-                    <span className={subLabelClass}>W dni</span>
-                    <div role="group" aria-label="Dni tygodnia" className="grid grid-cols-7 gap-1.5">
+                    <span className={subLabelClass}>{t('recurrence.onDays')}</span>
+                    <div role="group" aria-label={t('recurrence.weekdays')} className="grid grid-cols-7 gap-1.5">
                       {WEEKDAYS.map((day) => {
                         const active = byDay.includes(day);
                         return (
@@ -279,24 +319,31 @@ export const CalendarEntryModal = ({
                                 : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                             }`}
                           >
-                            {WEEKDAY_LABEL[day]}
+                            {t(`weekday.${day}`)}
                           </button>
                         );
                       })}
                     </div>
                     {byDay.length === 0 && (
-                      <p className="mt-1.5 text-xs text-slate-500">Bez zaznaczonych dni – w ten sam dzień tygodnia co data.</p>
+                      <p className="mt-1.5 text-xs text-slate-500">{t('recurrence.noDaysHint')}</p>
                     )}
                   </div>
                 )}
 
                 <div>
-                  <span className={subLabelClass}>Kończy się</span>
+                  <span className={subLabelClass}>{t('recurrence.ends')}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <Dropdown value={end} onChange={setEnd} options={recurrenceEndOptions} minWidth="min-w-[170px]" />
                     {end === 'UNTIL' && (
                       <div className="w-[260px] max-w-full">
-                        <DatePicker invalid={!!showRecurrenceError('until')} value={until} onChange={setUntil} placement="top" />
+                        <DatePicker
+                          invalid={!!showRecurrenceError('until')}
+                          value={until}
+                          onChange={setUntil}
+                          placement="top"
+                          minDate={[date, todayKey(timeZone, now)].filter(Boolean).sort().at(-1)}
+                          maxDate={maxDate}
+                        />
                       </div>
                     )}
                     {end === 'COUNT' && (
@@ -305,14 +352,16 @@ export const CalendarEntryModal = ({
                           <TextInput
                             type="number"
                             min={1}
-                            aria-label="Liczba powtórzeń"
+                            max={MAX_RECURRENCE_COUNT}
+                            step={1}
+                            aria-label={t('recurrence.count')}
                             invalid={!!showRecurrenceError('count')}
                             value={count}
                             onChange={(e) => setCount(e.target.value)}
                             className="tabular-nums"
                           />
                         </div>
-                        <span className="text-sm text-gray-600">{pluralPl(countNumber ?? 0, RECURRENCE_COUNT_UNIT)}</span>
+                        <span className="text-sm text-gray-600">{t('recurrence.countUnit', { count: countNumber ?? 0 })}</span>
                       </>
                     )}
                   </div>
@@ -332,9 +381,9 @@ export const CalendarEntryModal = ({
 
         <div className="flex items-center justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
           {footerStart && <div className="mr-auto">{footerStart}</div>}
-          <SecondaryButton onClick={onClose}>Anuluj</SecondaryButton>
+          <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>
           <PrimaryButton type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
+            {isSubmitting ? t('common:saving') : t('common:save')}
           </PrimaryButton>
         </div>
       </form>
@@ -343,12 +392,17 @@ export const CalendarEntryModal = ({
 };
 
 export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string; onClose: () => void }) => {
+  const { t } = useTranslation('calendar');
   const { addEntry } = useCalendar();
+  const { selectedSenior } = useSeniors();
+  const today = todayKey(selectedSenior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  // A day in the past is selected in the calendar: a new entry starts today instead
   return (
     <CalendarEntryModal
-      heading="Dodaj do kalendarza"
-      subheading="Utwórz wydarzenie lub przypomnienie"
-      initialValues={emptyEntryValues(initialDate)}
+      heading={t('add.title')}
+      subheading={t('add.subtitle')}
+      initialValues={emptyEntryValues(initialDate < today ? today : initialDate)}
+      mode="create"
       onSubmit={addEntry}
       onClose={onClose}
     />

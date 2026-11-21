@@ -1,35 +1,38 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { ApiError } from "../api/client";
 import { deleteCaregiver, getCaregiver, registerCaregiver, updateCaregiver as updateCaregiverRequest } from "../api/caregivers";
 import type { Caregiver, CaregiverFormData } from "../api/caregivers";
 import { auth, ensureRecentSignIn, logout } from "../firebase";
-import { AuthContext } from "./AuthContext";
-import type { AuthContextValue, AuthState } from "./AuthContext";
+import { queryClient } from "../api/query-client";
+import { AuthContext } from "./auth-context";
+import type { AuthContextValue, AuthState } from "./auth-context";
 import { isSessionIdle, readCaregiverId, storeCaregiverId } from "./session";
 import { useIdleLogout } from "./useIdleLogout";
+import { i18n } from "../i18n";
 
 // If Firebase fails to restore the session (e.g. broken IndexedDB), its listener never fires;
 // after this time the app stops waiting and shows the login screen
 const AUTH_INIT_TIMEOUT_MS = 10 * 1000;
 
-const DEFAULT_SYNC_ERROR = "Nie udało się zalogować. Spróbuj ponownie.";
+// Backend statuses with their own message in login:syncErrors
+const SYNC_ERROR_KEYS = {
+  403: "unverifiedEmail",
+  409: "emailTaken",
+  503: "unavailable",
+} as const;
 
-const SYNC_ERROR_MESSAGES: Record<number, string> = {
-  403: "To konto Google nie ma zweryfikowanego adresu e-mail.",
-  409: "Ten adres e-mail jest już przypisany do innego konta. Skontaktuj się z administratorem.",
-  503: "Usługa logowania jest chwilowo niedostępna. Spróbuj ponownie później.",
-};
+const isSyncErrorStatus = (status: number): status is keyof typeof SYNC_ERROR_KEYS => status in SYNC_ERROR_KEYS;
 
 const getSyncErrorMessage = (err: unknown): string => {
   if (err instanceof ApiError) {
-    return SYNC_ERROR_MESSAGES[err.status] ?? DEFAULT_SYNC_ERROR;
+    return i18n.t(`login:syncErrors.${isSyncErrorStatus(err.status) ? SYNC_ERROR_KEYS[err.status] : "default"}`);
   }
   // fetch rejects with a TypeError when the backend cannot be reached at all
   if (err instanceof TypeError) {
-    return "Nie udało się połączyć z serwerem. Spróbuj ponownie później.";
+    return i18n.t("errors:network");
   }
-  return DEFAULT_SYNC_ERROR;
+  return i18n.t("login:syncErrors.default");
 };
 
 // After a login the user is registered first (POST) and the data is read by id (GET);
@@ -55,6 +58,9 @@ const loadCaregiver = async (uid: string): Promise<Caregiver> => {
 // their caregiver record (created on the first login).
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<AuthState>({ user: null, caregiver: null, loading: true, error: null });
+  // The user whose caregiver record is loaded; Firebase may report the same user again
+  // (e.g. after re-authentication), which must not reload the whole app
+  const loadedUid = useRef<string | null>(null);
 
   useEffect(() => {
     const initTimeout = window.setTimeout(() => {
@@ -63,6 +69,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       window.clearTimeout(initTimeout);
+
+      if (user && user.uid === loadedUid.current) {
+        setState((prev) => ({ ...prev, user }));
+        return;
+      }
+
+      // Another user or none: nothing cached for the previous one may be shown
+      loadedUid.current = null;
+      queryClient.clear();
 
       if (!user) {
         // Keeps the error of a rejected login, so the login screen can show it
@@ -82,6 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const caregiver = await loadCaregiver(user.uid);
         // Another user signed in (or this one signed out) while the request was running
         if (auth.currentUser?.uid !== user.uid) return;
+        loadedUid.current = user.uid;
         setState({ user, caregiver, loading: false, error: null });
       } catch (err) {
         if (auth.currentUser && auth.currentUser.uid !== user.uid) return;

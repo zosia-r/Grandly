@@ -1,0 +1,29 @@
+{
+  "loading": "Ładowanie…",
+  "save": "Zapisz",
+  "saving": "Zapisywanie…",
+  "saveChanges": "Zapisz zmiany",
+  "saveError": "Nie udało się zapisać zmian. Spróbuj ponownie.",
+  "cancel": "Anuluj",
+  "close": "Zamknij",
+  "delete": "Usuń",
+  "deleting": "Usuwanie…",
+  "retry": "Spróbuj ponownie",
+  "showAll": "Zobacz wszystkie ({{count}})",
+  "cannotUndo": "Tej operacji nie można cofnąć.",
+  "quoted": "„{{text}}”",
+  "dangerZone": "Strefa niebezpieczna",
+  "today": "Dziś",
+  "yesterday": "Wczoraj",
+  "caregiver": "Opiekun",
+  "firstName": "Imię",
+  "lastName": "Nazwisko",
+  "fullName": "Imię i nazwisko",
+  "selectOrAddSenior": "Wybierz lub dodaj podopiecznego",
+  "hourPlaceholder": "GG",
+  "minutePlaceholder": "MM",
+  "deleteConfirm": {
+    "typeToConfirm": "Wpisz <name>{{name}}</name>, aby potwierdzić.",
+    "reauthHint": "Ze względów bezpieczeństwa może być wymagane ponowne zalogowanie przez Google."
+  }
+}

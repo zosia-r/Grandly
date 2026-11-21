@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Home, Bell, Calendar, FileText, Menu, X, LogOut, LoaderCircle } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import logoImage from '../assets/logo_light.svg';
-import { ROUTE_LABELS, ROUTES } from '../routes';
+import { ROUTE_NAMES, ROUTES } from '../routes';
+import { formatDate, formatTime } from '../i18n/format';
+import { useIntlLocale } from '../i18n/useIntlLocale';
 import { logout } from '../firebase';
 import { unsubscribeFromPush } from '../features/alerts/push-subscription';
 import { SeniorSwitcher } from '../features/login/SeniorSwitcher';
@@ -11,6 +14,40 @@ import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
 import { useAddSeniorFlow } from '../features/seniors/useAddSeniorFlow';
 import { AccountMenu } from '../features/account/AccountMenu';
 
+// Ticks every second on its own, so the rest of the layout does not re-render with it
+const HeaderClock = () => {
+  // Re-renders the clock right away when the language changes
+  useIntlLocale();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const dateString = formatDate(currentTime, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const timeString = formatTime(currentTime, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  return (
+    <>
+      <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
+        {dateString}
+      </span>
+      <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
+    </>
+  );
+};
+
 export const Layout = () => {
   const { seniors, isLoading: seniorsLoading, loadFailed: seniorsLoadFailed } = useSeniors();
   const hasNoSeniors = !seniorsLoading && !seniorsLoadFailed && seniors.length === 0;
@@ -18,8 +55,8 @@ export const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
+  const { t } = useTranslation('layout');
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -28,37 +65,19 @@ export const Layout = () => {
       await unsubscribeFromPush();
       await logout();
     } catch {
-      setLogoutError('Nie udało się wylogować. Spróbuj ponownie.');
+      setLogoutError(t('logoutError'));
     } finally {
       setIsLoggingOut(false);
     }
   };
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentPageTitle = ROUTE_LABELS[location.pathname] ?? 'Dashboard';
-
-  const dateString = currentTime.toLocaleDateString('pl-PL', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const timeString = currentTime.toLocaleTimeString('pl-PL', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  const currentPageTitle = t(`routes.${ROUTE_NAMES[location.pathname] ?? 'dashboard'}`);
 
   const navItems = [
-    { to: ROUTES.dashboard, icon: <Home size={20} />, label: 'Dashboard' },
-    { to: ROUTES.alerts, icon: <Bell size={20} />, label: 'Powiadomienia' },
-    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: 'Kalendarz' },
-    { to: ROUTES.reports, icon: <FileText size={20} />, label: 'Raporty Zdrowotne' },
+    { to: ROUTES.dashboard, icon: <Home size={20} />, label: t('nav.dashboard') },
+    { to: ROUTES.alerts, icon: <Bell size={20} />, label: t('nav.alerts') },
+    { to: ROUTES.calendar, icon: <Calendar size={20} />, label: t('nav.calendar') },
+    { to: ROUTES.reports, icon: <FileText size={20} />, label: t('nav.reports') },
   ] as const;
 
   return (
@@ -80,7 +99,7 @@ export const Layout = () => {
             <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
               <img
                 src={logoImage}
-                alt="Logo"
+                alt={t('logoAlt')}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -122,10 +141,7 @@ export const Layout = () => {
             </button>
 
             <Calendar size={20} className="text-[#8873AD] hidden md:block flex-shrink-0" />
-            <span className="hidden md:block truncate font-semibold text-gray-800 text-sm lg:text-base capitalize">
-              {dateString}
-            </span>
-            <span className="text-gray-400 text-sm tabular-nums flex-shrink-0 hidden md:block">{timeString}</span>
+            <HeaderClock />
 
             {!hasNoSeniors && (
               <div className="min-w-0 lg:hidden md:ml-5 md:pl-6 md:border-l md:border-gray-200">
@@ -147,8 +163,8 @@ export const Layout = () => {
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              title="Wyloguj się"
-              aria-label="Wyloguj się"
+              title={t('logout')}
+              aria-label={t('logout')}
               className="group flex items-center justify-center rounded-lg p-1.5 text-gray-400 cursor-pointer transition-colors duration-200 hover:text-[#6B4D8C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoggingOut ? (

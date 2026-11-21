@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
-import { FormModal, FormModalField } from '../../components/form-modal';
+import { FormModal, FormModalField } from '../../components/FormModal';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
+import { sanitizePersonName } from '../seniors/seniors-data';
+import { PHONE_INPUT_MAX_LENGTH } from '../../validation/text';
 import {
   CAREGIVER_NAME_MAX_LENGTH,
   normalizePhoneNumber,
@@ -18,6 +21,7 @@ export const CaregiverFormModal = ({
   onClose: () => void;
   onSubmit: (data: CaregiverFormData) => Promise<void>;
 }) => {
+  const { t } = useTranslation(['account', 'common']);
   const [firstName, setFirstName] = useState(caregiver.first_name);
   const [lastName, setLastName] = useState(caregiver.last_name);
   const [phoneNumber, setPhoneNumber] = useState(caregiver.phone_number ?? '');
@@ -31,8 +35,8 @@ export const CaregiverFormModal = ({
     event.preventDefault();
     if (isSubmitting) return;
     const data: CaregiverFormData = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
+      first_name: sanitizePersonName(firstName),
+      last_name: sanitizePersonName(lastName),
       phone_number: phoneNumber.trim() || null,
     };
     const fieldErrors = validateCaregiverForm(data);
@@ -44,7 +48,7 @@ export const CaregiverFormModal = ({
     try {
       await onSubmit({ ...data, phone_number: data.phone_number && normalizePhoneNumber(data.phone_number) });
     } catch {
-      setSubmitError('Nie udało się zapisać zmian. Spróbuj ponownie.');
+      setSubmitError(t('common:saveError'));
       setIsSubmitting(false);
     }
   };
@@ -54,10 +58,10 @@ export const CaregiverFormModal = ({
 
   return (
     <FormModal
-      title="Edytuj konto"
+      title={t('edit.title')}
       titleId="caregiver-form-title"
-      submitLabel="Zapisz zmiany"
-      submittingLabel="Zapisywanie…"
+      submitLabel={t('common:saveChanges')}
+      submittingLabel={t('common:saving')}
       isSubmitting={isSubmitting}
       submitError={submitError}
       onSubmit={handleSubmit}
@@ -71,7 +75,7 @@ export const CaregiverFormModal = ({
               previewName ? 'text-[#2A1045]' : 'text-slate-300'
             }`}
           >
-            {previewName || 'Imię i nazwisko'}
+            {previewName || t('common:fullName')}
           </p>
           <p className="mt-1 text-[13px] text-slate-500 break-all">{caregiver.email}</p>
         </div>
@@ -80,7 +84,7 @@ export const CaregiverFormModal = ({
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormModalField
           id="caregiver-first-name"
-          label="Imię"
+          label={t('common:firstName')}
           type="text"
           autoFocus
           autoComplete="given-name"
@@ -94,7 +98,7 @@ export const CaregiverFormModal = ({
         />
         <FormModalField
           id="caregiver-last-name"
-          label="Nazwisko"
+          label={t('common:lastName')}
           type="text"
           autoComplete="family-name"
           maxLength={CAREGIVER_NAME_MAX_LENGTH}
@@ -110,9 +114,11 @@ export const CaregiverFormModal = ({
       <div className="mt-4">
         <FormModalField
           id="caregiver-phone-number"
-          label="Numer telefonu (opcjonalnie)"
+          label={t('edit.phoneNumber')}
           type="tel"
           autoComplete="tel"
+          inputMode="tel"
+          maxLength={PHONE_INPUT_MAX_LENGTH}
           placeholder="+48 600 000 000"
           value={phoneNumber}
           onChange={(event) => {

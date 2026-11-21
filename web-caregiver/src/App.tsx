@@ -1,3 +1,4 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './auth/ProtectedRoute';
@@ -13,9 +14,11 @@ import { CalendarProvider } from './features/calendar/CalendarProvider';
 import { SeniorsProvider } from './features/seniors/SeniorsProvider';
 import { ManageSeniors } from './features/seniors/ManageSeniors';
 import { ROUTES } from './routes';
+import { queryClient } from './api/query-client';
 
 function App() {
   return (
+    <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -28,16 +31,22 @@ function App() {
               element={
                 <SeniorsProvider>
                   <AlertsProvider>
-                    <CalendarProvider>
-                      <Layout />
-                    </CalendarProvider>
+                    <Layout />
                   </AlertsProvider>
                 </SeniorsProvider>
               }
             >
               <Route path={ROUTES.dashboard} element={<Dashboard />} />
               <Route path={ROUTES.alerts} element={<Alerts />} />
-              <Route path={ROUTES.calendar} element={<Calendar />} />
+              <Route
+                path={ROUTES.calendar}
+                element={
+                  // Only here: the month's occurrences are not fetched on the other pages
+                  <CalendarProvider>
+                    <Calendar />
+                  </CalendarProvider>
+                }
+              />
               <Route path={ROUTES.reports} element={<Reports />} />
               <Route path={ROUTES.seniors} element={<ManageSeniors />} />
             </Route>
@@ -47,6 +56,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </QueryClientProvider>
   );
 }
 

@@ -6,9 +6,11 @@ export const formatDateKey = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
-// Polish date format for display purposes
+import { formatDate } from '../../i18n/format';
+
+// Date format of the current language for display purposes
 export const formatDisplayDate = (date: Date): string => {
-  return date.toLocaleDateString('pl-PL', {
+  return formatDate(date, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

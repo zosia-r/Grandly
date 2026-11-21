@@ -1,4 +1,4 @@
-import { deletePushSubscription, savePushSubscription } from '../../api/pushSubscriptions';
+import { deletePushSubscription, savePushSubscription } from '../../api/push-subscriptions';
 
 const VAPID_PUBLIC_KEY: string = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
 

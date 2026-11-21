@@ -29,3 +29,6 @@ secrets/
 
 # Voice exercise recordings stored by a locally run backend (VOICE_STORAGE_DIR)
 /data/
+
+# Local recordings for the voice-worker smoke test (voice_worker/smoke.py)
+/voice-worker/samples/

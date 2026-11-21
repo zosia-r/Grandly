@@ -5,6 +5,7 @@ The whole app runs on one Azure virtual machine with Docker Compose (`docker-com
 - **web** - Caddy: HTTPS with an automatic Let's Encrypt certificate, the built caregiver panel, and `/api` forwarded to the backend. The only container reachable from outside (ports 80 and 443).
 - **backend** - the API; applies the migrations on every start.
 - **worker** - the background jobs.
+- **voice-worker** - processes the voice exercise sessions (speech recognition, features, the model); see [Voice-worker](#voice-worker).
 - **postgres** - the database, reachable only inside Docker; its data is in a Docker volume on the VM's disk.
 
 The panel and the API share one address (`https://<DOMAIN>` and `https://<DOMAIN>/api/...`), so no CORS setup is needed. Firebase is still used for login only.
@@ -24,10 +25,10 @@ Virtual machines > Create:
 | Name | `grandly` |
 | Region | an EU region, e.g. Poland Central |
 | Image | Ubuntu Server 24.04 LTS |
-| Size | **B2s** (2 vCPU, 4 GB RAM); can be resized later in a few minutes |
+| Size | **B2s_v2** (2 vCPU Intel, 8 GB RAM), for the voice-worker; without it B2s (4 GB) is enough. Can be resized later in a few minutes |
 | Authentication | SSH public key |
 | Inbound ports | SSH (22), HTTP (80), HTTPS (443) |
-| Disk | Standard SSD, the default 30 GB |
+| Disk | Standard SSD, **64 GB** (the voice-worker's image and models take ~10 GB); without it the default 30 GB |
 
 After it is created:
 
@@ -102,6 +103,51 @@ Then open `https://<DOMAIN>`.
 dc exec backend python -m app.db.seed_demo
 ```
 
+## Voice-worker
+
+Takes the voice sessions the phones closed, one at a time, and writes the features and the score; the
+recordings are deleted from the storage right after. It needs an 8 GB Intel size, **B2s_v2** (loading Whisper
+takes ~6.2 GB for a few seconds) and ~15 GB of free disk. A bigger disk: stop the VM, Disks > the disk >
+Size + performance, start it again; Ubuntu grows its partition by itself.
+
+**Nothing to run on the server.** The first deployment with it builds its image (torch and the ML packages; the
+Deploy action allows an hour). On its first start the worker downloads its models (~4.5 GB, a few minutes)
+into the `voice_models` volume, then works offline. It picks the Whisper precision by the memory it finds:
+int16 on 8 GB, int8 on less (peak ~3.9 GB, slightly further from the trained model, see
+`ml/src/grandly_ml/config.py`); `VOICE_ASR_COMPUTE_TYPE` in `deploy/.env` sets it instead. int16 needs an
+**Intel** processor (Whisper's CTranslate2 does it with Intel MKL only): take an Intel size such as
+**B2s_v2**, not an AMD one with an "a" (B2as_v2). On AMD the worker logs a warning and uses int8. Later updates
+rebuild only the code layers, in seconds; only a change of `ml/requirements.txt` takes long again.
+
+**Checking it on GitHub:** the log of every Deploy run ends with the server's free disk and memory,
+the voice-worker's state and its last 40 log lines. To see them now: Actions > Deploy > Run workflow (it
+changes nothing when `main` has not changed), then the step "Update the server". On the server: `dc logs -f
+voice-worker`.
+
+**Logs:** at the start the machine (CPUs, memory, swap, free disk) and the precision chosen; then one line
+per session and per stage, with the time and the memory, e.g.
+
+```
+Session 53ae…: attempt 1, recordings SFT, PFT, CTD
+  Whisper loaded                        29 s   memory 3.62 GB, peak 6.18 GB
+  SFT transcribed                      100 s   ...
+Session 53ae… done in 838 s: score saved
+Deleted 3 recording(s)
+```
+
+Nothing of what the senior said is logged, nor the score (it is in the database only). A senior without the sex set by the caregiver gets the features
+but no score (a warning in the log).
+
+**Stopping and updates:** `dc stop`, `dc restart` or a deployment give the session in progress back to the
+queue at once; it starts again from the beginning, the attempt not counted. A session left behind by a
+worker that died (killed, the VM restarted) goes back after 2 hours. A session that fails 3 times is
+`FAILED` (`voice.sessions.last_error` says why) and its recordings are deleted.
+
+**Out of memory** (the state shows it restarting, its log ends abruptly after "Whisper loaded" or a
+transcription): set `VOICE_ASR_COMPUTE_TYPE=int8` in `deploy/.env` and `dc up -d voice-worker`.
+
+**Turning it off** (e.g. back on B2s): `dc stop voice-worker`; the sessions wait in the queue.
+
 ## Updating
 
 Once [automatic deployment](#automatic-deployment) is set up, every merge to `main` updates the server. By hand, on the server:
@@ -157,7 +203,7 @@ Copy the file to your computer with `scp`. To restore it into an empty database:
 ## Saving the credit
 
 - When nobody needs the server (e.g. for a few days), **Stop** the VM in the portal. A stopped (*deallocated*) VM costs only its disk and IP address, a few dollars a month. After **Start** everything comes back by itself (`restart: always`), at the same address.
-- If the voice-worker needs more memory, resize the VM to **B2ms** (8 GB) for the last weeks: VM > Size. It costs about twice as much.
+- An 8 GB size costs about twice as much as a 4 GB one. When the voice sessions are not needed for a while, `dc stop voice-worker` and resize the VM to **B2s** (VM > Size); back to B2s_v2 before starting it again.
 
 ## Troubleshooting
 

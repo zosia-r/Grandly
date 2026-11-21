@@ -218,7 +218,10 @@ class VoiceFeatures(Base):
         ForeignKey(f"{SCHEMA}.recordings.id", ondelete="CASCADE"), nullable=False
     )
     pipeline_version: Mapped[str] = mapped_column(Text, nullable=False)
+    # The model's input: a1_* (eGeMAPS), a2_* (speech and pauses), t1_* (from the transcript)
     features: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # The recording conditions, not used by the model: loudness, clipping, SNR, speech / silence time
+    audio: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

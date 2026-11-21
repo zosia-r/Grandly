@@ -72,6 +72,44 @@ services:
       backend:
         condition: service_started
 
+  # Processes the voice exercise sessions (grandly_ml): its own ~4 GB image, built from the repository
+  # root. Downloads its models (~4.5 GB) by itself on the first start (deploy/README.md, "Voice-worker").
+  voice-worker:
+    build:
+      context: .
+      dockerfile: voice-worker/Dockerfile
+    restart: always
+    logging: *logging
+    # Passes docker stop on to Python: a session in progress goes back to the queue
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      # The same storage as the backend's
+      VOICE_STORAGE_BACKEND: ${VOICE_STORAGE_BACKEND:-local}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
+      AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
+      # Whisper precision: auto = int16 on an 8 GB VM, int8 on a smaller one (voice_worker/machine.py)
+      VOICE_ASR_COMPUTE_TYPE: ${VOICE_ASR_COMPUTE_TYPE:-auto}
+    volumes:
+      - voice_data:/data/voice
+      # Whisper, the aligner and the embeddings (~4.5 GB)
+      - voice_models:/cache/models
+    # 8 GB VM: ~1 GB stays for the database, the API and the system. Loading Whisper int16 peaks at ~6.2 GB
+    # for a few seconds; fits without swap, and may use 1 GB of swap when there is some
+    mem_limit: 7g
+    memswap_limit: 8g
+
   # HTTPS, the caregiver panel and the way in to the API
   web:
     build:
@@ -108,3 +146,4 @@ volumes:
   voice_data:
   caddy_data:
   caddy_config:
+  voice_models:

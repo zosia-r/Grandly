@@ -46,6 +46,10 @@ class StorageUnavailable(RuntimeError):
     """The recording could not be stored: the storage service is unreachable or refuses access."""
 
 
+class RecordingNotFound(LookupError):
+    """There is no recording at the path."""
+
+
 def recording_path(senior_id: UUID, recording_id: UUID) -> str:
     """Where the recording is stored, relative to the storage root."""
     return f"{senior_id}/{recording_id}.wav"
@@ -58,6 +62,12 @@ class VoiceStorage(ABC):
     async def save(self, upload: UploadFile, path: str) -> float:
         """Store the uploaded WAV file at path, replacing an earlier upload, and return its
         duration in seconds. Raises InvalidRecording, and then nothing is stored.
+        """
+
+    @abstractmethod
+    async def download(self, path: str, destination: Path) -> None:
+        """Copy the recording at path to the local file destination (the voice-worker).
+        Raises RecordingNotFound or StorageUnavailable, and then destination is not left behind.
         """
 
     @abstractmethod
@@ -90,6 +100,12 @@ class LocalVoiceStorage(VoiceStorage):
             partial.unlink(missing_ok=True)
 
         return duration
+
+    async def download(self, path: str, destination: Path) -> None:
+        try:
+            shutil.copyfile(self._absolute(path), destination)
+        except FileNotFoundError:
+            raise RecordingNotFound(path) from None
 
     async def delete(self, path: str) -> None:
         self._absolute(path).unlink(missing_ok=True)
@@ -133,6 +149,20 @@ class AzureVoiceStorage(VoiceStorage):
 
         return duration
 
+    async def download(self, path: str, destination: Path) -> None:
+        try:
+            async with self._container() as container:
+                stream = await container.download_blob(path)
+                with open(destination, "wb") as out:
+                    await stream.readinto(out)
+        except ResourceNotFoundError:
+            destination.unlink(missing_ok=True)
+            raise RecordingNotFound(path) from None
+        except AzureError as error:
+            destination.unlink(missing_ok=True)
+            logger.error("Could not download a voice recording from Azure: %s", type(error).__name__)
+            raise StorageUnavailable from error
+
     async def delete(self, path: str) -> None:
         # Called after the database is already up to date, so a failure is logged and the
         # leftover blob is left to the container's lifecycle rule instead of failing the request
@@ -172,6 +202,11 @@ def get_storage() -> VoiceStorage:
 async def save_recording(upload: UploadFile, path: str) -> float:
     """Store the uploaded recording and return its duration in seconds (see VoiceStorage.save)."""
     return await get_storage().save(upload, path)
+
+
+async def download_recording(path: str, destination: Path) -> None:
+    """Copy a stored recording to a local file (see VoiceStorage.download)."""
+    await get_storage().download(path, destination)
 
 
 async def delete_recording(path: str) -> None:

@@ -25,7 +25,7 @@ Virtual machines > Create:
 | Name | `grandly` |
 | Region | an EU region, e.g. Poland Central |
 | Image | Ubuntu Server 24.04 LTS |
-| Size | **B2ms** (2 vCPU, 8 GB RAM), for the voice-worker; without it B2s (4 GB) is enough. Can be resized later in a few minutes |
+| Size | **B2s_v2** (2 vCPU Intel, 8 GB RAM), for the voice-worker; without it B2s (4 GB) is enough. Can be resized later in a few minutes |
 | Authentication | SSH public key |
 | Inbound ports | SSH (22), HTTP (80), HTTPS (443) |
 | Disk | Standard SSD, **64 GB** (the voice-worker's image and models take ~10 GB); without it the default 30 GB |
@@ -106,7 +106,7 @@ dc exec backend python -m app.db.seed_demo
 ## Voice-worker
 
 Takes the voice sessions the phones closed, one at a time, and writes the features and the score; the
-recordings are deleted from the storage right after. It needs the **B2ms** size (8 GB RAM: loading Whisper
+recordings are deleted from the storage right after. It needs an 8 GB Intel size, **B2s_v2** (loading Whisper
 takes ~6.2 GB for a few seconds) and ~15 GB of free disk. A bigger disk: stop the VM, Disks > the disk >
 Size + performance, start it again; Ubuntu grows its partition by itself.
 
@@ -114,7 +114,9 @@ Size + performance, start it again; Ubuntu grows its partition by itself.
 Deploy action allows an hour). On its first start the worker downloads its models (~4.5 GB, a few minutes)
 into the `voice_models` volume, then works offline. It picks the Whisper precision by the memory it finds:
 int16 on 8 GB, int8 on less (peak ~3.9 GB, slightly further from the trained model, see
-`ml/src/grandly_ml/config.py`); `VOICE_ASR_COMPUTE_TYPE` in `deploy/.env` sets it instead. Later updates
+`ml/src/grandly_ml/config.py`); `VOICE_ASR_COMPUTE_TYPE` in `deploy/.env` sets it instead. int16 needs an
+**Intel** processor (Whisper's CTranslate2 does it with Intel MKL only): take an Intel size such as
+**B2s_v2**, not an AMD one with an "a" (B2as_v2). On AMD the worker logs a warning and uses int8. Later updates
 rebuild only the code layers, in seconds; only a change of `ml/requirements.txt` takes long again.
 
 **Checking it on GitHub:** the log of every Deploy run ends with the server's free disk and memory,
@@ -201,7 +203,7 @@ Copy the file to your computer with `scp`. To restore it into an empty database:
 ## Saving the credit
 
 - When nobody needs the server (e.g. for a few days), **Stop** the VM in the portal. A stopped (*deallocated*) VM costs only its disk and IP address, a few dollars a month. After **Start** everything comes back by itself (`restart: always`), at the same address.
-- B2ms costs about twice as much as B2s. When the voice sessions are not needed for a while, `dc stop voice-worker` and resize the VM to **B2s** (VM > Size); back to B2ms before starting it again.
+- An 8 GB size costs about twice as much as a 4 GB one. When the voice sessions are not needed for a while, `dc stop voice-worker` and resize the VM to **B2s** (VM > Size); back to B2s_v2 before starting it again.
 
 ## Troubleshooting
 

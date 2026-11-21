@@ -41,13 +41,19 @@ fun RemindersScreen(
     onReminderClick: (Long) -> Unit,
     topContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
-    viewModel: RemindersViewModel = hiltViewModel()
+    remindersViewModel: RemindersViewModel = hiltViewModel(),
+    wakeUpViewModel: WakeUpViewModel = hiltViewModel()
 ) {
-    val reminders by viewModel.reminders.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val reminders by remindersViewModel.reminders.collectAsState()
+    val isRefreshing by remindersViewModel.isRefreshing.collectAsState()
+    val wakeUpPending by wakeUpViewModel.isPending.collectAsState()
+    val wakeUpSending by wakeUpViewModel.isSending.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.refreshCurrentWeek()
+        remindersViewModel.refreshCurrentWeek()
+        wakeUpViewModel.refresh()
     }
+
+    val showEmpty = reminders.isEmpty() && !wakeUpPending
 
     Column(
         modifier = modifier
@@ -55,40 +61,51 @@ fun RemindersScreen(
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.reminders_title_today),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        topContent()
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         PullToRefreshBox(
             isRefreshing = isRefreshing,
-            onRefresh = viewModel::pullToRefresh,
+            onRefresh = remindersViewModel::pullToRefresh,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
         ) {
+          Column(modifier = Modifier.fillMaxSize()) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.reminders_title_today),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            topContent()
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = if (reminders.isEmpty()) Arrangement.Center else Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = if (showEmpty) Arrangement.Center else Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (reminders.isEmpty()) {
+                if (wakeUpPending) {
+                    item(key = "wake_up") {
+                        WakeUpCard(
+                            isSending = wakeUpSending,
+                            onClick = wakeUpViewModel::checkIn
+                        )
+                    }
+                }
+                if (showEmpty) {
                     item {
                         Text(
                             text =   stringResource(R.string.reminders_empty_list),
@@ -100,7 +117,7 @@ fun RemindersScreen(
                 } else {
                     items(reminders, key = { it.id }) { reminder ->
                         ReminderCard(
-                            reminder = reminder,
+                            reminder = if (wakeUpPending) reminder.copy(isNext = false) else reminder,
                             onClick = { onReminderClick(reminder.id) }
                         )
                     }
@@ -109,6 +126,7 @@ fun RemindersScreen(
                     }
                 }
             }
+          }
         }
 
         ElevatedButton(

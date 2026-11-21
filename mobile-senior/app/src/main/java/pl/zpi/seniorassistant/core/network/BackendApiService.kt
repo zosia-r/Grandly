@@ -76,4 +76,7 @@ interface BackendApiService {
     suspend fun completeVoiceSession(
         @Path("sessionId") sessionId: String
     ): Response<VoiceSessionDto>
+
+    @POST("api/v1/wake-ups/")
+    suspend fun checkIn(@Body body: WakeUpRequestDto): WakeUpResponseDto
 }

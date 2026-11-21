@@ -3,7 +3,6 @@ package pl.zpi.seniorassistant.feature.reminders
 import io.mockk.verify
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -36,7 +35,7 @@ class RemindersScreenTest : ScreenTestBase() {
             RemindersScreen(
                 onAddNewClick = onAddNew,
                 onReminderClick = onReminderClick,
-                viewModel = vm
+                remindersViewModel = vm
             )
         }
     }
@@ -129,7 +128,7 @@ class RemindersScreenTest : ScreenTestBase() {
                 onAddNewClick = {},
                 onReminderClick = {},
                 modifier = androidx.compose.ui.Modifier,
-                viewModel = vm
+                remindersViewModel = vm
             )
         }
         rule.onNodeWithText(str(R.string.reminders_title_today)).assertIsDisplayed()

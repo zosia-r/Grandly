@@ -116,7 +116,9 @@ services:
     profiles: ["voice"]
     # Before the first start, once per volume: `docker compose run --rm voice-worker python -m voice_worker.download_models`
     restart: unless-stopped
+    # Passes docker stop on to Python: the session in progress goes back to the queue
     init: true
+    stop_grace_period: 30s
 
     depends_on:
       postgres:

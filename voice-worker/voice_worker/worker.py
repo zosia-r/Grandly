@@ -8,8 +8,12 @@ For each session (the database side is app.services.voice_processing):
 4. write the results, DONE; then delete the recordings from the storage
 
 A failure puts the session back in the queue, FAILED after the 3rd attempt; a missing recording fails it
-at once. Between sessions: sessions left PROCESSING by a stopped worker go back to the queue, and the
+at once. Between sessions: sessions left PROCESSING by a worker that died go back to the queue, and the
 recordings of DONE / FAILED sessions not deleted yet are deleted.
+
+Stopping (stop(): SIGTERM from docker stop or a deployment) gives the session in progress back to the queue
+at once, the attempt not counted; the pipeline cannot be interrupted, so the process exits right after
+(voice_worker.__main__).
 
 Nothing of a recording is logged except numbers (data_protection.md): no transcript.
 """
@@ -18,6 +22,7 @@ import asyncio
 import logging
 import tempfile
 import time
+from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,6 +35,7 @@ from app.services.voice_processing import (
     claim_next_session,
     delete_processed_recordings,
     fail_session,
+    release_session,
     requeue_stale_sessions,
     save_results,
 )
@@ -37,14 +43,18 @@ from app.services.voice_storage import RecordingNotFound, download_recording
 
 logger = logging.getLogger("voice_worker")
 
-# How often an empty queue is checked. Processing a session takes 2-7 min and a senior records once a
-# week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
+# How often an empty queue is checked. Processing a session takes 7-15 min (12 cores) or longer (the VM),
+# and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
 # waiting (the next session is claimed right after the previous one)
 POLL_SECONDS = 60
 
 
 class NoRecordings(Exception):
     """A queued session without any uploaded recording."""
+
+
+class Stopped(Exception):
+    """The worker was stopped in the middle of a session."""
 
 
 def utcnow() -> datetime:
@@ -59,13 +69,20 @@ class Worker:
         self.model = model
         # voice_worker.logs.StageLog, the pipeline's on_stage: started again for every session
         self.stage_log = stage_log
+        self.stopping = asyncio.Event()
+
+    def stop(self) -> None:
+        """Ask the worker to stop (the signal handler); run() returns soon after."""
+        self.stopping.set()
 
     async def run(self) -> None:
-        """Process sessions until the process is stopped."""
-        while True:
+        """Process sessions until stop()."""
+        while not self.stopping.is_set():
             try:
                 await self.housekeeping()
                 processed = await self.process_next()
+            except Stopped:
+                return
             except Exception:
                 # The database unreachable, for example; the session (if any) stays PROCESSING and is
                 # taken back as stale
@@ -73,7 +90,8 @@ class Worker:
                 processed = False
 
             if not processed:
-                await asyncio.sleep(POLL_SECONDS)
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(self.stopping.wait(), POLL_SECONDS)
 
     async def housekeeping(self) -> None:
         async with AsyncSessionLocal() as db:
@@ -103,7 +121,16 @@ class Worker:
             self.stage_log.start()
 
         try:
-            results, score = await self.process(claimed)
+            results, score = await self.until_stopped(self.process(claimed))
+        except Stopped:
+            async with AsyncSessionLocal() as db:
+                released = await release_session(db, claimed)
+            logger.warning(
+                "Stopped during session %s: %s",
+                claimed.id,
+                "given back to the queue" if released else "it was deleted meanwhile",
+            )
+            raise
         except (RecordingNotFound, NoRecordings) as error:
             await self.fail(claimed, f"{type(error).__name__}: {error}", permanent=True)
         except Exception as error:
@@ -124,6 +151,23 @@ class Worker:
 
         await self.housekeeping()
         return True
+
+    async def until_stopped(self, work):
+        """The result of the coroutine `work`, or Stopped when stop() comes first. `work` is then
+        cancelled (its temporary directory with the recordings is removed); the pipeline thread it
+        waited for runs on until the process exits."""
+        task = asyncio.ensure_future(work)
+        stop = asyncio.ensure_future(self.stopping.wait())
+        try:
+            await asyncio.wait({task, stop}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            stop.cancel()
+
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            raise Stopped
+        return task.result()
 
     async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore | None]:
         from grandly_ml.pipeline import Recording, json_safe

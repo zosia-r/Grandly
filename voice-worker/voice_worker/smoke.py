@@ -23,6 +23,7 @@ import app.models  # noqa: F401  (registers all models, so their relationships r
 from app.db.session import AsyncSessionLocal, engine
 from app.models.voice import VoiceTaskVariant
 from voice_worker.logs import configure_logging, memory_gb, reset_memory_peak
+from voice_worker.machine import resolve_compute_type
 
 TASKS = ("SFT", "PFT", "CTD")
 
@@ -118,4 +119,5 @@ if __name__ == "__main__":
     parser.add_argument("--variants", nargs="*", default=[], help="variant codes, e.g. SFT_CITIES PFT_L")
     args = parser.parse_args()
     configure_logging()
+    resolve_compute_type()
     main(args.samples, args.sex, args.variants)

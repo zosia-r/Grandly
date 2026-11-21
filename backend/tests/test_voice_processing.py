@@ -13,11 +13,13 @@ from app.models import Senior, VoiceFeatures, VoiceRecording, VoiceScore, VoiceS
 from app.models.senior import Sex
 from app.models.voice import VoiceQualityStatus, VoiceSessionStatus, VoiceTask
 from app.services.voice_processing import (
+    STALE_AFTER,
     RecordingResult,
     SessionScore,
     claim_next_session,
     delete_processed_recordings,
     fail_session,
+    release_session,
     requeue_stale_sessions,
     save_results,
 )
@@ -243,8 +245,9 @@ async def test_results_of_a_session_taken_back_are_dropped(db, add_session):
     session = await add_session(tasks=(VoiceTask.PFT,))
     claimed = await claim_next_session(db, NOW)
     # Taken back as stale and claimed again by another worker meanwhile
-    await requeue_stale_sessions(db, NOW + timedelta(hours=1))
-    await claim_next_session(db, NOW + timedelta(hours=1))
+    later = NOW + STALE_AFTER + timedelta(minutes=1)
+    await requeue_stale_sessions(db, later)
+    await claim_next_session(db, later)
 
     assert await save_results(db, claimed, "v", [result(claimed.recordings[0].id)], SCORE) is False
     assert await fail_session(db, claimed, "boom") is None
@@ -297,13 +300,14 @@ async def test_permanent_failure_fails_at_once(db, add_session):
 
 async def test_stale_sessions_are_taken_back(db, add_session):
     stale = await add_session(
-        status=VoiceSessionStatus.PROCESSING, attempts=1, processing_started_at=NOW - timedelta(minutes=31)
+        status=VoiceSessionStatus.PROCESSING, attempts=1, processing_started_at=NOW - STALE_AFTER - timedelta(minutes=1)
     )
     stale_last = await add_session(
-        status=VoiceSessionStatus.PROCESSING, attempts=3, processing_started_at=NOW - timedelta(hours=2)
+        status=VoiceSessionStatus.PROCESSING, attempts=3, processing_started_at=NOW - STALE_AFTER * 2
     )
+    # A long session on the VM's 2 vCPU, still running
     running = await add_session(
-        status=VoiceSessionStatus.PROCESSING, attempts=1, processing_started_at=NOW - timedelta(minutes=10)
+        status=VoiceSessionStatus.PROCESSING, attempts=1, processing_started_at=NOW - timedelta(minutes=50)
     )
 
     assert await requeue_stale_sessions(db, NOW) == 2
@@ -312,6 +316,32 @@ async def test_stale_sessions_are_taken_back(db, add_session):
     assert (await reload(db, stale_last)).status == VoiceSessionStatus.FAILED
     assert (await reload(db, running)).status == VoiceSessionStatus.PROCESSING
     assert (await reload(db, stale)).last_error.startswith("Processing was interrupted")
+
+
+async def test_a_stopped_worker_gives_the_session_back_without_counting_the_attempt(db, add_session):
+    session = await add_session()
+    claimed = await claim_next_session(db, NOW)
+    await fail_session(db, claimed, "OSError: disk")
+    claimed = await claim_next_session(db, NOW)
+
+    assert await release_session(db, claimed) is True
+
+    session = await reload(db, session)
+    assert (session.status, session.attempts) == (VoiceSessionStatus.QUEUED, 1)
+    assert session.processing_started_at is None
+    # The error of the earlier, real failure stays
+    assert session.last_error == "OSError: disk"
+    # Next time it is attempt 2 again
+    assert (await claim_next_session(db, NOW)).attempt == 2
+
+
+async def test_releasing_a_session_no_longer_claimed_does_nothing(db, add_session):
+    session = await add_session(tasks=(VoiceTask.PFT,))
+    claimed = await claim_next_session(db, NOW)
+    await save_results(db, claimed, "v", [result(claimed.recordings[0].id)], SCORE)
+
+    assert await release_session(db, claimed) is False
+    assert (await reload(db, session)).status == VoiceSessionStatus.DONE
 
 
 # ============================================================

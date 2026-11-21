@@ -34,8 +34,10 @@ from app.services.voice_storage import delete_recording
 # Attempts of a session before it is FAILED; a claim counts as one
 MAX_ATTEMPTS = 3
 
-# PROCESSING for longer than this = the voice-worker stopped in the middle (a session takes minutes)
-STALE_AFTER = timedelta(minutes=30)
+# PROCESSING for longer than this = the voice-worker died in the middle (killed, out of memory, the VM
+# restarted); a worker that is stopped gives its session back at once (release_session). Above the
+# longest normal session: 7-15 min on 12 cores, several times that on the 2 vCPU of the VM
+STALE_AFTER = timedelta(hours=2)
 
 MAX_ERROR_LENGTH = 1000
 
@@ -206,6 +208,24 @@ async def fail_session(
     new_status = session.status
     await db.commit()
     return new_status
+
+
+async def release_session(db: AsyncSession, claimed: ClaimedSession) -> bool:
+    """Give a claimed session back to the queue, the attempt not counted: the voice-worker is being
+    stopped (docker stop, a deployment), not failing. Returns False when it is no longer this claim.
+
+    The caller must not write anything for this claim afterwards: the next claim gets the same attempt
+    number. The voice-worker exits right after.
+    """
+    session = await _still_claimed(db, claimed)
+    if session is None:
+        return False
+
+    session.status = VoiceSessionStatus.QUEUED
+    session.attempts -= 1
+    session.processing_started_at = None
+    await db.commit()
+    return True
 
 
 async def requeue_stale_sessions(db: AsyncSession, now: datetime) -> int:

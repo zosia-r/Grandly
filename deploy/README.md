@@ -129,11 +129,11 @@ per session and per stage, with the time and the memory, e.g.
 Session 53ae…: attempt 1, recordings SFT, PFT, CTD
   Whisper loaded                        29 s   memory 3.62 GB, peak 6.18 GB
   SFT transcribed                      100 s   ...
-Session 53ae… done in 838 s: probability 0.729
+Session 53ae… done in 838 s: score saved
 Deleted 3 recording(s)
 ```
 
-Nothing of what the senior said is logged. A senior without the sex set by the caregiver gets the features
+Nothing of what the senior said is logged, nor the score (it is in the database only). A senior without the sex set by the caregiver gets the features
 but no score (a warning in the log).
 
 **Stopping and updates:** `dc stop`, `dc restart` or a deployment give the session in progress back to the

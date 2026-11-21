@@ -114,7 +114,7 @@ services:
     # Not started by a plain `docker compose up` (a ~4 GB image): `docker compose --profile voice up`,
     # or name the service (`docker compose build voice-worker`, `docker compose run voice-worker …`)
     profiles: ["voice"]
-    # Before the first start, once per volume: `docker compose run --rm voice-worker python -m voice_worker.download_models`
+    # Downloads its models into voice_models by itself on the first start
     restart: unless-stopped
     # Passes docker stop on to Python: the session in progress goes back to the queue
     init: true
@@ -146,7 +146,7 @@ services:
 
     volumes:
       - voice_data:/data/voice
-      # Whisper, the aligner and the embeddings (~4.5 GB), from voice_worker.download_models
+      # Whisper, the aligner and the embeddings (~4.5 GB)
       - voice_models:/cache/models
 
     # The limits of the 8 GB VM (the rest is for the database, the API and the system).

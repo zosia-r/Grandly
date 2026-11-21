@@ -15,7 +15,7 @@ Stopping (stop(): SIGTERM from docker stop or a deployment) gives the session in
 at once, the attempt not counted; the pipeline cannot be interrupted, so the process exits right after
 (voice_worker.__main__).
 
-Nothing of a recording is logged except numbers (data_protection.md): no transcript.
+Nothing of a recording is logged except numbers (data_protection.md): no transcript, and no score.
 """
 
 import asyncio
@@ -160,11 +160,12 @@ class Worker:
             async with AsyncSessionLocal() as db:
                 saved = await save_results(db, claimed, self.pipeline.version, results, score)
             if saved:
+                # Not the score itself: the log goes to the Deploy action's log too (deploy/update.sh)
                 logger.info(
                     "Session %s done in %.0f s: %s",
                     claimed.id,
                     time.monotonic() - started,
-                    f"probability {score.probability:.3f}" if score else "no score",
+                    "score saved" if score else "no score",
                 )
             else:
                 logger.warning("Session %s was deleted or taken back meanwhile; results dropped", claimed.id)

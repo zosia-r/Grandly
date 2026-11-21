@@ -32,6 +32,8 @@
     <string name="title_todays_tasks">TODAYS TASKS</string>
     <string name="title_todays_progress">TODAYS PROGRESS</string>
     <string name="btn_task_do">DO</string>
+    <string name="wake_up_title">Good morning!</string>
+    <string name="wake_up_action">Say good morning</string>
 
     <!-- OnboardingScreen -->
     <string name="onboarding_title">App Setup</string>

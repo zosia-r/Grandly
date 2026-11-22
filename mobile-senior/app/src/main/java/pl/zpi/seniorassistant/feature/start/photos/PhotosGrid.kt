@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.data.model.Photo
@@ -32,7 +35,8 @@ internal fun PhotosGrid(
     photos: List<Photo>,
     onBackClick: () -> Unit,
     onPhotoClick: (Int) -> Unit,
-    onTakePhotoClick: () -> Unit
+    onTakePhotoClick: () -> Unit,
+    onCreateCardClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -83,11 +87,26 @@ internal fun PhotosGrid(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        PhotosTakePhotoButton(
-            onClick = onTakePhotoClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhotosTakePhotoButton(
+                onClick = onTakePhotoClick,
+                fontSize = 16.sp,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+            )
+            PhotosCreateCardButton(
+                onClick = onCreateCardClick,
+                fontSize = 16.sp,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+            )
+        }
     }
 }

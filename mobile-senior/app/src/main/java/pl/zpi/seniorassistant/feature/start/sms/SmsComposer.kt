@@ -1,6 +1,8 @@
 package pl.zpi.seniorassistant.feature.start.sms
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,9 +10,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.ButtonDefaults
@@ -18,7 +26,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +37,16 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
@@ -43,9 +56,21 @@ fun SmsComposer(
     messageText: String,
     onMessageChange: (String) -> Unit,
     canSend: Boolean,
+    selectedImages: List<Uri>,
+    onPickImageClick: () -> Unit,
+    onRemoveImageClick: (Uri) -> Unit,
     onDictateClick: () -> Unit,
     onSendClick: () -> Unit
 ) {
+    if (selectedImages.isNotEmpty()) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(selectedImages, key = { it.toString() }) { uri ->
+                SelectedImagePreview(uri = uri, onRemoveClick = { onRemoveImageClick(uri) })
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -80,8 +105,16 @@ fun SmsComposer(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        SmsActionButton(
+            icon = Icons.Default.AddPhotoAlternate,
+            label = stringResource(R.string.btn_add_photo),
+            containerColor = MaterialTheme.colorScheme.primary,
+            onClick = onPickImageClick,
+            modifier = Modifier.weight(1f)
+        )
+
         SmsActionButton(
             icon = Icons.Default.Mic,
             label = stringResource(R.string.btn_dictate),
@@ -97,6 +130,38 @@ fun SmsComposer(
             onClick = { if (canSend) onSendClick() },
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@Composable
+private fun SelectedImagePreview(uri: Uri, onRemoveClick: () -> Unit) {
+    Box {
+        AsyncImage(
+            model = uri,
+            contentDescription = stringResource(R.string.mms_photo_spoken),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(16.dp))
+        )
+        FilledIconButton(
+            onClick = onRemoveClick,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp)
+                .size(36.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.remove_photo),
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 

@@ -55,6 +55,11 @@ class NavRouteTest {
     }
 
     @Test
+    fun greetingCard_routeString() {
+        assertEquals("greeting_card", NavRoute.GreetingCard.route)
+    }
+
+    @Test
     fun dialpad_createRoute_defaultAndCustomSmsMode() {
         assertEquals("dialpad?isSmsMode=false", NavRoute.Dialpad.createRoute())
         assertEquals("dialpad?isSmsMode=false", NavRoute.Dialpad.createRoute(isSmsMode = false))

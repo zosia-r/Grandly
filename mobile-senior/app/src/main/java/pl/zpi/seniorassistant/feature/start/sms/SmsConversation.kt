@@ -4,11 +4,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.data.model.MessageStatus
 import pl.zpi.seniorassistant.data.model.SmsMessage
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
@@ -48,7 +54,7 @@ fun SmsConversation(
     messages: List<SmsMessage>,
     isLoading: Boolean,
     listState: LazyListState,
-    speakingId: Long?,
+    speakingId: String?,
     onMessageClick: (SmsMessage) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -74,10 +80,10 @@ fun SmsConversation(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(messages, key = { it.id }) { msg ->
+                items(messages, key = { it.key }) { msg ->
                     SmsBubble(
                         message = msg,
-                        isSpeaking = speakingId == msg.id,
+                        isSpeaking = speakingId == msg.key,
                         onClick = { onMessageClick(msg) }
                     )
                 }
@@ -116,27 +122,57 @@ fun SmsBubble(message: SmsMessage, isSpeaking: Boolean = false, onClick: () -> U
             colors = CardDefaults.elevatedCardColors(containerColor = bubbleColor),
             elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isSpeaking) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                message.attachments.forEach { attachment ->
+                    AsyncImage(
+                        model = attachment.uri,
+                        contentDescription = stringResource(R.string.mms_photo_spoken),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .width(240.dp)
+                            .heightIn(max = 320.dp)
+                            .clip(RoundedCornerShape(12.dp))
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                Text(
-                    text = message.body,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor,
-                    lineHeight = 26.sp
-                )
+
+                if (isSpeaking || message.body.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isSpeaking) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        if (message.body.isNotBlank()) {
+                            Text(
+                                text = message.body,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor,
+                                lineHeight = 26.sp
+                            )
+                        }
+                    }
+                }
+
+                MessageStatusLabel(status = message.status, color = textColor)
             }
         }
     }
+}
+
+@Composable
+private fun MessageStatusLabel(status: MessageStatus, color: Color) {
+    if (status != MessageStatus.FAILED) return
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+        text = stringResource(R.string.mms_failed),
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Bold,
+        color = color
+    )
 }

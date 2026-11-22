@@ -25,7 +25,31 @@
     <string name="title_send_sms">WYŚLIJ SMS</string>
     <string name="hint_select_recipient">Wybierz odbiorcę...</string>
     <string name="hint_type_message">Wpisz wiadomość...</string>
-    <string name="btn_dictate">DYKTUJ GŁOSOWO</string>
+    <string name="btn_add_photo">ZDJĘCIE</string>
+    <string name="remove_photo">Usuń zdjęcie</string>
+    <string name="mms_photo">📷 Zdjęcie</string>
+    <string name="mms_photo_spoken">Zdjęcie</string>
+    <string name="mms_failed">Nie wysłano. Sprawdź, czy dane komórkowe są włączone.</string>
+    <string name="error_mms_prepare">Nie udało się przygotować zdjęcia do wysłania. Spróbuj inne zdjęcie.</string>
+    <string name="mms_download_failed">Nie udało się pobrać zdjęcia. Włącz dane komórkowe.</string>
+    <string name="photos_pick_title">WYBIERZ ZDJĘCIA</string>
+    <string name="photos_pick_confirm">DODAJ ZDJĘCIA (%1$d)</string>
+    <string name="photos_pick_limit">Możesz wybrać najwyżej %1$d zdjęć.</string>
+    <string name="photos_pick_select">Zaznacz zdjęcie</string>
+    <string name="photos_pick_selected">Zaznaczone</string>
+    <string name="btn_photos_allow">ZEZWÓL NA ZDJĘCIA</string>
+    <string name="greeting_card_send_button">Prześlij</string>
+    <string name="contacts_pick_title">KOMU WYSŁAĆ?</string>
+    <string name="contacts_pick_send">WYŚLIJ (%1$d)</string>
+    <string name="btn_allow_contacts">ZEZWÓL NA KONTAKTY</string>
+    <string name="greeting_card_send_failed">Nie udało się wysłać obrazka. Spróbuj ponownie.</string>
+    <plurals name="greeting_card_sent">
+        <item quantity="one">Obrazek został wysłany do %1$d osoby.</item>
+        <item quantity="few">Obrazek został wysłany do %1$d osób.</item>
+        <item quantity="many">Obrazek został wysłany do %1$d osób.</item>
+        <item quantity="other">Obrazek został wysłany do %1$d osób.</item>
+    </plurals>
+    <string name="btn_dictate">DYKTUJ</string>
     <string name="btn_send">WYŚLIJ</string>
     <string name="read_mesage">Przeczytaj wiadomość.</string>
     <string name="no_voice">Na tym telefonie nie ma polskiego głosu do czytania. Zainstaluj go w ustawieniach telefonu.</string>
@@ -133,6 +157,7 @@
     <string name="btn_photos_next">NASTĘPNE</string>
     <string name="btn_photos_switch_camera">ZMIEŃ APARAT</string>
     <string name="btn_photos_take">ZRÓB ZDJĘCIE</string>
+    <string name="btn_photos_create_card">STWÓRZ OBRAZEK</string>
     <string name="photos_camera_not_found">Nie znaleziono aplikacji aparatu</string>
     <string name="photos_camera_permission_needed">Aby zrobić zdjęcie, aplikacja potrzebuje dostępu do aparatu.</string>
     <string name="btn_photos_allow_camera">ZEZWÓL NA APARAT</string>
@@ -200,4 +225,31 @@
     <string name="voice_unavailable">Ćwiczenie głosowe nie jest teraz dostępne.</string>
     <string name="voice_unavailable_next">Następne będzie dostępne: %1$s</string>
     <string name="voice_task_done">Zadanie %1$d z %2$d wykonane!</string>
+
+    <!-- Greeting Card -->
+    <string name="card_category_morning">Dzień dobry</string>
+    <string name="card_category_evening">Dobranoc</string>
+    <string name="card_category_birthday">Urodziny</string>
+    <string name="card_category_name_day">Imieniny</string>
+    <string name="card_category_christmas">Boże Narodzenie</string>
+    <string name="card_category_easter">Wielkanoc</string>
+    <string name="card_category_well_wishes">Życzenia</string>
+    <string name="card_category_thanks">Podziękowania</string>
+    <string name="card_category_other">Inne</string>
+    <string name="greeting_card_title">Stwórz obrazek</string>
+    <string name="greeting_card_choose_category">Wybierz kategorię</string>
+    <string name="greeting_card_character_label">Kto ma być na obrazku?</string>
+    <string name="greeting_card_character_hint">np. kotek, aniołek</string>
+    <string name="greeting_card_text_label">Napis na obrazku</string>
+    <string name="greeting_card_notes_label">Dodatkowe uwagi (opcjonalne)</string>
+    <string name="greeting_card_notes_label_required">Co ma być na obrazku?</string>
+    <string name="greeting_card_create">Stwórz obrazek</string>
+    <string name="greeting_card_generating">Tworzymy dla Ciebie obrazek...</string>
+    <string name="greeting_card_done">Twój obrazek jest gotowy!</string>
+    <string name="greeting_card_done_button">Zobacz w galerii</string>
+    <string name="greeting_card_try_again">Spróbuj ponownie</string>
+    <string name="greeting_card_error_limit">Na dziś wykorzystano już wszystkie obrazki. Spróbuj jutro.</string>
+    <string name="greeting_card_error_invalid">Sprawdź wpisane dane i spróbuj jeszcze raz.</string>
+    <string name="greeting_card_error_server">Nie udało się stworzyć obrazka. Spróbuj za chwilę.</string>
+    <string name="greeting_card_error_unknown">Coś poszło nie tak. Sprawdź internet i spróbuj ponownie.</string>
 </resources>

@@ -26,6 +26,7 @@ sealed class NavRoute(val route: String) {
         fun createRoute(photoId: Long): String = "photos_fullscreen/$photoId"
     }
     object PhotosCamera : NavRoute("photos_camera")
+    object GreetingCard : NavRoute("greeting_card")
     object SosConfirmation: NavRoute("sos_confirmation")
     object Reminders : NavRoute("reminders")
     object AddReminder : NavRoute("add_reminder")

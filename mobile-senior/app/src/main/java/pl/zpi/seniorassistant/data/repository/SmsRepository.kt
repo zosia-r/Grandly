@@ -9,7 +9,8 @@ import pl.zpi.seniorassistant.data.model.SmsMessage
 import javax.inject.Inject
 
 class SmsRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val mmsRepository: MmsRepository
 ) {
     suspend fun getRecentSmsSenders(): List<String> = withContext(Dispatchers.IO) {
         val senders = mutableSetOf<String>()
@@ -88,6 +89,6 @@ class SmsRepository @Inject constructor(
                 }
             }
         }
-        return@withContext messages
+        return@withContext (messages + mmsRepository.getMessagesForNumber(phoneNumber)).sortedBy { it.timestamp }
     }
 }

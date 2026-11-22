@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
@@ -12,6 +13,11 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -35,6 +41,8 @@ import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.MessageDialog
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.sendDirectSms
+import pl.zpi.seniorassistant.data.repository.MMS_MAX_IMAGES
+import pl.zpi.seniorassistant.feature.start.photos.PhotosPickerScreen
 import pl.zpi.seniorassistant.feature.start.CallViewModel
 import java.util.Locale
 
@@ -50,10 +58,27 @@ fun SmsConversationScreen(
     val isLoading by viewModel.isLoading.collectAsState()
 
     var messageText by remember { mutableStateOf("") }
+    var selectedImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var showPhotoPicker by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     val listState = rememberLazyListState()
+
+    val sendMessage = {
+        val textToSend = messageText
+        val images = selectedImages
+        messageText = ""
+        selectedImages = emptyList()
+        if (images.isNotEmpty()) {
+            viewModel.sendMms(contactNumber, images, textToSend) { queued ->
+                if (!queued) errorMessage = R.string.error_mms_prepare
+            }
+        } else {
+            sendDirectSms(context, contactNumber, textToSend)
+            SmsNotificationRouter.saveSentSmsToSystemDb(context, contactNumber, textToSend)
+        }
+    }
 
     val readSmsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -66,11 +91,8 @@ fun SmsConversationScreen(
     val sendSmsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
-        if (isGranted && messageText.isNotBlank()) {
-            val textToSend = messageText
-            sendDirectSms(context, contactNumber, textToSend)
-            SmsNotificationRouter.saveSentSmsToSystemDb(context, contactNumber, textToSend)
-            messageText = ""
+        if (isGranted && (messageText.isNotBlank() || selectedImages.isNotEmpty())) {
+            sendMessage()
         } else if (!isGranted) {
             errorMessage = R.string.error_no_sms_permission
         }
@@ -111,6 +133,11 @@ fun SmsConversationScreen(
             true,
             observer
         )
+        context.contentResolver.registerContentObserver(
+            Telephony.Mms.CONTENT_URI,
+            true,
+            observer
+        )
         onDispose {
             context.contentResolver.unregisterContentObserver(observer)
         }
@@ -122,9 +149,23 @@ fun SmsConversationScreen(
         }
     }
 
+    if (showPhotoPicker) {
+        PhotosPickerScreen(
+            maxSelection = MMS_MAX_IMAGES,
+            initialSelection = selectedImages,
+            onBackClick = { showPhotoPicker = false },
+            onConfirm = { uris ->
+                selectedImages = uris
+                showPhotoPicker = false
+            }
+        )
+        return
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
             .padding(horizontal = 16.dp)
             .padding(bottom = 12.dp)
     ) {
@@ -158,7 +199,10 @@ fun SmsConversationScreen(
         SmsComposer(
             messageText = messageText,
             onMessageChange = { messageText = it },
-            canSend = messageText.isNotBlank(),
+            canSend = messageText.isNotBlank() || selectedImages.isNotEmpty(),
+            selectedImages = selectedImages,
+            onPickImageClick = { showPhotoPicker = true },
+            onRemoveImageClick = { uri -> selectedImages = selectedImages - uri },
             onDictateClick = {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -173,10 +217,7 @@ fun SmsConversationScreen(
             },
             onSendClick = {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-                    val textToSend = messageText
-                    sendDirectSms(context, contactNumber, textToSend)
-                    SmsNotificationRouter.saveSentSmsToSystemDb(context, contactNumber, textToSend)
-                    messageText = ""
+                    sendMessage()
                 } else {
                     sendSmsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
                 }

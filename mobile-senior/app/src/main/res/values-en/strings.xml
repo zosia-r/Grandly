@@ -25,7 +25,29 @@
     <string name="title_send_sms">SEND SMS</string>
     <string name="hint_select_recipient">Select recipient...</string>
     <string name="hint_type_message">Type message...</string>
-    <string name="btn_dictate">VOICE TYPING</string>
+    <string name="btn_add_photo">PHOTO</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="mms_photo">📷 Photo</string>
+    <string name="mms_photo_spoken">Photo</string>
+    <string name="mms_failed">Not sent. Check that mobile data is turned on.</string>
+    <string name="error_mms_prepare">The photo could not be prepared for sending. Try another photo.</string>
+    <string name="mms_download_failed">The photo could not be downloaded. Turn on mobile data.</string>
+    <string name="photos_pick_title">CHOOSE PHOTOS</string>
+    <string name="photos_pick_confirm">ADD PHOTOS (%1$d)</string>
+    <string name="photos_pick_limit">You can choose up to %1$d photos.</string>
+    <string name="photos_pick_select">Select photo</string>
+    <string name="photos_pick_selected">Selected</string>
+    <string name="btn_photos_allow">ALLOW PHOTOS</string>
+    <string name="greeting_card_send_button">Send</string>
+    <string name="contacts_pick_title">WHO TO SEND TO?</string>
+    <string name="contacts_pick_send">SEND (%1$d)</string>
+    <string name="btn_allow_contacts">ALLOW CONTACTS</string>
+    <string name="greeting_card_send_failed">The picture could not be sent. Try again.</string>
+    <plurals name="greeting_card_sent">
+        <item quantity="one">The picture has been sent to %1$d person.</item>
+        <item quantity="other">The picture has been sent to %1$d people.</item>
+    </plurals>
+    <string name="btn_dictate">DICTATE</string>
     <string name="btn_send">SEND</string>
 
     <!-- Reminders screen -->
@@ -118,6 +140,7 @@
     <string name="btn_photos_next">NEXT</string>
     <string name="btn_photos_switch_camera">SWITCH CAMERA</string>
     <string name="btn_photos_take">TAKE A PHOTO</string>
+    <string name="btn_photos_create_card">CREATE A PICTURE</string>
     <string name="photos_camera_not_found">Camera app not found</string>
     <string name="photos_camera_permission_needed">To take a photo, the app needs access to the camera.</string>
     <string name="btn_photos_allow_camera">ALLOW CAMERA</string>
@@ -184,4 +207,31 @@
     <string name="voice_unavailable">The voice exercise is not available right now.</string>
     <string name="voice_unavailable_next">The next one will be available: %1$s</string>
     <string name="voice_task_done">Task %1$d of %2$d done!</string>
+
+    <!-- Greeting Card -->
+    <string name="card_category_morning">Good morning</string>
+    <string name="card_category_evening">Good night</string>
+    <string name="card_category_birthday">Birthday</string>
+    <string name="card_category_name_day">Name day</string>
+    <string name="card_category_christmas">Christmas</string>
+    <string name="card_category_easter">Easter</string>
+    <string name="card_category_well_wishes">Best wishes</string>
+    <string name="card_category_thanks">Thank you</string>
+    <string name="card_category_other">Other</string>
+    <string name="greeting_card_title">Create a picture</string>
+    <string name="greeting_card_choose_category">Choose a category</string>
+    <string name="greeting_card_character_label">Who should be in the picture?</string>
+    <string name="greeting_card_character_hint">e.g. kitten, angel</string>
+    <string name="greeting_card_text_label">Text on the picture</string>
+    <string name="greeting_card_notes_label">Additional notes (optional)</string>
+    <string name="greeting_card_notes_label_required">What should be in the picture?</string>
+    <string name="greeting_card_create">Create picture</string>
+    <string name="greeting_card_generating">Creating a picture for you...</string>
+    <string name="greeting_card_done">Your picture is ready!</string>
+    <string name="greeting_card_done_button">See in gallery</string>
+    <string name="greeting_card_try_again">Try again</string>
+    <string name="greeting_card_error_limit">You have used all pictures for today. Try again tomorrow.</string>
+    <string name="greeting_card_error_invalid">Check the entered data and try again.</string>
+    <string name="greeting_card_error_server">The picture could not be created. Try again in a moment.</string>
+    <string name="greeting_card_error_unknown">Something went wrong. Check your internet and try again.</string>
 </resources>

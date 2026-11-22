@@ -1,7 +1,10 @@
 package pl.zpi.seniorassistant.feature.start.photos
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +30,8 @@ internal fun PhotosMessageLayout(
     state: PhotosUiState,
     onBackClick: () -> Unit,
     onRequestPermission: () -> Unit,
-    onTakePhotoClick: () -> Unit
+    onTakePhotoClick: () -> Unit,
+    onCreateCardClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -83,11 +87,26 @@ internal fun PhotosMessageLayout(
                 is PhotosUiState.Success -> Unit
             }
         }
-        PhotosTakePhotoButton(
-            onClick = onTakePhotoClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PhotosTakePhotoButton(
+                onClick = onTakePhotoClick,
+                fontSize = 16.sp,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+            )
+            PhotosCreateCardButton(
+                onClick = onCreateCardClick,
+                fontSize = 16.sp,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+            )
+        }
     }
 }

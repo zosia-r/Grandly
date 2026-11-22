@@ -18,6 +18,7 @@ fun PhotosScreen(
     onBackClick: () -> Unit,
     onPhotoClick: (Long) -> Unit = {},
     onTakePhotoClick: () -> Unit = {},
+    onCreateCardClick: () -> Unit = {},
     viewModel: PhotosViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -54,7 +55,8 @@ fun PhotosScreen(
         onBackClick = onBackClick,
         onRequestPermission = { permissionLauncher.launch(permission) },
         onPhotoClick = onPhotoClick,
-        onTakePhotoClick = onTakePhotoClick
+        onTakePhotoClick = onTakePhotoClick,
+        onCreateCardClick = onCreateCardClick
     )
 }
 
@@ -64,20 +66,23 @@ internal fun PhotosContent(
     onBackClick: () -> Unit,
     onRequestPermission: () -> Unit,
     onPhotoClick: (Long) -> Unit,
-    onTakePhotoClick: () -> Unit
+    onTakePhotoClick: () -> Unit,
+    onCreateCardClick: () -> Unit = {}
 ) {
     when (state) {
         is PhotosUiState.Success -> PhotosGrid(
             photos = state.photos,
             onBackClick = onBackClick,
             onPhotoClick = { index -> onPhotoClick(state.photos[index].id) },
-            onTakePhotoClick = onTakePhotoClick
+            onTakePhotoClick = onTakePhotoClick,
+            onCreateCardClick = onCreateCardClick
         )
         else -> PhotosMessageLayout(
             state = state,
             onBackClick = onBackClick,
             onRequestPermission = onRequestPermission,
-            onTakePhotoClick = onTakePhotoClick
+            onTakePhotoClick = onTakePhotoClick,
+            onCreateCardClick = onCreateCardClick
         )
     }
 }

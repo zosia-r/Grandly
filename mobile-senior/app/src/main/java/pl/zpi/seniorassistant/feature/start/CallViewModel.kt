@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.start
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +12,7 @@ import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.data.model.SmsMessage
 import pl.zpi.seniorassistant.data.repository.ContactsRepository
+import pl.zpi.seniorassistant.data.repository.MmsRepository
 import pl.zpi.seniorassistant.data.repository.SmsRepository
 import javax.inject.Inject
 import kotlin.math.abs
@@ -18,7 +20,8 @@ import kotlin.math.abs
 @HiltViewModel
 class CallViewModel @Inject constructor(
     private val contactsRepository: ContactsRepository,
-    private val smsRepository: SmsRepository
+    private val smsRepository: SmsRepository,
+    private val mmsRepository: MmsRepository
 ) : ViewModel() {
 
     private val _contacts = MutableStateFlow<List<SeniorContact>>(emptyList())
@@ -42,6 +45,14 @@ class CallViewModel @Inject constructor(
             _messages.value = emptyList()
             _messages.value = smsRepository.getMessagesForNumber(phoneNumber)
             _isLoading.value = false
+        }
+    }
+
+    fun sendMms(phoneNumber: String, imageUris: List<Uri>, text: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val queued = mmsRepository.sendMms(listOf(phoneNumber), imageUris, text) > 0
+            if (queued) loadMessages(phoneNumber)
+            onResult(queued)
         }
     }
 

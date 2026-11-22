@@ -72,6 +72,16 @@ class Settings(BaseSettings):
     VAPID_PRIVATE_KEY: str | None = None
     VAPID_SUBJECT: str | None = None
 
+    # Without a key image generation answers 503
+    GEMINI_API_KEY: str | None = None
+    GEMINI_IMAGE_MODEL: str = "gemini-3.1-flash-image"
+    IMAGE_DAILY_LIMIT: int = 10
+
+    @field_validator("GEMINI_API_KEY", mode="before")
+    @classmethod
+    def empty_gemini_key_is_unset(cls, value: str | None) -> str | None:
+        return value or None
+
     # Separate database for tests
     POSTGRES_TEST_DB: str = "zpi_test"
 

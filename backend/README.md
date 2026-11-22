@@ -83,6 +83,16 @@ How it works:
 - Browsers that unsubscribed (the push service answers 404 or 410) are removed.
 - Web Push needs `https://` or `localhost`; on an iPhone only in the panel added to the Home Screen.
 
+## Image generation
+
+`POST /api/v1/images/generate` (senior's phone only) generates an image with wishes using Gemini and returns it as the file; the phone shares it. Body: `category` (`MORNING`, `EVENING`, `BIRTHDAY`, `NAME_DAY`, `CHRISTMAS`, `EASTER`, `WELL_WISHES`, `THANKS`, `OTHER`), optional `text` (the caption, the category's default caption otherwise), `notes` (required for `OTHER`), `character` and `language` (`pl` / `en`, for the default caption).
+
+- Needs `GEMINI_API_KEY` (Google AI Studio) in the root `.env`; without it the endpoint answers 503.
+- At most `IMAGE_DAILY_LIMIT` (10) calls per senior per local day, 429 after that. Every call counts, also a refused one.
+- 422 when the model refuses or returns no image, 503 when it is unreachable.
+- Images are not stored; `image_generations` only records when each call was made.
+- Tests never call Gemini (a fake generator in `conftest.py`).
+
 ## Voice exercise
 
 The weekly voice exercise of the senior (design: `ml/reports/voice_architecture.md`). Its tables live in a separate PostgreSQL schema, `voice`, all hanging on `seniors` with `ON DELETE CASCADE`.

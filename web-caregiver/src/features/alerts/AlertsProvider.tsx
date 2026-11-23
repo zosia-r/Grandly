@@ -11,10 +11,8 @@ export const AlertsProvider = ({ children }: { children: ReactNode }) => {
   const { selectedSenior } = useSeniors();
   const seniorId = selectedSenior?.id ?? null;
   const { alerts, loading, error, reload, update } = useSeniorAlerts();
-  const { status: pushStatus, enable: enablePush } = usePushNotifications();
+  const { status: pushStatus, enable: enablePush, disable: disablePush } = usePushNotifications();
 
-  // Listens here, not in the Alerts view, so a push arriving on any other page still reaches the list.
-  // Alerts of another senior are fetched when that senior is selected
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
@@ -28,7 +26,6 @@ export const AlertsProvider = ({ children }: { children: ReactNode }) => {
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage);
   }, [update]);
 
-  // Marked as read right away; a failed request brings back what the backend has
   const markAsRead = useCallback(
     (id: string) => {
       if (!seniorId) return;
@@ -51,8 +48,8 @@ export const AlertsProvider = ({ children }: { children: ReactNode }) => {
   }, [seniorId, update, reload]);
 
   const value = useMemo(
-    () => ({ alerts, loading, error, reload, markAsRead, markAllAsRead, pushStatus, enablePush }),
-    [alerts, loading, error, reload, markAsRead, markAllAsRead, pushStatus, enablePush]
+    () => ({ alerts, loading, error, reload, markAsRead, markAllAsRead, pushStatus, enablePush, disablePush }),
+    [alerts, loading, error, reload, markAsRead, markAllAsRead, pushStatus, enablePush, disablePush]
   );
 
   return <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>;

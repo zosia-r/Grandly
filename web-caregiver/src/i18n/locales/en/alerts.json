@@ -6,13 +6,6 @@
   "unreadCount_other": "{{count}} unread",
   "eventCount_one": "{{count}} event",
   "eventCount_other": "{{count}} events",
-  "push": {
-    "default": "Turn on notifications",
-    "enabled": "Notifications on (subscribe again)",
-    "denied": "Notifications blocked in the browser. Try again",
-    "unsupported": "This browser does not support notifications. Try again",
-    "failed": "Could not turn on notifications. Try again"
-  },
   "filters": {
     "severity": {
       "ALL": "All priorities",

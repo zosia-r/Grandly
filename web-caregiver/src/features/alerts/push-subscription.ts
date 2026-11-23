@@ -36,13 +36,22 @@ export const subscribeToPush = async (): Promise<NotificationPermission> => {
   return permission;
 };
 
-export const unsubscribeFromPush = async (): Promise<void> => {
+const getBrowserSubscription = async (): Promise<PushSubscription | null> => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+};
+
+export const hasPushSubscription = async (): Promise<boolean> =>
+  isPushSupported() && (await getBrowserSubscription()) !== null;
+
+export const unsubscribeFromPush = async ({ forget = false } = {}): Promise<void> => {
   if (!isPushSupported()) return;
 
   try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    const subscription = await registration?.pushManager.getSubscription();
-    if (subscription) await deletePushSubscription(subscription.endpoint);
+    const subscription = await getBrowserSubscription();
+    if (!subscription) return;
+    await deletePushSubscription(subscription.endpoint);
+    if (forget) await subscription.unsubscribe();
   } catch (err) {
     console.error('Could not remove the push subscription:', err);
   }

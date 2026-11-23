@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BellOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Dropdown, PrimaryButton, SecondaryButton, PageContainer, PageHeader, Pill, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
+import { Dropdown, PrimaryButton, PageContainer, PageHeader, Pill, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
 import { type SeverityFilter, type DateFilter, SEVERITY_FILTERS, DATE_FILTERS, filterAlerts, groupAlertsByDate } from './alerts-data';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
@@ -10,7 +10,7 @@ import { todayKeyInZone } from '../seniors/senior-time';
 
 export const Alerts = () => {
   const { t } = useTranslation(['alerts', 'common', 'layout']);
-  const { alerts, loading, error, reload, markAllAsRead, pushStatus, enablePush } = useAlerts();
+  const { alerts, loading, error, reload, markAllAsRead } = useAlerts();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
@@ -32,8 +32,6 @@ export const Alerts = () => {
       >
         <Dropdown value={dateFilter} onChange={setDateFilter} options={dateOptions} />
         <Dropdown value={severityFilter} onChange={setSeverityFilter} options={severityOptions} />
-        {/* TODO: change after PWA tests */}
-        <SecondaryButton onClick={enablePush}>{t(`push.${pushStatus}`)}</SecondaryButton>
         <PrimaryButton onClick={markAllAsRead} disabled={unreadCount === 0}>{t('markAllAsRead')}</PrimaryButton>
       </PageHeader>
 

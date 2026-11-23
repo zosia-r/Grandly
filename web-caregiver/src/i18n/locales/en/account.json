@@ -3,7 +3,14 @@
     "trigger": "Account: {{name}}",
     "editProfile": "Edit profile",
     "deleteAccount": "Delete account",
-    "language": "Language"
+    "language": "Language",
+    "notifications": {
+      "default": "Notifications",
+      "enabled": "Notifications",
+      "denied": "Notifications blocked in the browser",
+      "unsupported": "This browser does not support notifications",
+      "failed": "Could not enable notifications"
+    }
   },
   "edit": {
     "title": "Edit account",

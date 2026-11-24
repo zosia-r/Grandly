@@ -23,18 +23,22 @@ import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
-fun MessageDialog(text: String, close: () -> Unit) {
+fun MessageDialog(text: String, close: () -> Unit, showIcon: Boolean = true) {
     AlertDialog(
         onDismissRequest = close,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp),
-        icon = {
-            Icon(
-                imageVector = Icons.Default.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.seniorColors.red.strong,
-                modifier = Modifier.size(64.dp)
-            )
+        icon = if (showIcon) {
+            {
+                Icon(
+                    imageVector = Icons.Default.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.seniorColors.red.strong,
+                    modifier = Modifier.size(64.dp)
+                )
+            }
+        } else {
+            null
         },
         title = {
             Text(

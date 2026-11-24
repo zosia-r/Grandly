@@ -31,6 +31,7 @@ import pl.zpi.seniorassistant.feature.start.photos.PhotosCameraScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosFullscreenScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosViewerScreen
+import pl.zpi.seniorassistant.feature.start.photos.greetingCard.GreetingCardScreen
 import java.time.LocalDate
 import pl.zpi.seniorassistant.feature.start.sos.SosConfirmationScreen
 
@@ -161,7 +162,8 @@ fun SeniorNavHost(
                 onPhotoClick = { photoId ->
                     navController.navigate(NavRoute.PhotosViewer.createRoute(photoId))
                 },
-                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) }
+                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) },
+                onCreateCardClick = { navController.navigate(NavRoute.GreetingCard.route) }
             )
         }
 
@@ -190,6 +192,13 @@ fun SeniorNavHost(
         composable(NavRoute.PhotosCamera.route) {
             PhotosCameraScreen(
                 onCancel = { navController.popBackStack() }
+            )
+        }
+
+        composable(NavRoute.GreetingCard.route) {
+            GreetingCardScreen(
+                onBackClick = { navController.popBackStack() },
+                onFinished = { navController.popBackStack() }
             )
         }
 

@@ -2,6 +2,7 @@ package pl.zpi.seniorassistant.core.network
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
 import pl.zpi.seniorassistant.feature.voice.VoiceConsentRequestDto
 import pl.zpi.seniorassistant.feature.voice.VoiceConsentStatusDto

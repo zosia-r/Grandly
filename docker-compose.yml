@@ -53,6 +53,8 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
 
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
       # Voice recordings: the voice_data volume (local) or an Azure Blob container
       VOICE_STORAGE_BACKEND: ${VOICE_STORAGE_BACKEND:-local}
       AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}

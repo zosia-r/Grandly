@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -113,6 +114,32 @@ internal fun PhotosTakePhotoButton(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.btn_photos_take),
+            fontSize = fontSize,
+            maxLines = 2,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+internal fun PhotosCreateCardButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 20.sp,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = contentPadding
+    ) {
+        Icon(
+            Icons.Default.AutoAwesome,
+            contentDescription = null
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.btn_photos_create_card),
             fontSize = fontSize,
             maxLines = 2,
             textAlign = TextAlign.Center

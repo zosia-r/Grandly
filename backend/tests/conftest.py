@@ -24,6 +24,7 @@ from app.models import (
     AlertType,
     Caregiver,
     Category,
+    ImageGeneration,
     Occurrence,
     OccurrenceStatus,
     PushSubscription,
@@ -42,7 +43,9 @@ from app.models import (
 )
 from app.models.voice import VoiceSessionStatus, VoiceTask
 from app.schemas.caregiver import CaregiverResponse
+from app.services import image_generator as image_generator_module
 from app.services import push_service
+from app.services.image_generator import GeneratedImage, ImageGenerator, get_image_generator
 
 
 async def _create_test_database_if_missing() -> None:
@@ -259,6 +262,37 @@ def web_push(monkeypatch, engine) -> FakeWebPush:
     return fake
 
 
+class FakeImageGenerator(ImageGenerator):
+    """Stands in for Gemini: records the prompts, returns fixed bytes or raises `error`."""
+
+    IMAGE = b"\x89PNG\r\n\x1a\nfake-image"
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+        self.error: Exception | None = None
+
+    async def generate(self, prompt: str) -> GeneratedImage:
+        self.prompts.append(prompt)
+        if self.error is not None:
+            raise self.error
+        return GeneratedImage(data=self.IMAGE, mime_type="image/png")
+
+
+def _no_gemini(*args, **kwargs):
+    raise AssertionError("Tests must never call Gemini")
+
+
+@pytest.fixture(autouse=True)
+def image_generator(monkeypatch) -> FakeImageGenerator:
+    """Keep every test away from Gemini, even with GEMINI_API_KEY in .env."""
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(image_generator_module.genai, "Client", _no_gemini)
+    fake = FakeImageGenerator()
+    app.dependency_overrides[get_image_generator] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_image_generator, None)
+
+
 @pytest.fixture
 def make_caregiver(db):
     """Insert a caregiver directly in the database and return it as the API would.
@@ -448,6 +482,7 @@ def fill_senior_data(db, make_reminder_with_history):
                     code_hash=UUID(senior_id).hex * 2,
                     expires_at=datetime(2026, 10, 15, 12, 0, tzinfo=timezone.utc),
                 ),
+                ImageGeneration(senior_id=UUID(senior_id)),
             ]
         )
         await _fill_voice_data(senior_id)

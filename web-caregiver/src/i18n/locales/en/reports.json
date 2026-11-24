@@ -1,60 +1,35 @@
 {
-  "title": "AI Reports — Early Detection of Cognitive Impairment",
-  "subtitle": "Behavioral and acoustic analysis",
+  "title": "Reports — voice analysis",
+  "subtitle": "Results of the senior's voice exercises",
   "period": {
-    "last6Months": "Last 6 months"
+    "1m": "Last month",
+    "3m": "Last 3 months",
+    "6m": "Last 6 months"
   },
-  "status": {
-    "OK": "Normal",
-    "MONITOR": "Monitor",
-    "WARNING": "Warning"
+  "empty": "No voice exercises in the selected period",
+  "words_one": "word",
+  "words_other": "words",
+  "changeInPeriod": "{{value}} in the selected period",
+  "tasks": {
+    "SFT": "Category fluency",
+    "PFT": "Letter fluency",
+    "CTD": "Picture description"
   },
-  "anomalyTrend": {
-    "UP": "up vs. last week",
-    "DOWN": "down vs. last week",
-    "FLAT": "no change"
+  "score": {
+    "title": "Risk score",
+    "description": "ML model result of each voice exercise · 0–100% (lower = better)",
+    "legend": "Score",
+    "trend": "Trend"
   },
-  "metrics": {
-    "voiceScore": "Voice analysis score",
-    "behavioralDeviation": "Behavioral deviation",
-    "modelConfidence": "ML model confidence",
-    "systemOk": "System OK",
-    "modelVersion": "Model {{version}}",
-    "weeklyAnomalies": "Weekly anomalies",
-    "pointsPer30Days": "{{value}} pts / 30 days",
-    "percentPer30Days": "{{value}}% / 30 days"
-  },
-  "threshold": "Threshold",
-  "voice": {
-    "title": "Voice Analysis",
-    "nounPronounRatio": "Noun/pronoun ratio",
-    "vocabularyRichness": "Vocabulary richness",
-    "pauseFrequency": "Acoustic pause frequency",
-    "description": "Trend of linguistic indicators from voice messages · index 0–100 (higher = healthier)",
-    "alertTitle": "ML analysis:"
-  },
-  "telemetry": {
-    "title": "UI Behavioral Telemetry",
-    "normal": "Normal",
-    "anomaly": "Anomaly",
-    "description": "Anomalies in smartphone use · 12 weeks",
-    "reactionTime": "NAVIGATION REACTION TIME (MS)",
-    "reactionThreshold": "Threshold: {{value}} ms",
-    "typingSpeed": "TYPING SPEED (CHARS/MIN)",
-    "typingThreshold": "Threshold: {{value}} chars/min",
-    "alertTitle": "Anomalies detected:"
-  },
-  "stability": {
-    "title": "Cognitive stability score",
-    "zones": {
-      "normal": "Normal",
-      "monitor": "Monitoring",
-      "consultation": "Consultation"
-    },
-    "mlDeviation": "ML behavioral deviation",
-    "trend30d": "Trend (30 days)",
-    "lastAnalysis": "Last analysis",
-    "alertTitle": "Needs monitoring",
-    "alertText": "The value {{score}}% is approaching the {{threshold}}% threshold (neurological consultation)."
+  "summary": {
+    "title": "Summary",
+    "sessions": "Exercises",
+    "last": "Last",
+    "score": "Score",
+    "trend": "Trend",
+    "points": "{{value}} pts",
+    "stable": "The score is stable.",
+    "rising": "The score is getting worse.",
+    "overThreshold": "The score crossed the threshold — a doctor's consultation is recommended."
   }
 }

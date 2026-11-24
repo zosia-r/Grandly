@@ -14,7 +14,6 @@ export const PageContainer = ({ children }: { children: React.ReactNode }) => (
   <div className="max-w-[1600px] mx-auto flex flex-col gap-6">{children}</div>
 );
 
-// Page title with the selected senior's name; `children` are the actions on the right
 export const PageHeader = ({
   title,
   subtitle,
@@ -341,6 +340,21 @@ export const OptionCardGroup = <T extends string>({
   </div>
 );
 
+export const SwitchTrack = ({ checked, className = '' }: { checked: boolean; className?: string }) => (
+  <span
+    aria-hidden
+    className={`relative inline-block h-6 w-11 flex-shrink-0 rounded-full transition-colors duration-200 ${
+      checked ? 'bg-[#6B4D8C]' : 'bg-[#DDD6EA]'
+    } ${className}`}
+  >
+    <span
+      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(26,11,46,0.25)] transition-transform duration-200 ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`}
+    />
+  </span>
+);
+
 export const Switch = ({
   checked,
   onChange,
@@ -361,15 +375,9 @@ export const Switch = ({
     aria-labelledby={labelledBy}
     disabled={disabled}
     onClick={() => onChange(!checked)}
-    className={`relative h-6 w-11 flex-shrink-0 rounded-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${
-      checked ? 'bg-[#6B4D8C]' : 'bg-[#DDD6EA]'
-    } ${className}`}
+    className={`flex-shrink-0 rounded-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 ${className}`}
   >
-    <span
-      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(26,11,46,0.25)] transition-transform duration-200 ${
-        checked ? 'translate-x-5' : 'translate-x-0'
-      }`}
-    />
+    <SwitchTrack checked={checked} />
   </button>
 );
 

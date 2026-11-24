@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isPushSupported, subscribeToPush } from './push-subscription';
+import { hasPushSubscription, isPushSupported, subscribeToPush, unsubscribeFromPush } from './push-subscription';
 
 export type PushStatus = 'unsupported' | 'default' | 'denied' | 'enabled' | 'failed';
 
@@ -22,11 +22,16 @@ export const usePushNotifications = () => {
 
   const enable = useCallback(async () => setStatus(await subscribe()), []);
 
+  const disable = useCallback(async () => {
+    await unsubscribeFromPush({ forget: true });
+    setStatus('default');
+  }, []);
+
   useEffect(() => {
     if (isPushSupported() && Notification.permission === 'granted') {
-      void subscribe().then(setStatus);
+      void hasPushSubscription().then((subscribed) => (subscribed ? subscribe() : 'default')).then(setStatus);
     }
   }, []);
 
-  return { status, enable };
+  return { status, enable, disable };
 };

@@ -10,13 +10,6 @@
   "eventCount_few": "{{count}} zdarzenia",
   "eventCount_many": "{{count}} zdarzeń",
   "eventCount_other": "{{count}} zdarzenia",
-  "push": {
-    "default": "Włącz powiadomienia",
-    "enabled": "Powiadomienia włączone (zapisz ponownie)",
-    "denied": "Powiadomienia zablokowane w przeglądarce. Spróbuj ponownie",
-    "unsupported": "Ta przeglądarka nie obsługuje powiadomień. Spróbuj ponownie",
-    "failed": "Nie udało się włączyć powiadomień. Spróbuj ponownie"
-  },
   "filters": {
     "severity": {
       "ALL": "Wszystkie priorytety",

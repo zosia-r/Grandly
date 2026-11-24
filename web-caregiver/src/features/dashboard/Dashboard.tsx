@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BellOff, CalendarX, ArrowUp, ArrowRight, ArrowDown } from 'lucide-react';
+import { BellOff, CalendarX } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
@@ -8,22 +8,16 @@ import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
-import { mockDashboardSummary } from './dashboard-mock';
-import type { Trend } from './dashboard-data';
+import { SummaryRow, TrendValue } from '../reports/reports-ui';
+import { DEFAULT_REPORT_PERIOD, VOICE_TASKS, voiceSessions, filterByPeriod, summarizeSessions, signed } from '../reports/ml-reports-data';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
 import { MorningCheckInCard } from './MorningCheckInCard';
 
-const TrendIcon = ({ trend }: { trend: Trend }) => {
-  if (trend === 'UP') return <ArrowUp size={14} className="text-purple-900" />;
-  if (trend === 'DOWN') return <ArrowDown size={14} className="text-rose-500" />;
-  return <ArrowRight size={14} className="text-gray-400" />;
-};
-
 export const Dashboard = () => {
-  const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common']);
-  const data = mockDashboardSummary;
+  const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common', 'reports']);
+  const voice = summarizeSessions(filterByPeriod(voiceSessions, DEFAULT_REPORT_PERIOD));
 
   const { caregiver } = useAuth();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
@@ -57,19 +51,27 @@ export const Dashboard = () => {
       <div className="grid grid-cols-1 min-[1100px]:grid-cols-3 gap-6">
 
         {/* ROW 1 */}
-        {/* BEHAVIORAL ANALYSIS AI */}
+        {/* VOICE ANALYSIS AI */}
         <Card className={showMorning ? 'min-[1100px]:col-span-2' : 'min-[1100px]:col-span-3'}>
-          <SectionHeader title={t('behavioralAnalysis')} />
+          <Link to={ROUTES.reports} className="block hover:opacity-80 transition-opacity">
+            <SectionHeader title={`${t('voiceAnalysis')} – ${t(`reports:period.${DEFAULT_REPORT_PERIOD}`)}`} />
+          </Link>
           <div className="flex flex-col gap-3">
-            {data.behavioralAnalysis.metrics.map((metric) => (
-              <div key={metric.label} className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">{metric.label}</span>
-                <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
-                  {t(`trend.${metric.trend}`)}
-                  <TrendIcon trend={metric.trend} />
-                </span>
-              </div>
-            ))}
+            <SummaryRow label={t('reports:score.title')}>
+              <TrendValue change={voice.scoreChange} tone={voice.scoreChange > 0 ? 'red' : 'green'}>
+                {t('reports:summary.points', { value: signed(voice.scoreChange) })}
+              </TrendValue>
+            </SummaryRow>
+            {VOICE_TASKS.map((task) => {
+              const change = voice.wordChange(task);
+              return (
+                <SummaryRow key={task} label={t(`reports:tasks.${task}`)}>
+                  <TrendValue change={change} tone={change < 0 ? 'red' : 'purple'}>
+                    {t('voiceWords', { count: Math.abs(change), value: signed(change) })}
+                  </TrendValue>
+                </SummaryRow>
+              );
+            })}
           </div>
         </Card>
 

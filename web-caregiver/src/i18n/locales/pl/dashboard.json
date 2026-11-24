@@ -2,12 +2,11 @@
   "greeting": "Dzień dobry, {{name}}",
   "greetingFallback": "Dzień dobry, Opiekunie",
   "subtitle": "Przegląd stanu",
-  "behavioralAnalysis": "ANALIZA BEHAWIORALNA AI",
-  "trend": {
-    "UP": "Wzrost",
-    "DOWN": "Spadek",
-    "FLAT": "Stabilnie"
-  },
+  "voiceAnalysis": "ANALIZA GŁOSU AI",
+  "voiceWords_one": "{{value}} słowo",
+  "voiceWords_few": "{{value}} słowa",
+  "voiceWords_many": "{{value}} słów",
+  "voiceWords_other": "{{value}} słowa",
   "alertsTitle": "POWIADOMIENIA I ALERTY",
   "newCount": "{{count}} nowe",
   "noNewAlerts": "Brak nowych powiadomień",

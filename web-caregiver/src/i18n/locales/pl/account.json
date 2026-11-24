@@ -3,7 +3,14 @@
     "trigger": "Konto: {{name}}",
     "editProfile": "Edytuj profil",
     "deleteAccount": "Usuń konto",
-    "language": "Język"
+    "language": "Język",
+    "notifications": {
+      "default": "Powiadomienia",
+      "enabled": "Powiadomienia",
+      "denied": "Powiadomienia zablokowane w przeglądarce",
+      "unsupported": "Przeglądarka nie obsługuje powiadomień",
+      "failed": "Nie udało się włączyć powiadomień"
+    }
   },
   "edit": {
     "title": "Edytuj konto",

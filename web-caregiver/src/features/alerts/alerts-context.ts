@@ -11,6 +11,7 @@ interface AlertsContextValue {
   markAllAsRead: () => void;
   pushStatus: PushStatus;
   enablePush: () => Promise<void>;
+  disablePush: () => Promise<void>;
 }
 
 export const AlertsContext = createContext<AlertsContextValue | null>(null);

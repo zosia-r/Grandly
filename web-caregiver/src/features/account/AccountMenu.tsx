@@ -9,6 +9,7 @@ import { useDismiss } from '../../hooks/useDismiss';
 import { getCaregiverDisplayName, getCaregiverInitials } from './account-data';
 import { CaregiverFormModal } from './CaregiverFormModal';
 import { LanguageMenuSection } from './LanguageMenuSection';
+import { NotificationsMenuSection } from './NotificationsMenuSection';
 
 export const AccountMenu = () => {
   const { t } = useTranslation(['account', 'common']);
@@ -67,6 +68,7 @@ export const AccountMenu = () => {
             label={t('menu.editProfile')}
             onClick={() => openModal(setIsEditing)}
           />
+          <NotificationsMenuSection />
           <LanguageMenuSection />
           <MenuAction
             icon={<Trash2 size={15} strokeWidth={1.75} />}

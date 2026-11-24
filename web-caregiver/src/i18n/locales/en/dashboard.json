@@ -2,12 +2,9 @@
   "greeting": "Hello, {{name}}",
   "greetingFallback": "Hello, Caregiver",
   "subtitle": "Overview",
-  "behavioralAnalysis": "AI BEHAVIORAL ANALYSIS",
-  "trend": {
-    "UP": "Rising",
-    "DOWN": "Falling",
-    "FLAT": "Stable"
-  },
+  "voiceAnalysis": "AI VOICE ANALYSIS",
+  "voiceWords_one": "{{value}} word",
+  "voiceWords_other": "{{value}} words",
   "alertsTitle": "NOTIFICATIONS AND ALERTS",
   "newCount": "{{count}} new",
   "noNewAlerts": "No new notifications",

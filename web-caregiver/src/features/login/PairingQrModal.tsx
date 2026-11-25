@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CircleCheck, LoaderCircle, TimerOff } from 'lucide-react';
-import { Modal } from '../../components/ui';
+import { Modal, PrimaryButton } from '../../components/ui';
+import { ModalFooter, ModalTextButton, modalTitleClass } from '../../components/FormModal';
 import logoDark from '../../assets/logo_dark.svg';
 import { createPairingCode, getSeniorPairedAt } from '../../api/seniors';
 import { getSeniorFullName, type Senior } from '../seniors/seniors-data';
@@ -36,6 +37,8 @@ const formatRemaining = (ms: number) => {
 };
 
 // "K7MPQ2XA" -> "K7MP-Q2XA", easier to type in; the backend ignores the dash
+const bodyTextClass = 'mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-600';
+
 const formatCode = (code: string) => code.replace(/^(.{4})(?=.)/, '$1-');
 
 export const PairingQrModal = ({
@@ -133,62 +136,52 @@ export const PairingQrModal = ({
 
   // No close on backdrop click
   return (
-    <Modal onClose={onClose} closeOnBackdrop={false} labelledBy="pairing-title" maxWidth="max-w-[400px]" contentClassName="">
+    <Modal onClose={onClose} closeOnBackdrop={false} labelledBy="pairing-title" maxWidth="max-w-[440px]" contentClassName="">
       {pairing.status === 'paired' ? (
-        <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
-          <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <CircleCheck size={26} strokeWidth={1.75} />
+        <>
+          <div className="px-7 pt-7 sm:px-8 sm:pt-8 text-center">
+            <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#F2F0F8] text-[#6B4D8C]">
+              <CircleCheck size={26} strokeWidth={1.75} />
+            </div>
+            <h2 id="pairing-title" className={`mt-4 ${modalTitleClass}`}>
+              {t('pairing.paired.title')}
+            </h2>
+            <p role="status" className={bodyTextClass}>
+              <Trans t={t} i18nKey="pairing.paired.text" values={{ name: seniorName }} components={nameComponents} />
+            </p>
           </div>
-          <h2 id="pairing-title" className="mt-4 text-[22px] font-bold tracking-tight text-[#2A1045]">
-            {t('pairing.paired.title')}
-          </h2>
-          <p role="status" className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            <Trans t={t} i18nKey="pairing.paired.text" values={{ name: seniorName }} components={nameComponents} />
-          </p>
-          <div className="mt-7 flex justify-center">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
-            >
+          <ModalFooter>
+            <PrimaryButton onClick={onClose} className="h-11 px-6">
               {t('pairing.done')}
-            </button>
-          </div>
-        </div>
+            </PrimaryButton>
+          </ModalFooter>
+        </>
       ) : pairing.status === 'expired' || pairing.status === 'error' ? (
-        <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
-          <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#F2F0F8] text-[#6B4D8C]">
-            <TimerOff size={26} strokeWidth={1.75} />
+        <>
+          <div className="px-7 pt-7 sm:px-8 sm:pt-8 text-center">
+            <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#F2F0F8] text-[#6B4D8C]">
+              <TimerOff size={26} strokeWidth={1.75} />
+            </div>
+            <h2 id="pairing-title" className={`mt-4 ${modalTitleClass}`}>
+              {pairing.status === 'expired' ? t('pairing.expired.title') : t('pairing.error.title')}
+            </h2>
+            <p role="alert" className={bodyTextClass}>
+              {pairing.status === 'expired' ? t('pairing.expired.text') : t('pairing.error.text')}
+            </p>
           </div>
-          <h2 id="pairing-title" className="mt-4 text-[22px] font-bold tracking-tight text-[#2A1045]">
-            {pairing.status === 'expired' ? t('pairing.expired.title') : t('pairing.error.title')}
-          </h2>
-          <p role="alert" className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
-            {pairing.status === 'expired' ? t('pairing.expired.text') : t('pairing.error.text')}
-          </p>
-          <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 rounded-xl px-5 text-sm font-medium text-slate-600 cursor-pointer transition-colors hover:bg-[#F0EBF7] hover:text-[#3A1A5C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
-            >
-              {t('common:close')}
-            </button>
-            <button
-              type="button"
-              onClick={requestNewCode}
-              className="h-11 rounded-xl bg-[#3A1A5C] px-6 text-sm font-semibold text-white cursor-pointer shadow-[0_8px_20px_rgba(58,26,92,0.25)] transition-all duration-200 hover:-translate-y-px hover:bg-[#2A1045] hover:shadow-[0_12px_28px_rgba(58,26,92,0.32)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 active:translate-y-0"
-            >
+          <ModalFooter>
+            <ModalTextButton onClick={onClose}>{t('common:close')}</ModalTextButton>
+            <PrimaryButton onClick={requestNewCode} className="h-11 px-6">
               {t('pairing.newCode')}
-            </button>
-          </div>
-        </div>
+            </PrimaryButton>
+          </ModalFooter>
+        </>
       ) : (
         <div className="px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
-          <h2 id="pairing-title" className="text-[22px] font-bold tracking-tight text-[#2A1045]">
+          <h2 id="pairing-title" className={modalTitleClass}>
             {t('pairing.title')}
           </h2>
-          <p className="mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-slate-500">
+          <p className={bodyTextClass}>
             <Trans t={t} i18nKey="pairing.scan" values={{ name: seniorName }} components={nameComponents} />
           </p>
 

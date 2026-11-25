@@ -13,6 +13,7 @@ import { useSeniors } from '../features/seniors/seniors-context';
 import { NoSeniorsState } from '../features/seniors/NoSeniorsState';
 import { useAddSeniorFlow } from '../features/seniors/useAddSeniorFlow';
 import { AccountMenu } from '../features/account/AccountMenu';
+import { OnboardingPrompt } from '../features/account/OnboardingModal';
 
 // Ticks every second on its own, so the rest of the layout does not re-render with it
 const HeaderClock = () => {
@@ -153,6 +154,7 @@ export const Layout = () => {
           <div className="flex items-center gap-3 lg:gap-4">
             <div className="pl-3 lg:pl-4 border-l border-gray-200">
               <AccountMenu />
+              <OnboardingPrompt />
             </div>
             {logoutError && (
               <span role="alert" className="text-xs text-rose-600 hidden md:block">

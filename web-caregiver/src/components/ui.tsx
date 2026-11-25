@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTone, type Tone } from './tone';
+import { normalizeTime, timeOptions } from '../validation/time';
 
 // ============================================================
 // BASE LAYOUT
@@ -179,7 +180,11 @@ export type IconOption<T extends string> = Option<T> & { icon: React.ReactNode }
 export const inputClass =
   'w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 transition-colors hover:border-gray-300 focus:outline-none focus:border-[#8873AD] focus:ring-2 focus:ring-[#8873AD]/20';
 
-export const invalidClass = '!border-[#6B4D8C] ring-2 ring-[#8873AD]/30 bg-[#F2F0F8]/60';
+export const invalidClass = '!border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/60';
+
+export const errorTextClass = 'text-xs font-medium text-rose-600';
+
+const LIST_MAX_HEIGHT = 240;
 
 export const TextInput = ({ invalid, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) => (
   <input {...props} aria-invalid={invalid} className={`${inputClass} ${invalid ? invalidClass : ''} ${className}`} />
@@ -207,52 +212,239 @@ export const FormField = ({
     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-gray-700">{label}</span>
       {children}
-      {error && <span className="text-xs font-medium text-[#6B4D8C]">{error}</span>}
+      {error && <span className={errorTextClass}>{error}</span>}
     </div>
   </div>
 );
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const hourOptions = Array.from({ length: 24 }, (_, i) => ({ value: pad(i), label: pad(i) }));
-const minuteOptions = Array.from({ length: 12 }, (_, i) => ({ value: pad(i * 5), label: pad(i * 5) }));
+// Where to show a list under (or above, when there is no room) the given element
+const listPosition = (el: HTMLElement): React.CSSProperties => {
+  const rect = el.getBoundingClientRect();
+  const fitsBelow = window.innerHeight - rect.bottom >= LIST_MAX_HEIGHT + 16;
+  return {
+    right: window.innerWidth - rect.right,
+    width: rect.width,
+    ...(fitsBelow ? { top: rect.bottom + 8 } : { bottom: window.innerHeight - rect.top + 8 }),
+  };
+};
 
+// Closes an open list when the page scrolls or resizes, ignoring scrolls inside the list itself
+const useCloseOnScroll = (open: boolean, listRef: React.RefObject<HTMLElement | null>, close: () => void) => {
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e: Event) => !listRef.current?.contains(e.target as Node) && close();
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open, listRef, close]);
+};
+
+// Time field: the first click opens a list of times, a second click lets you type the time.
 // value in 'HH:MM' format, '' when empty
-export const TimePicker = ({
+export const TimeInput = ({
   value,
   onChange,
-  invalid,
+  invalid = false,
   disabled = false,
+  stepMinutes = 15,
+  placeholder,
+  ...aria
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
   disabled?: boolean;
+  stepMinutes?: number;
+  placeholder?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }) => {
   const { t } = useTranslation();
-  const [hour = '', minute = ''] = value.split(':');
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  const [typoError, setTypoError] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const [position, setPosition] = useState<React.CSSProperties>({});
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const ulRef = useRef<HTMLUListElement>(null);
+
+  const allOptions = useMemo(() => timeOptions(stepMinutes), [stepMinutes]);
+  const query = editing ? text.trim() : '';
+  const options = useMemo(() => {
+    if (!query) return allOptions;
+    const filtered = allOptions.filter((o) => o.startsWith(query) || o.replace(/^0/, '').startsWith(query));
+    return filtered.length > 0 ? filtered : allOptions;
+  }, [allOptions, query]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setHighlight(-1);
+  }, []);
+  useDismiss([ref, listRef], open, close);
+  useCloseOnScroll(open, listRef, close);
+
+  // Scroll the list to the selected time, or the nearest later one
+  useEffect(() => {
+    if (!open || editing || !ulRef.current) return;
+    const target = allOptions.find((o) => o >= value) ?? allOptions[0];
+    const item = ulRef.current.querySelector<HTMLElement>(`[data-value="${target}"]`);
+    if (item) ulRef.current.scrollTop = item.offsetTop - ulRef.current.clientHeight / 2 + item.offsetHeight / 2;
+  }, [open, editing, allOptions, value]);
+
+  const openList = () => {
+    if (ref.current) setPosition(listPosition(ref.current));
+    setOpen(true);
+  };
+
+  const commitText = () => {
+    if (!editing) return;
+    setEditing(false);
+    if (!text.trim()) return;
+    const normalized = normalizeTime(text);
+    if (normalized) {
+      setTypoError(false);
+      onChange(normalized);
+    } else {
+      setTypoError(true);
+    }
+  };
+
+  const choose = (option: string) => {
+    setEditing(false);
+    setTypoError(false);
+    onChange(option);
+    close();
+  };
+
+  const handleClick = () => {
+    if (disabled) return;
+    if (!open) {
+      openList();
+    } else if (!editing) {
+      // Second click: switch to typing
+      setEditing(true);
+      setText(value);
+      requestAnimationFrame(() => inputRef.current?.select());
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) {
+        openList();
+        return;
+      }
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const start = highlight >= 0 ? highlight : Math.max(0, options.findIndex((o) => o >= value));
+      const next = Math.min(options.length - 1, Math.max(0, highlight < 0 ? start : start + step));
+      setHighlight(next);
+      ulRef.current?.querySelector<HTMLElement>(`[data-value="${options[next]}"]`)?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (open && highlight >= 0) {
+        choose(options[highlight]);
+      } else if (editing) {
+        commitText();
+        close();
+      } else if (!open) {
+        openList();
+      }
+    } else if (e.key === 'Escape') {
+      if (open) {
+        e.stopPropagation();
+        setEditing(false);
+        close();
+      }
+    } else if (e.key.length === 1 && !editing && !e.ctrlKey && !e.metaKey) {
+      // Typing straight away also switches to typing
+      setEditing(true);
+      setText('');
+      if (!open) openList();
+    }
+  };
+
+  const showInvalid = invalid || typoError;
+
   return (
-    <div className="flex items-center gap-2">
-      <Dropdown
-        value={hour}
-        onChange={(h) => onChange(`${h}:${minute || '00'}`)}
-        options={hourOptions}
-        placeholder={t('hourPlaceholder')}
-        minWidth="min-w-[84px]"
-        invalid={invalid}
+    <div ref={ref} className="relative">
+      <input
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-invalid={showInvalid || undefined}
+        aria-label={aria['aria-label']}
+        aria-labelledby={aria['aria-labelledby']}
+        readOnly={!editing}
         disabled={disabled}
-        className="flex-1"
+        maxLength={5}
+        placeholder={placeholder ?? t('timePlaceholder')}
+        value={editing ? text : value}
+        onClick={handleClick}
+        onChange={(e) => {
+          setText(e.target.value);
+          setHighlight(-1);
+        }}
+        onKeyDown={handleKeyDown}
+        onBlur={() => {
+          commitText();
+          close();
+        }}
+        className={`${inputClass} pr-10 tabular-nums disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${
+          editing ? 'cursor-text' : 'cursor-pointer'
+        } ${open ? '!border-[#8873AD]' : ''} ${showInvalid && !open ? invalidClass : ''}`}
       />
-      <span className="font-semibold text-gray-400">:</span>
-      <Dropdown
-        value={minute}
-        onChange={(m) => onChange(`${hour || '00'}:${m}`)}
-        options={minuteOptions}
-        placeholder={t('minutePlaceholder')}
-        minWidth="min-w-[84px]"
-        invalid={invalid}
-        disabled={disabled}
-        className="flex-1"
+      <ChevronDown
+        size={16}
+        aria-hidden
+        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
       />
+
+      {open && createPortal(
+        <div
+          ref={listRef}
+          style={position}
+          // Keeps focus in the input, so clicking the list does not end typing early
+          onMouseDown={(e) => e.preventDefault()}
+          className="fixed z-[60] overflow-hidden bg-white border border-[#E3DEF0] rounded-xl shadow-lg"
+        >
+          {!editing && <p className="px-3 pt-2 text-[11px] text-gray-400">{t('timeTypeHint')}</p>}
+          <ul ref={ulRef} id={listId} role="listbox" className="relative max-h-60 overflow-y-auto p-1.5">
+            {options.map((o, i) => {
+              const active = o === value;
+              return (
+                <li key={o} data-value={o}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    tabIndex={-1}
+                    onClick={() => choose(o)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left tabular-nums transition-colors ${
+                      active ? 'bg-[#F2F0F8] text-[#3A1A5C] font-semibold' : 'text-gray-600 hover:bg-[#F2F0F8]/60'
+                    } ${i === highlight ? 'ring-2 ring-inset ring-[#8873AD]/40' : ''}`}
+                  >
+                    {o}
+                    {active && <Check size={14} className="text-[#6B4D8C]" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
@@ -392,8 +584,6 @@ export const Collapse = ({ open, children }: { open: boolean; children: React.Re
   </div>
 );
 
-const LIST_MAX_HEIGHT = 240;
-
 export const Dropdown = <T extends string>({
   value,
   onChange,
@@ -417,30 +607,13 @@ export const Dropdown = <T extends string>({
   const [position, setPosition] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
 
   useDismiss([ref, listRef], open, setOpen);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => !listRef.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [open]);
+  useCloseOnScroll(open, listRef, close);
 
   const toggle = () => {
-    if (!open && ref.current) {
-      const rect = ref.current.getBoundingClientRect();
-      const fitsBelow = window.innerHeight - rect.bottom >= LIST_MAX_HEIGHT + 16;
-      setPosition({
-        right: window.innerWidth - rect.right,
-        width: rect.width,
-        ...(fitsBelow ? { top: rect.bottom + 8 } : { bottom: window.innerHeight - rect.top + 8 }),
-      });
-    }
+    if (!open && ref.current) setPosition(listPosition(ref.current));
     setOpen((o) => !o);
   };
 

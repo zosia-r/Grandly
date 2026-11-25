@@ -70,10 +70,14 @@ export const ManageSeniors = () => {
                       {senior.id === selectedSenior?.id && <Check size={16} className="text-[#6B4D8C]" aria-label={t('manage.selected')} />}
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
-                      <BellRing size={14} className="text-[#8873AD]" />
-                      {senior.wake_up_alert_time
-                        ? t('manage.wakeUpAlertAt', { time: senior.wake_up_alert_time })
-                        : t('manage.wakeUpAlertOff')}
+                      {senior.wake_up_alert_time ? (
+                        <>
+                          <BellRing size={14} className="text-[#8873AD]" />
+                          {t('manage.wakeUpAlertAt', { time: senior.wake_up_alert_time })}
+                        </>
+                      ) : (
+                        t('manage.wakeUpAlertOff')
+                      )}
                     </p>
                   </div>
                 </button>

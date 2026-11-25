@@ -3,16 +3,12 @@
   "firstName": {
     "required": "Enter the first name.",
     "pattern": "The first name may only contain letters, spaces, hyphens and apostrophes.",
-    "tooShort_one": "The first name must have at least {{count}} character.",
-    "tooShort_other": "The first name must have at least {{count}} characters.",
     "tooLong_one": "The first name may have at most {{count}} character.",
     "tooLong_other": "The first name may have at most {{count}} characters."
   },
   "lastName": {
     "required": "Enter the last name.",
     "pattern": "The last name may only contain letters, spaces, hyphens and apostrophes.",
-    "tooShort_one": "The last name must have at least {{count}} character.",
-    "tooShort_other": "The last name must have at least {{count}} characters.",
     "tooLong_one": "The last name may have at most {{count}} character.",
     "tooLong_other": "The last name may have at most {{count}} characters."
   },
@@ -26,11 +22,6 @@
     "tooShort_other": "The title must have at least {{count}} characters.",
     "tooLong_one": "The title may have at most {{count}} character.",
     "tooLong_other": "The title may have at most {{count}} characters."
-  },
-  "entryDescription": {
-    "pattern": "The description may only contain $t(allowedChars).",
-    "tooLong_one": "The description may have at most {{count}} character.",
-    "tooLong_other": "The description may have at most {{count}} characters."
   },
   "phoneNumber": "Enter a valid phone number (7–15 digits).",
   "date": {

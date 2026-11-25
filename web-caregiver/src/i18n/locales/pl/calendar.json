@@ -49,14 +49,13 @@
   "form": {
     "title": "Tytuł",
     "titlePlaceholder": "Wpisz tytuł",
-    "description": "Opis",
-    "descriptionPlaceholder": "Dodaj opis",
     "date": "Data",
     "datePlaceholder": "Wybierz datę",
     "time": "Godzina",
     "eventType": "Typ wydarzenia",
     "reminderType": "Typ przypomnienia",
-    "saveError": "Nie udało się zapisać. Spróbuj ponownie."
+    "saveError": "Nie udało się zapisać. Spróbuj ponownie.",
+    "fixErrors": "Popraw zaznaczone pola, aby zapisać."
   },
   "recurrence": {
     "toggle": "Powtarza się?",

@@ -35,9 +35,11 @@ export const Dashboard = () => {
   const alertTime = selectedSenior?.wake_up_alert_time ?? null;
   const showMorning = Boolean(timeZone && alertTime);
 
-  const { alerts, loading: alertsLoading, error: alertsError, reload: reloadAlerts } = useAlerts();
+  const { alerts, unreadCount, loading: alertsLoading, error: alertsError, reload: reloadAlerts } = useAlerts();
   const unreadAlerts = alerts.filter((a) => !a.isRead);
   const alertsPreview = getListPreview(unreadAlerts, 4);
+  // Unread alerts can also sit on pages of the list that are not loaded yet
+  const remainingUnread = Math.max(alertsPreview.remainingCount, unreadCount - alertsPreview.visible.length);
 
   return (
     <PageContainer>
@@ -106,8 +108,8 @@ export const Dashboard = () => {
           <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
             <AlertList alerts={alertsPreview.visible} />
           </div>
-          {alertsPreview.remainingCount > 0 && (
-            <ShowAllLink to={ROUTES.alerts} count={alertsPreview.remainingCount} />
+          {remainingUnread > 0 && (
+            <ShowAllLink to={ROUTES.alerts} count={remainingUnread} />
           )}
         </Card>
 

@@ -36,8 +36,8 @@ export interface AlertPage {
   unread_count: number;
 }
 
-export const getSeniorAlerts = (seniorId: string, limit = 100): Promise<AlertPage> => {
-  const query = new URLSearchParams({ senior_id: seniorId, limit: String(limit) });
+export const getSeniorAlerts = (seniorId: string, page = 1, limit = 30): Promise<AlertPage> => {
+  const query = new URLSearchParams({ senior_id: seniorId, page: String(page), limit: String(limit) });
   return apiFetch<AlertPage>(`/api/v1/alerts/?${query}`);
 };
 

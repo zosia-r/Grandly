@@ -3,10 +3,6 @@
   "firstName": {
     "required": "Podaj imię.",
     "pattern": "Imię może zawierać tylko litery, spację, myślnik i apostrof.",
-    "tooShort_one": "Imię musi mieć co najmniej {{count}} znak.",
-    "tooShort_few": "Imię musi mieć co najmniej {{count}} znaki.",
-    "tooShort_many": "Imię musi mieć co najmniej {{count}} znaków.",
-    "tooShort_other": "Imię musi mieć co najmniej {{count}} znaku.",
     "tooLong_one": "Imię może mieć najwyżej {{count}} znak.",
     "tooLong_few": "Imię może mieć najwyżej {{count}} znaki.",
     "tooLong_many": "Imię może mieć najwyżej {{count}} znaków.",
@@ -15,10 +11,6 @@
   "lastName": {
     "required": "Podaj nazwisko.",
     "pattern": "Nazwisko może zawierać tylko litery, spację, myślnik i apostrof.",
-    "tooShort_one": "Nazwisko musi mieć co najmniej {{count}} znak.",
-    "tooShort_few": "Nazwisko musi mieć co najmniej {{count}} znaki.",
-    "tooShort_many": "Nazwisko musi mieć co najmniej {{count}} znaków.",
-    "tooShort_other": "Nazwisko musi mieć co najmniej {{count}} znaku.",
     "tooLong_one": "Nazwisko może mieć najwyżej {{count}} znak.",
     "tooLong_few": "Nazwisko może mieć najwyżej {{count}} znaki.",
     "tooLong_many": "Nazwisko może mieć najwyżej {{count}} znaków.",
@@ -38,13 +30,6 @@
     "tooLong_few": "Tytuł może mieć najwyżej {{count}} znaki.",
     "tooLong_many": "Tytuł może mieć najwyżej {{count}} znaków.",
     "tooLong_other": "Tytuł może mieć najwyżej {{count}} znaku."
-  },
-  "entryDescription": {
-    "pattern": "Opis może zawierać tylko $t(allowedChars).",
-    "tooLong_one": "Opis może mieć najwyżej {{count}} znak.",
-    "tooLong_few": "Opis może mieć najwyżej {{count}} znaki.",
-    "tooLong_many": "Opis może mieć najwyżej {{count}} znaków.",
-    "tooLong_other": "Opis może mieć najwyżej {{count}} znaku."
   },
   "phoneNumber": "Podaj poprawny numer telefonu (7–15 cyfr).",
   "date": {

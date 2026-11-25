@@ -45,5 +45,6 @@
     "late": "Zadanie „{{task}}” zaplanowane na {{time}} potwierdzono z opóźnieniem.",
     "scheduledAt": "Zaplanowane na: {{time}}",
     "completedAt": "Potwierdzone: {{time}}"
-  }
+  },
+  "loadMore": "Pokaż więcej"
 }

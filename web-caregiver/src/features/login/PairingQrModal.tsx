@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Trans, useTranslation } from 'react-i18next';
-import { CircleCheck, LoaderCircle, TimerOff } from 'lucide-react';
+import { LoaderCircle, TimerOff } from 'lucide-react';
 import { Modal, PrimaryButton } from '../../components/ui';
 import { ModalFooter, ModalTextButton, modalTitleClass } from '../../components/FormModal';
 import logoDark from '../../assets/logo_dark.svg';
@@ -52,6 +52,7 @@ export const PairingQrModal = ({
   const [pairing, setPairing] = useState<PairingState>({ status: 'loading' });
   const seniorName = getSeniorFullName(senior);
   const nameComponents = { name: <span className="font-medium text-[#2A1045] wrap-break-word" /> };
+  const pairedNameComponents = { name: <span className="font-semibold text-gray-900 wrap-break-word" /> };
   const [remainingMs, setRemainingMs] = useState(0);
   // Bumped to request a new code
   const [attempt, setAttempt] = useState(0);
@@ -138,24 +139,24 @@ export const PairingQrModal = ({
   return (
     <Modal onClose={onClose} closeOnBackdrop={false} labelledBy="pairing-title" maxWidth="max-w-[440px]" contentClassName="">
       {pairing.status === 'paired' ? (
-        <>
-          <div className="px-7 pt-7 sm:px-8 sm:pt-8 text-center">
-            <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#F2F0F8] text-[#6B4D8C]">
-              <CircleCheck size={26} strokeWidth={1.75} />
-            </div>
-            <h2 id="pairing-title" className={`mt-4 ${modalTitleClass}`}>
-              {t('pairing.paired.title')}
-            </h2>
-            <p role="status" className={bodyTextClass}>
-              <Trans t={t} i18nKey="pairing.paired.text" values={{ name: seniorName }} components={nameComponents} />
-            </p>
-          </div>
-          <ModalFooter>
-            <PrimaryButton onClick={onClose} className="h-11 px-6">
+        <div className="relative px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
+          {/* Soft green glow behind the title */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.18),transparent_65%)]"
+          />
+          <h2 id="pairing-title" className="relative text-[22px] font-bold tracking-tight text-gray-900">
+            {t('pairing.paired.title')}
+          </h2>
+          <p role="status" className="relative mx-auto mt-2 max-w-[18rem] text-[13px] leading-relaxed text-gray-700">
+            <Trans t={t} i18nKey="pairing.paired.text" values={{ name: seniorName }} components={pairedNameComponents} />
+          </p>
+          <div className="relative mt-7 flex justify-center">
+            <PrimaryButton onClick={onClose} className="h-11 px-6 !bg-emerald-600 hover:!bg-emerald-700">
               {t('pairing.done')}
             </PrimaryButton>
-          </ModalFooter>
-        </>
+          </div>
+        </div>
       ) : pairing.status === 'expired' || pairing.status === 'error' ? (
         <>
           <div className="px-7 pt-7 sm:px-8 sm:pt-8 text-center">

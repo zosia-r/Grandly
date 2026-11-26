@@ -21,6 +21,7 @@ from app.schemas.senior import (
     SeniorResponse,
     SeniorUpdate,
 )
+from app.schemas.voice import VoiceReportResponse
 from app.schemas.wake_up import WakeUpResponse
 from app.services.occurrence_service import list_occurrences_for_senior
 from app.services.pairing_service import create_pairing_code
@@ -32,6 +33,7 @@ from app.services.senior_service import (
     list_seniors,
     update_senior,
 )
+from app.services.voice_report import get_voice_report
 from app.services.wake_up_service import list_wake_ups
 
 router = APIRouter(
@@ -143,6 +145,23 @@ async def list_senior_wake_ups_endpoint(
     anyone else gets 404.
     """
     return await list_wake_ups(db, senior_id, principal, date_from, date_to)
+
+
+@router.get("/{senior_id}/voice/report", response_model=VoiceReportResponse)
+async def get_senior_voice_report_endpoint(
+    senior_id: UUID,
+    date_from: date | None = Query(None, alias="from", description="First day, inclusive, in the senior's timezone"),
+    date_to: date | None = Query(None, alias="to", description="Last day, inclusive, in the senior's timezone"),
+    caregiver: Caregiver = Depends(get_current_caregiver),
+    db: AsyncSession = Depends(get_db),
+) -> VoiceReportResponse:
+    """Results of the senior's voice exercises, oldest first: the overall fitness index (the main
+    indicator) and the indicators of every task, each compared with the senior's personal norm.
+
+    The norm comes from all the senior's sessions; from / to only choose which are listed.
+    Only for the senior's caregiver; anyone else gets 404.
+    """
+    return await get_voice_report(db, senior_id, caregiver, date_from, date_to)
 
 
 @router.get("/{senior_id}", response_model=SeniorResponse)

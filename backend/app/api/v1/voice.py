@@ -72,8 +72,8 @@ async def withdraw_consent_endpoint(
     senior: Senior = Depends(get_current_senior),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    """Withdraw the consent: deletes all sessions, results, the personal norm and the audio
-    files. The consent history stays. 204 also when there was nothing to withdraw.
+    """Withdraw the consent: deletes all sessions, results and the audio files. The consent
+    history stays. 204 also when there was nothing to withdraw.
     """
     await withdraw_consent(db, senior)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

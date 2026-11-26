@@ -65,12 +65,6 @@ class VoiceQualityStatus(str, enum.Enum):
     BAD = "BAD"
 
 
-class VoiceBaselineState(str, enum.Enum):
-    # Learning the senior's usual level (the first 5 sessions); nothing is judged yet
-    CALIBRATING = "CALIBRATING"
-    ACTIVE = "ACTIVE"
-
-
 def _enum(enum_class: type[enum.Enum], name: str) -> SQLEnum:
     return SQLEnum(enum_class, name=name, schema=SCHEMA)
 
@@ -243,42 +237,4 @@ class VoiceScore(Base):
     task_probabilities: Mapped[dict[str, float]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
-
-
-class VoiceBaseline(Base):
-    """The senior's usual level of one metric (shared by all variants of a task), the
-    reference the next sessions are compared with.
-    """
-
-    __tablename__ = "baselines"
-    __table_args__ = (
-        UniqueConstraint(
-            "senior_id", "metric", "pipeline_version", name="uq_baselines_senior_id_metric_pipeline_version"
-        ),
-        {"schema": SCHEMA},
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    senior_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seniors.id", ondelete="CASCADE"), nullable=False)
-    # E.g. SFT.correct_words
-    metric: Mapped[str] = mapped_column(Text, nullable=False)
-    pipeline_version: Mapped[str] = mapped_column(Text, nullable=False)
-
-    median: Mapped[float | None] = mapped_column(Float, nullable=True)
-    # Median absolute deviation
-    mad: Mapped[float | None] = mapped_column(Float, nullable=True)
-    # Smoothed recent value, so one worse day does not change the picture
-    ewma: Mapped[float | None] = mapped_column(Float, nullable=True)
-    n_sessions: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    state: Mapped[VoiceBaselineState] = mapped_column(
-        _enum(VoiceBaselineState, "voice_baseline_state"),
-        nullable=False,
-        default=VoiceBaselineState.CALIBRATING,
-        server_default=VoiceBaselineState.CALIBRATING.value,
-    )
-    # Sessions in a row clearly below the usual level; a change is shown after a few
-    consecutive_deviations: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )

@@ -35,7 +35,7 @@
 - **Fałszywy alarm = realna szkoda**. Nie wysyłamy alertów ani powiadomień, opiekun widzi wyniki tylko po wejściu do panelu. Zmianę pokazujemy dopiero przy utrzymującym się odchyleniu (3 kolejne sesje), nie po jednej sesji.
 - **Opis w panelu bez etykiet** (żadnego „MCI”, „demencja”). Przykład: „Zauważyliśmy zmiany w ćwiczeniach. Mogą wynikać ze zmęczenia, snu, leków czy nastroju. Warto porozmawiać z lekarzem.”
 - **Wskaźniki dla opiekuna w zrozumiałej formie** – względem normy seniora („jak zwykle” / „ostatnio trochę niżej niż zwykle”).
-- **Prawdopodobieństwo z modelu** opiekun też widzi, ale jako sygnał pomocniczy, z wyraźnym opisem, że to nie diagnoza i że model nie był sprawdzany na polskiej mowie.
+- **Prawdopodobieństwa z modelu opiekun nie widzi.** Wynik modelu pokazujemy jako „ogólny wskaźnik sprawności” (0–100, więcej = lepiej), tylko względem normy seniora, z wyraźnym opisem, że to nie diagnoza (`caregiver_indicators.md`). Model nie był sprawdzany na polskiej mowie, dlatego nie ma progów ani skali ryzyka.
 - **Kontrola jakości nagrań.** Szum, za cicho - wyraźny sygnał, a nie gorsze wyniki.
 - **Przejrzystość.** Senior wie, że ćwiczenie służy też analizie.
 - **Nie trenujemy** modelu dalej na danych użytkowników.

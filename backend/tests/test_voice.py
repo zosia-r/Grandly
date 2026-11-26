@@ -10,7 +10,6 @@ from sqlalchemy import func, select, update
 from app.core.config import settings
 from app.models import (
     Senior,
-    VoiceBaseline,
     VoiceConsent,
     VoiceFeatures,
     VoiceRecording,
@@ -618,8 +617,6 @@ async def test_withdraw_consent_deletes_the_collected_data(
 ):
     session = (await client.post(SESSIONS_URL)).json()
     await put_recording(client, recording_url(session), wav())
-    db.add(VoiceBaseline(senior_id=UUID(senior["id"]), metric="SFT.correct_words", pipeline_version="1"))
-    await db.commit()
     # Another senior's data stays
     other = await make_senior()
     await fill_senior_data(other["id"])
@@ -630,12 +627,12 @@ async def test_withdraw_consent_deletes_the_collected_data(
 
     assert response.status_code == 204
     assert (await client.get(CONSENT_URL)).json()["state"] == "WITHDRAWN"
-    assert (await rows(db, VoiceSession, senior["id"]), await rows(db, VoiceBaseline, senior["id"])) == (0, 0)
+    assert await rows(db, VoiceSession, senior["id"]) == 0
     assert not (storage / senior["id"]).exists()
     # The consent stays as history
     assert await rows(db, VoiceConsent, senior["id"]) == 1
 
-    assert (await rows(db, VoiceSession, other["id"]), await rows(db, VoiceBaseline, other["id"])) == (1, 1)
+    assert await rows(db, VoiceSession, other["id"]) == 1
     # Only the other senior's results are left
     assert (await rows(db, VoiceFeatures), await rows(db, VoiceScore)) == (1, 1)
     assert (storage / other["id"] / "kept.wav").exists()

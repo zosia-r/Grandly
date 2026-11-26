@@ -34,9 +34,9 @@ export const ManageSeniors = () => {
     setEditedSenior(null);
   };
 
-  const handleDelete = async () => {
+  const handleDelete = async (password?: string) => {
     if (!deletedSenior) return;
-    await deleteSenior(deletedSenior.id);
+    await deleteSenior(deletedSenior.id, password);
     setDeletedSenior(null);
   };
 

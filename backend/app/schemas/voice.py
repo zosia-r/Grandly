@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from app.models.voice import VoiceQualityStatus, VoiceSessionStatus, VoiceTask
+from app.services.voice_norm import NormState
 
 
 class VoiceConsentCreate(BaseModel):
@@ -177,3 +178,66 @@ class VoiceSessionResponse(BaseModel):
     completed_at: datetime | None
     # One per task, in the order SFT, PFT, CTD
     recordings: list[VoiceRecordingResponse]
+
+
+# ------------------------------------------------------------
+# Caregiver's report (see ml/reports/caregiver_indicators.md)
+# ------------------------------------------------------------
+
+class VoiceMetricValue(BaseModel):
+    """One indicator in one session, in what the caregiver sees for that variant."""
+
+    # E.g. SFT.correct_words; OVERALL.index for the overall fitness index
+    key: str
+    # Correct words, named information units, part of the description that is speech (0-1),
+    # or the overall fitness index (0-100)
+    value: float
+    # The most the value can be: 100 for the overall index, the picture's information units,
+    # 1 for the part that is speech; None for the correct words
+    max: float | None = None
+    # The senior's norm at this session; the band is None while calibrating
+    state: NormState
+    usual: float | None = None
+    low: float | None = None
+    high: float | None = None
+
+
+class VoiceReportTask(BaseModel):
+    task: VoiceTask
+    # E.g. PFT_L; the label of the variant is translated by the client
+    variant_code: str
+    # None while the session is being processed. BAD: too short, too quiet or too little speech,
+    # no indicators
+    quality_status: VoiceQualityStatus | None
+    # Only the indicators with a value; empty for a BAD recording or before processing
+    metrics: list[VoiceMetricValue]
+
+
+class VoiceReportSession(BaseModel):
+    id: UUID
+    # QUEUED / PROCESSING: results in a few minutes; FAILED: could not be processed
+    status: VoiceSessionStatus
+    completed_at: datetime
+    # The main indicator; None without the model's result for the session
+    overall: VoiceMetricValue | None
+    # The uploaded tasks only, in the order SFT, PFT, CTD
+    tasks: list[VoiceReportTask]
+
+
+class VoiceMetricSummary(BaseModel):
+    """Where an indicator is now, from the senior's newest valid value."""
+
+    key: str
+    # None for the overall fitness index, which uses all the session's tasks
+    task: VoiceTask | None
+    state: NormState
+    # Valid values still needed before the indicator is judged
+    sessions_to_calibrate: int
+
+
+class VoiceReportResponse(BaseModel):
+    consent: VoiceConsentState
+    # The main indicator first, then the tasks' ones
+    summary: list[VoiceMetricSummary]
+    # Oldest first
+    sessions: list[VoiceReportSession]

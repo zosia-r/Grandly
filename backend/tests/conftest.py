@@ -31,7 +31,6 @@ from app.models import (
     Reminder,
     Senior,
     SeniorPairingCode,
-    VoiceBaseline,
     VoiceConsent,
     VoiceFeatures,
     VoiceRecording,
@@ -521,7 +520,6 @@ def fill_senior_data(db, make_reminder_with_history):
                 ),
                 session,
                 recording,
-                VoiceBaseline(senior_id=UUID(senior_id), metric="PFT.correct_words", pipeline_version="1"),
             ]
         )
         await db.flush()

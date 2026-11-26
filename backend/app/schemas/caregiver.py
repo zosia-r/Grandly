@@ -45,7 +45,7 @@ def normalize_phone_number(value: str) -> str:
 
 
 class CaregiverUpdate(BaseModel):
-    """The names (guessed from the Google display name on the first login) and the phone
+    """The names (guessed from the Firebase display name on the first login) and the phone
     number can be edited. The email comes from the verified Firebase token, so it is not
     editable here; extra="forbid" answers 422 instead of silently ignoring it."""
 

@@ -10,7 +10,6 @@ from .worker_state import WorkerState
 from .push_subscription import PushSubscription
 from .image_generation import ImageGeneration
 from .voice import (
-    VoiceBaseline,
     VoiceConsent,
     VoiceFeatures,
     VoiceRecording,
@@ -33,7 +32,6 @@ __all__ = [
     "WorkerState",
     "PushSubscription",
     "ImageGeneration",
-    "VoiceBaseline",
     "VoiceConsent",
     "VoiceFeatures",
     "VoiceRecording",

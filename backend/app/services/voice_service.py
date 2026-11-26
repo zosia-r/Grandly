@@ -16,7 +16,6 @@ from sqlalchemy.orm import selectinload
 from app.models.senior import Senior
 from app.models.voice import (
     OPEN_SESSION_STATUSES,
-    VoiceBaseline,
     VoiceConsent,
     VoiceQualityStatus,
     VoiceRecording,
@@ -115,8 +114,8 @@ async def grant_consent(
 
 async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
     """Withdraw the consent and delete everything the exercise collected: the sessions with
-    their recordings, features and scores, the personal norm, and the audio files. The
-    consent rows stay, as the history of what the senior agreed to and when.
+    their recordings, features and scores (the personal norm is computed from them), and the
+    audio files. The consent rows stay, as the history of what the senior agreed to and when.
     """
     now = datetime.now(timezone.utc)
 
@@ -128,7 +127,6 @@ async def withdraw_consent(db: AsyncSession, senior: Senior) -> None:
         )
         # Recordings, features and scores go with their sessions (cascade)
         await db.execute(delete(VoiceSession).where(VoiceSession.senior_id == senior.id))
-        await db.execute(delete(VoiceBaseline).where(VoiceBaseline.senior_id == senior.id))
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()

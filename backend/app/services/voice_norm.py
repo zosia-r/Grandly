@@ -95,11 +95,14 @@ def sessions_to_calibrate(n_values: int) -> int:
 # ============================================================
 
 
+OVERALL_MAX = 100.0
+
+
 def overall_index(probability: float) -> float:
     """The overall fitness index, the main indicator: 0-100, higher = better, from the model's
     probability for the session. Its norm is computed like the task metrics' one.
     """
-    return 100 * (1 - probability)
+    return OVERALL_MAX * (1 - probability)
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,11 @@ class TaskMetric:
     value: Callable[[Mapping[str, Any], Mapping[str, Any]], float | None]
     # None: the value is already in the caregiver's scale
     scale: Callable[[Mapping[str, Any]], float] | None = None
+    # The norm-scale value is a part (0-1): the most the shown value can be is then the scale
+    fraction: bool = False
+
+    def scale_for(self, params: Mapping[str, Any]) -> float:
+        return self.scale(params) if self.scale is not None else 1.0
 
 
 def _number(features: Mapping[str, Any], key: str) -> float | None:
@@ -156,6 +164,6 @@ def _n_info_units(params: Mapping[str, Any]) -> float:
 TASK_METRICS: tuple[TaskMetric, ...] = (
     TaskMetric(key="SFT.correct_words", task="SFT", value=_correct_words, scale=_yield),
     TaskMetric(key="PFT.correct_words", task="PFT", value=_correct_words, scale=_yield),
-    TaskMetric(key="CTD.info_units", task="CTD", value=_info_units, scale=_n_info_units),
-    TaskMetric(key="CTD.speech_share", task="CTD", value=_speech_share),
+    TaskMetric(key="CTD.info_units", task="CTD", value=_info_units, scale=_n_info_units, fraction=True),
+    TaskMetric(key="CTD.speech_share", task="CTD", value=_speech_share, fraction=True),
 )

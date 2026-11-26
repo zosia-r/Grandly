@@ -319,11 +319,12 @@ async def test_valid_token_without_caregiver_account_returns_403(client, db, ver
     [
         ({**VALID_CLAIMS, "firebase": {"sign_in_provider": "custom"}}, 403),
         ({**VALID_CLAIMS, "email_verified": False}, 403),
+        ({**PASSWORD_CLAIMS, "email_verified": False}, 403),
         ({key: value for key, value in VALID_CLAIMS.items() if key != "auth_time"}, 401),
     ],
-    ids=["custom-token", "unverified-email", "no-auth-time"],
+    ids=["custom-token", "unverified-email", "unverified-email-and-password", "no-auth-time"],
 )
-async def test_caregiver_account_still_needs_valid_google_token(
+async def test_caregiver_account_still_needs_valid_caregiver_token(
     client, verify_id_token, claims, expected_status
 ):
     # Same uid as a registered caregiver, but the token itself is not accepted

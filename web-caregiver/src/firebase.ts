@@ -1,16 +1,25 @@
 import { initializeApp } from "firebase/app";
 import type { FirebaseApp, FirebaseOptions } from "firebase/app";
 import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signOut,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
+  updateProfile,
 } from "firebase/auth";
-import type { Auth } from "firebase/auth";
+import type { ActionCodeSettings, Auth, User } from "firebase/auth";
 import { clearActivity, clearCaregiverId, markActivity } from "./auth/session";
+import { isPasswordOnlyAccount } from "./auth/sign-in-method";
+import { ROUTES } from "./routes";
 
 const REQUIRED_ENV_VARS = [
   "VITE_FIREBASE_API_KEY",
@@ -66,20 +75,75 @@ export const completeRedirectLogin = async (): Promise<void> => {
   await getRedirectResult(auth);
 };
 
+// Links in Firebase emails (verification, password reset) lead back to the login screen.
+// The domain must be in Firebase's Authorized domains, otherwise sending fails with auth/unauthorized-continue-uri
+const emailActionSettings = (): ActionCodeSettings => ({ url: `${window.location.origin}${ROUTES.login}` });
+
+export const loginWithEmail = async (email: string, password: string): Promise<void> => {
+  markActivity();
+  await signInWithEmailAndPassword(auth, email.trim(), password);
+};
+
+// Firebase limits verification emails itself; this only keeps the resend button from being hammered.
+// Kept in memory: after a page refresh the button is available again
+export const VERIFICATION_EMAIL_COOLDOWN_MS = 60 * 1000;
+let lastVerificationEmailAt = 0;
+
+export const verificationEmailCooldownLeft = (now: number = Date.now()): number =>
+  Math.max(0, lastVerificationEmailAt + VERIFICATION_EMAIL_COOLDOWN_MS - now);
+
+export const sendVerificationEmail = async (user: User): Promise<void> => {
+  await sendEmailVerification(user, emailActionSettings());
+  lastVerificationEmailAt = Date.now();
+};
+
+// The display name is set before the backend sees the user: it reads first and last name from it.
+// The backend accepts the account only once the email is verified, see AuthProvider.
+// If a step after creating the account fails, the account stays and the error is thrown: the login
+// screen then shows the verification view (the user is signed in) with the error above it
+export const registerWithEmail = async (
+  email: string,
+  password: string,
+  firstName: string,
+  lastName: string,
+): Promise<void> => {
+  markActivity();
+  const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  await updateProfile(user, { displayName: `${firstName} ${lastName}` });
+  await sendVerificationEmail(user);
+};
+
+// With email enumeration protection on, Firebase does not reveal whether the address has an account
+export const resetPassword = async (email: string): Promise<void> => {
+  await sendPasswordResetEmail(auth, email.trim(), emailActionSettings());
+};
+
+// A password-only account re-authenticates with the password, not a popup
+export const usesPasswordSignIn = (user: User | null = auth.currentUser): boolean =>
+  isPasswordOnlyAccount(user?.providerData.map((info) => info.providerId) ?? []);
+
 // The backend allows irreversible actions (e.g. deleting a senior) only within 5 minutes of signing in;
 // a minute less leaves time for the request itself
 const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
 
-// Asks the caregiver to sign in again with Google when their sign-in is too old for an irreversible action.
-// Popup only: a redirect would leave the page and lose the open dialog
-export const ensureRecentSignIn = async (): Promise<void> => {
+// Asks the caregiver to sign in again when their sign-in is too old for an irreversible action.
+// A password account always confirms with the password typed in the dialog (the wrong one is
+// rejected right away); a Google account uses a popup only when needed – a redirect would leave
+// the page and lose the open dialog
+export const ensureRecentSignIn = async (password?: string): Promise<void> => {
   const user = auth.currentUser;
   if (!user) throw new Error("Not signed in");
 
-  const { authTime } = await user.getIdTokenResult();
-  if (Date.now() - new Date(authTime).getTime() < RECENT_SIGN_IN_MS) return;
+  if (usesPasswordSignIn(user)) {
+    // Same code as Firebase's own, so the dialog shows the same message
+    if (!user.email || !password) throw Object.assign(new Error("Password required"), { code: "auth/missing-password" });
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  } else {
+    const { authTime } = await user.getIdTokenResult();
+    if (Date.now() - new Date(authTime).getTime() < RECENT_SIGN_IN_MS) return;
+    await reauthenticateWithPopup(user, googleProvider);
+  }
 
-  await reauthenticateWithPopup(user, googleProvider);
   markActivity();
   // The next request then carries the new auth_time
   await user.getIdToken(true);

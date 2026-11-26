@@ -9,7 +9,7 @@
 - **Backend (FastAPI):** zgoda, sesje, przesyłanie wyników. Zamknięta sesja dostaje status `QUEUED`.
 - **Voice-worker (osobny kontener):** przetwarzanie nagrań, ekstrakcja cech, wyliczanie wyników.
 - **Baza:** ten sam PostgreSQL, **osobny schemat `voice`**, cechy w **JSONB**.
-- **Opiekun** widzi trend i wskaźniki po wejściu do panelu. Forma UI do dyskusji.
+- **Opiekun** widzi w panelu ogólny wskaźnik sprawności i wskaźniki zadań, każdy względem normy osobistej seniora (§8, `caregiver_indicators.md`).
 
 ## 1. Schemat
 
@@ -20,7 +20,7 @@ flowchart TB
 
     subgraph server["Serwer Grandly (Docker)"]
         api["<b>Backend API</b><br/>zgoda, sesje, wyniki"]
-        worker["<b>Voice-worker</b><br/>cechy, wynik, norma, <br/>obsługa sesji"]
+        worker["<b>Voice-worker</b><br/>cechy, wynik, <br/>obsługa sesji"]
         db[("<b>PostgreSQL</b><br/>dane sesji i wyniki")]
     end
 
@@ -32,8 +32,8 @@ flowchart TB
     api -- "zapis audio<br/>" --> storage
     panel -- "trend i wskaźniki<br/>(HTTPS + Firebase ID token)" --> api
     worker -- "pobranie i usunięcie audio<br/>" --> storage
-    worker -- "cechy, wyniki, norma, <br/> pobieranie sesji w kolejce" --> db
-    api -- "zapisywanie sesji i zgód, <br/>odczyt wyników, migracje" --> db
+    worker -- "cechy, wyniki, <br/> pobieranie sesji w kolejce" --> db
+    api -- "zapisywanie sesji i zgód, <br/>odczyt wyników i norma, migracje" --> db
 ```
 
 ## 2. Przetwarzanie nagrania
@@ -91,8 +91,8 @@ sequenceDiagram
     Note over W: co 180 s sprawdza kolejkę
     W->>D: bierze sesję QUEUED → PROCESSING
     W->>S: pobiera audio
-    Note over W: VAD, openSMILE<br/>WhisperX → transkrypt<br/>cechy → model → norma
-    W->>D: cechy, wyniki, norma
+    Note over W: VAD, openSMILE<br/>WhisperX → transkrypt<br/>cechy → model
+    W->>D: cechy, wyniki
     W->>S: usuwa audio
     Note over W: usuwa lokalny transkrypt
     W->>D: DONE / FAILED
@@ -114,7 +114,7 @@ Sesję można zamknąć z mniej niż 3 nagraniami (co najmniej jednym). Nagrania
 | `POST /voice/sessions` | senior | nowa sesja; tworzy 3 nagrania z przydzielonymi wariantami i zwraca ich `recording_id` + warianty. Bez ważnej zgody albo poza terminem → `409` |
 | `PUT /voice/sessions/{id}/recordings/{recording_id}` | senior | przyjmuje plik nagrania (multipart), sprawdza format, zapisuje go w Storage i zapisuje długość oraz wynik kontroli jakości |
 | `POST /voice/sessions/{id}/complete` | senior | zamyka sesję (status `QUEUED`), także z 1–2 nagraniami |
-| `GET /seniors/{id}/voice-trend` | opiekun | trend i wskaźniki (szczegóły do ustalenia) |
+| `GET /seniors/{id}/voice/report?from=&to=` | opiekun | sesje z ogólnym wskaźnikiem sprawności i wskaźnikami zadań, każdy z normą osobistą (§8); bez prawdopodobieństwa. Szczegóły: `caregiver_indicators.md` §3 |
 
 Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem zapisuje go w Azure Blob Storage.
 
@@ -140,7 +140,7 @@ Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem
   - **litery:** podobna liczba polskich słów na daną literę
   - **kategorie:** podobna liczba typowych odpowiedzi
   - **obrazki:**  z **taką samą liczbą jednostek informacyjnych** i podobną złożonością sceny
-- Model z PROCESS-2 widział tylko: zwierzęta, literę P, Cookie Theft. Inne warianty to dla niego nowe dane, więc wskaźniki dla opiekuna opieramy na wybranych cechach.
+- Model z PROCESS-2 widział tylko: zwierzęta, literę P, Cookie Theft. Inne warianty to dla niego nowe dane, więc jego wynik pokazujemy tylko względem normy seniora, obok wskaźników z wybranych cech (§8).
 
 ### Przechowywanie zadań
 - **Definicje w bazie, w tabeli `voice.task_variants`.** Potrzebują ich backend (wybiera wariant i zwraca go telefonowi) i worker (liczy cechy względem litery, kategorii albo jednostek informacyjnych obrazka).
@@ -152,17 +152,23 @@ Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem
 ## 8. Norma osobista
 Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zwykły poziom: ktoś naturalnie mówi wolniej, ktoś wymienia mniej słów. To jest nasz punkt odniesienia.
 
-- **Co śledzimy:** kilka wybranych cech, np. liczbę poprawnych słów, pauzy i jednostki informacyjne w opisie obrazka. Prawdopodobieństwo z modelu zapisujemy i pokazujemy opiekunowi jako sygnał pomocniczy. Liczymy je też z niepełnej sesji, z tych zadań, które są (1–3).
-- **Jedna norma dla wszystkich wariantów** każdej cechy. Zakładamy, że warianty są równie trudne (§7).
-- **Poznawanie zwykłego poziomu:** pierwsze 5 sesji, czyli pełny cykl wariantów, żeby każdy wariant był w normie. W tym czasie panel niczego nie ocenia, tylko pokazuje, że trwa poznawanie.
-- **Kolejne sesje:** sprawdzamy, jak wynik ma się do zwykłego poziomu seniora. Wyniki wygładzamy, żeby jeden gorszy dzień nie zmieniał obrazu.
-- **Kiedy pokazujemy zmianę:** dopiero gdy wynik przez kilka kolejnych sesji jest wyraźnie niższy niż zwykle. Panel pokazuje wtedy łagodny opis, np. „ostatnio trochę niżej niż zwykle”, nigdy ocenę ani etykietę.
+- **Co śledzimy:**
+  - **ogólny wskaźnik sprawności**, czyli wynik modelu jako `100 × (1 − prawdopodobieństwo)`: wskaźnik główny. Samego prawdopodobieństwa opiekun nie widzi;
+  - liczbę poprawnych słów (SFT, PFT), jednostki informacyjne i udział mowy w opisie obrazka (CTD).
+
+  Wszystkie w kierunku „więcej = lepiej”. Lista i uzasadnienie: `caregiver_indicators.md` §1.
+- **Jedna norma dla wszystkich wariantów** każdego wskaźnika. Różnicę trudności wariantów wyrównujemy: słowa dzielimy przez `relative_yield` wariantu, jednostki przez liczbę jednostek obrazka. Ogólnego wskaźnika nie korygujemy.
+- **Poznawanie zwykłego poziomu:** pierwsze 5 poprawnych wartości, czyli pełny cykl wariantów. W tym czasie panel niczego nie ocenia, tylko pokazuje, że trwa poznawanie.
+- **Kolejne sesje:** porównujemy z medianą i MAD z co najwyżej 15 poprzednich wartości. Wyniki wygładzamy (EWMA), żeby jeden gorszy dzień nie zmieniał obrazu.
+- **Kiedy pokazujemy zmianę:** dopiero gdy wygładzony wynik 3 sesje z rzędu jest wyraźnie niższy niż zwykle. Panel pokazuje wtedy łagodny opis, np. „ostatnio trochę niżej niż zwykle”, nigdy ocenę ani etykietę.
+- **Nagrania złej jakości** (`BAD`) nie wchodzą do normy. Ogólny wskaźnik liczy się tylko z sesji, w której wszystkie nagrania są dobrej jakości.
+- **Liczona przy odczycie:** backend liczy normę z `voice.features` i `voice.scores` przy każdym zapytaniu opiekuna (`backend/app/services/voice_norm.py`). Nic jej nie zapisuje, więc zmiana reguły działa od razu także wstecz. Przy jednej sesji tygodniowo to kilkadziesiąt wartości na wskaźnik.
 - Opiekun widzi to tylko w panelu, bez powiadomień.
 
 ## 9. Model w workerze
 - Wspólny pakiet **`grandly_ml`** w `zpi/ml/src/`. Te same funkcje w notebookach (trening) i w workerze (produkcja).
 - Model jako plik z wersją w nazwie.
-- `pipeline_version` i `model_version` zapisujemy przy każdym wyniku, ale zakładamy jedną wersję przez cały projekt. Zmiany pipeline'u nie obsługujemy (np. przeliczania starej normy).
+- `pipeline_version` i `model_version` zapisujemy przy każdym wyniku, ale zakładamy jedną wersję przez cały projekt. Zmiany pipeline'u nie obsługujemy (np. przeliczania starych cech).
 
 ---
 
@@ -175,7 +181,7 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 | Audio (telefon) | prywatny katalog aplikacji | do udanego uploadu |
 | Audio (serwer) | Azure Blob Storage `{senior_id}/{recording_id}.wav` | do przetworzenia sesji |
 | Transkrypt + znaczniki czasu słów | tylko worker (pamięć / katalog tymczasowy) | do końca zadania |
-| Cechy, wyniki, norma, metadane | PostgreSQL, schemat `voice` | do wycofania zgody lub usunięcia konta (wygaśnięcie zgody ich nie usuwa) |
+| Cechy, wyniki, metadane | PostgreSQL, schemat `voice` | do wycofania zgody lub usunięcia konta (wygaśnięcie zgody ich nie usuwa) |
 | Historia zgód | PostgreSQL, `voice.consents` | dopóki jest konto (zostaje też po wycofaniu) |
 
 Nazwy plików to losowe UUID nagrań, bez imion.
@@ -201,7 +207,6 @@ Nazwy plików to losowe UUID nagrań, bez imion.
 erDiagram
     seniors ||--o{ consents : "CASCADE"
     seniors ||--o{ sessions : "CASCADE"
-    seniors ||--o{ baselines : "CASCADE"
     sessions ||--o{ recordings : "CASCADE"
     sessions ||--o| scores : "CASCADE"
     recordings ||--o{ features : "CASCADE"
@@ -263,36 +268,23 @@ erDiagram
         jsonb task_probabilities "tylko obecne zadania"
         timestamptz created_at
     }
-    baselines {
-        uuid id PK
-        uuid senior_id FK
-        text metric "np. SFT.correct_words, wspólna dla wariantów"
-        text pipeline_version
-        float median
-        float mad
-        float ewma
-        int n_sessions
-        text state "CALIBRATING / ACTIVE"
-        int consecutive_deviations
-        timestamptz updated_at
-    }
 ```
 
 `UK` oznacza klucz unikalny z dwóch kolumn: `(task, position)` w `task_variants` i `(recording_id, pipeline_version)` w `features`.
 
-**Zgoda ważna** = jest wiersz w `consents` z `withdrawn_at IS NULL` i `expires_at > now()`. Wygasła zgoda działa jak brak zgody: nowe sesje są blokowane, a aplikacja pyta o zgodę jeszcze raz (nowy wiersz). Dotychczasowe wyniki i norma zostają do ponownej zgody.
+**Zgoda ważna** = jest wiersz w `consents` z `withdrawn_at IS NULL` i `expires_at > now()`. Wygasła zgoda działa jak brak zgody: nowe sesje są blokowane, a aplikacja pyta o zgodę jeszcze raz (nowy wiersz). Dotychczasowe wyniki zostają do ponownej zgody, a z nimi norma.
 
 ### JSONB
 - Typ kolumny **wbudowany w PostgreSQL**. Przechowuje JSON w formie binarnej, którą można przeszukiwać i indeksować.
 - W SQLAlchemy: `from sqlalchemy.dialects.postgresql import JSONB`.
-- **Dlaczego JSONB, a nie kolumna na cechę:** lista cech może się zmieniać bez migracji. Normę liczymy z cech w `features`, a w `voice.baselines` trzymamy tylko jej statystyki (mediana, MAD, EWMA). Strukturę walidujemy w Pydantic.
+- **Dlaczego JSONB, a nie kolumna na cechę:** lista cech może się zmieniać bez migracji. Normę liczymy przy odczycie z cech w `features` (§8), więc nie ma osobnej tabeli. Strukturę walidujemy w Pydantic.
 
 ### Usuwanie danych
 - **Po zakończeniu sesji** (`DONE`, `FAILED`, `EXPIRED`): worker usuwa audio ze Storage i lokalny transkrypt, ustawia `storage_path` na NULL oraz `files_deleted_at`.
-- **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki), jego normę (`baselines`) i pliki `{senior_id}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
+- **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki, z których liczy się norma) i pliki `{senior_id}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
 - **Usunięcie konta:** usunięcie seniora kasuje kaskadowo wszystkie wiersze `voice.*`, łącznie ze zgodami. Do tego pliki w Storage.
 - **Dzienne sprzątanie:** wyszukuje pliki osierocone (np. upload bez zamkniętej sesji) i je usuwa w pętli workera.
 
 ### Dostęp
 - Odczyt i usuwanie plików: tylko backend i worker. Telefon nie ma bezpośredniego dostępu do magazynu.
-- Endpoint opiekuna czyta `voice.scores` i `voice.baselines` (trend i wskaźniki), nigdy ścieżek do plików.
+- Endpoint opiekuna czyta `voice.sessions`, `voice.recordings`, `voice.features` i `voice.scores` (wskaźniki i norma), nigdy ścieżek do plików. Prawdopodobieństwa z `voice.scores` nie zwraca.

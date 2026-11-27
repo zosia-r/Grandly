@@ -29,5 +29,6 @@ export const queryKeys = {
   occurrences: (seniorId: string) => ['occurrences', seniorId] as const,
   occurrenceRange: (seniorId: string, fromIso: string, toIso: string) => ['occurrences', seniorId, fromIso, toIso] as const,
   wakeUps: (seniorId: string, dayKey: string) => ['wakeUps', seniorId, dayKey] as const,
+  voiceReport: (seniorId: string, from: string) => ['voiceReport', seniorId, from] as const,
   categories: ['categories'] as const,
 };

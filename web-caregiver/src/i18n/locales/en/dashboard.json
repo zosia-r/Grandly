@@ -5,6 +5,8 @@
   "voiceAnalysis": "AI VOICE ANALYSIS",
   "voiceWords_one": "{{value}} word",
   "voiceWords_other": "{{value}} words",
+  "voiceUnits_one": "{{value}} element",
+  "voiceUnits_other": "{{value}} elements",
   "alertsTitle": "NOTIFICATIONS AND ALERTS",
   "newCount": "{{count}} new",
   "noNewAlerts": "No new notifications",

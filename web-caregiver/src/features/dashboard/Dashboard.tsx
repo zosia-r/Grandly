@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BellOff, CalendarX } from 'lucide-react';
+import { BellOff, CalendarX, Mic } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
@@ -9,7 +9,8 @@ import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
 import { SummaryRow, TrendValue } from '../reports/reports-ui';
-import { DEFAULT_REPORT_PERIOD, VOICE_TASKS, voiceSessions, filterByPeriod, summarizeSessions, signed } from '../reports/ml-reports-data';
+import { DEFAULT_REPORT_PERIOD, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeSessions, signed } from '../reports/ml-reports-data';
+import { useVoiceReport } from '../reports/useVoiceReport';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
@@ -17,7 +18,9 @@ import { MorningCheckInCard } from './MorningCheckInCard';
 
 export const Dashboard = () => {
   const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common', 'reports']);
-  const voice = summarizeSessions(filterByPeriod(voiceSessions, DEFAULT_REPORT_PERIOD));
+  const { report, loading: voiceLoading, error: voiceError, reload: reloadVoice } = useVoiceReport(DEFAULT_REPORT_PERIOD);
+  const voice = summarizeSessions(report?.sessions ?? []);
+  const speechShareChange = voice.metricChange(SPEECH_SHARE_KEY);
 
   const { caregiver } = useAuth();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
@@ -58,23 +61,36 @@ export const Dashboard = () => {
           <Link to={ROUTES.reports} className="block hover:opacity-80 transition-opacity">
             <SectionHeader title={`${t('voiceAnalysis')} – ${t(`reports:period.${DEFAULT_REPORT_PERIOD}`)}`} />
           </Link>
-          <div className="flex flex-col gap-3">
-            <SummaryRow label={t('reports:score.title')}>
-              <TrendValue change={voice.scoreChange} tone={voice.scoreChange > 0 ? 'red' : 'green'}>
-                {t('reports:summary.points', { value: signed(voice.scoreChange) })}
-              </TrendValue>
-            </SummaryRow>
-            {VOICE_TASKS.map((task) => {
-              const change = voice.wordChange(task);
-              return (
-                <SummaryRow key={task} label={t(`reports:tasks.${task}`)}>
-                  <TrendValue change={change} tone={change < 0 ? 'red' : 'purple'}>
-                    {t('voiceWords', { count: Math.abs(change), value: signed(change) })}
-                  </TrendValue>
-                </SummaryRow>
-              );
-            })}
-          </div>
+          {voiceError ? (
+            <ErrorBanner message={voiceError} onRetry={reloadVoice} />
+          ) : voiceLoading ? (
+            <LoadingState text={t('reports:loading')} />
+          ) : !voice.last ? (
+            <EmptyState icon={<Mic size={32} />} text={t('reports:empty')} />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <SummaryRow label={t('reports:score.title')}>
+                <TrendValue change={voice.scoreChange} tone={voice.scoreChange < 0 ? 'red' : 'green'}>
+                  {t('reports:summary.points', { value: signed(voice.scoreChange) })}
+                </TrendValue>
+              </SummaryRow>
+              {VOICE_TASKS.map((task) => {
+                const change = voice.metricChange(TASK_METRIC[task]);
+                return (
+                  <SummaryRow key={task} label={t(`reports:tasks.${task}`)}>
+                    <TrendValue change={change} tone={change < 0 ? 'red' : 'purple'}>
+                      {t(task === 'CTD' ? 'voiceUnits' : 'voiceWords', { count: Math.abs(change), value: signed(change) })}
+                    </TrendValue>
+                  </SummaryRow>
+                );
+              })}
+              <SummaryRow label={t('reports:speechShare')}>
+                <TrendValue change={speechShareChange} tone={speechShareChange < 0 ? 'red' : 'purple'}>
+                  {t('reports:summary.points', { value: signed(speechShareChange) })}
+                </TrendValue>
+              </SummaryRow>
+            </div>
+          )}
         </Card>
 
         {/* MORNING CHECK-IN */}
@@ -115,10 +131,12 @@ export const Dashboard = () => {
 
         {/* REMINDERS */}
         <Card className="min-[1100px]:col-span-1 h-fit">
-          <SectionHeader
-            title={t('calendar:dayPlan')}
-            badge={<PillBadge tone="purple">{t('todayCount', { count: todayReminders.length })}</PillBadge>}
-          />
+          <Link to={ROUTES.calendar} className="block hover:opacity-80 transition-opacity">
+            <SectionHeader
+              title={t('calendar:dayPlan')}
+              badge={<PillBadge tone="purple">{t('todayCount', { count: todayReminders.length })}</PillBadge>}
+            />
+          </Link>
           {remindersError ? (
             <ErrorBanner message={remindersError} onRetry={reload} />
           ) : !selectedSenior && !seniorLoading ? (

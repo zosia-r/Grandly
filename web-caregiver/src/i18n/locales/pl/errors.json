@@ -6,6 +6,7 @@
     "alerts": "Nie udało się pobrać powiadomień. Spróbuj ponownie.",
     "reminders": "Nie udało się pobrać przypomnień. Spróbuj ponownie.",
     "wakeUp": "Nie udało się pobrać porannego przywitania. Spróbuj ponownie.",
+    "voiceReport": "Nie udało się pobrać wyników ćwiczeń głosowych. Spróbuj ponownie.",
     "entry": "Nie udało się pobrać wpisu. Spróbuj ponownie."
   }
 }

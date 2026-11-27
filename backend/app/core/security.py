@@ -19,8 +19,9 @@ logger = logging.getLogger(__name__)
 # Tolerates a slightly off server clock ("Token used too early"); Firebase allows at most 60
 CLOCK_SKEW_SECONDS = 60
 
-# Caregivers sign in with Google only
-ALLOWED_SIGN_IN_PROVIDERS = {"google.com"}
+# Caregivers sign in with Google or with an email and password; either way the email
+# address must be verified (see get_firebase_user)
+ALLOWED_SIGN_IN_PROVIDERS = {"google.com", "password"}
 
 # The senior's phone signs in with a custom token from POST /pairing/claim
 SENIOR_SIGN_IN_PROVIDER = "custom"
@@ -147,7 +148,11 @@ async def get_verified_token(
 async def get_firebase_user(
     token: VerifiedToken = Depends(get_verified_token),
 ) -> FirebaseUser:
-    """A caregiver's identity: Google sign-in with a verified email address."""
+    """A caregiver's identity: Google or email-and-password sign-in with a verified email address.
+
+    An email-and-password account starts unverified, so it is refused until the user clicks
+    the link Firebase sends; otherwise anyone could register with someone else's address.
+    """
     claims = token.claims
 
     if token.sign_in_provider not in ALLOWED_SIGN_IN_PROVIDERS:
@@ -239,7 +244,7 @@ async def get_principal(
     token: VerifiedToken = Depends(get_verified_token),
     db: AsyncSession = Depends(get_db),
 ) -> Caregiver | Senior:
-    """Who sent the request: a caregiver (Google sign-in) or a senior's paired phone.
+    """Who sent the request: a caregiver (Google or email sign-in) or a senior's paired phone.
 
     For endpoints open to both; each then checks access to the data on its own.
     """

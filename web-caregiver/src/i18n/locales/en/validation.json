@@ -59,5 +59,21 @@
     "tooLarge": "The photo may be at most {{size}} MB.",
     "invalid": "The file is not a valid photo.",
     "readError": "Could not read the photo."
+  },
+  "email": {
+    "required": "Enter your email address.",
+    "invalid": "Enter a valid email address."
+  },
+  "password": {
+    "required": "Enter your password.",
+    "tooShort_one": "The password must have at least {{count}} character.",
+    "tooShort_other": "The password must have at least {{count}} characters.",
+    "tooLong_one": "The password can have at most {{count}} character.",
+    "tooLong_other": "The password can have at most {{count}} characters.",
+    "weak": "The password must contain at least one letter and one digit."
+  },
+  "passwordConfirmation": {
+    "required": "Repeat the password.",
+    "mismatch": "The passwords do not match."
   }
 }

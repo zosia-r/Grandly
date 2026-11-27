@@ -7,5 +7,7 @@
     "reminders": "Could not load reminders. Please try again.",
     "wakeUp": "Could not load the morning check-in. Please try again.",
     "entry": "Could not load the entry. Please try again."
-  }
+  },
+  "wrongPassword": "Incorrect password. Please try again.",
+  "tooManyAttempts": "Too many attempts. Wait a moment and try again."
 }

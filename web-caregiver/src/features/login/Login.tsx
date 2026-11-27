@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   BellRing,
   CalendarCheck,
@@ -9,31 +9,19 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/auth-context";
-import { i18n } from "../../i18n";
-import { completeRedirectLogin, loginWithGoogle } from "../../firebase";
+import { completeRedirectLogin, loginWithGoogle, logout } from "../../firebase";
 import logoLight from "../../assets/logo_light.svg";
 import logoDark from "../../assets/logo_dark.svg";
+import { getAuthErrorMessage } from "./auth-errors";
+import { EmailAuthForm } from "./EmailAuthForm";
+import type { EmailAuthMode } from "./EmailAuthForm";
+import { VerifyEmail } from "./VerifyEmail";
 
-// The user closing the popup is not an error worth showing
-const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
-
-// Errors where "try again" is not enough – the user needs to know what to do (login:authErrors)
-const AUTH_ERROR_KEYS = {
-  "auth/popup-blocked": "popupBlocked",
-  "auth/network-request-failed": "networkRequestFailed",
-  "auth/too-many-requests": "tooManyRequests",
-  "auth/user-disabled": "userDisabled",
-  "auth/unauthorized-domain": "unauthorizedDomain",
-  "auth/account-exists-with-different-credential": "accountExistsWithDifferentCredential",
-} as const;
-
-const isKnownAuthError = (code: string): code is keyof typeof AUTH_ERROR_KEYS => code in AUTH_ERROR_KEYS;
-
-// Returns null for errors that should not be shown
-const getAuthErrorMessage = (err: unknown): string | null => {
-  const code = (err as { code?: string }).code;
-  if (code && IGNORED_AUTH_ERRORS.includes(code)) return null;
-  return i18n.t(`login:authErrors.${code && isKnownAuthError(code) ? AUTH_ERROR_KEYS[code] : "default"}`);
+// Only the reset view needs a subtitle: it says what will happen
+const HEADINGS: Record<EmailAuthMode, { title: "title" | "registerTitle" | "resetTitle"; subtitle?: "resetSubtitle" }> = {
+  signIn: { title: "title" },
+  register: { title: "registerTitle" },
+  reset: { title: "resetTitle", subtitle: "resetSubtitle" },
 };
 
 const modules = [
@@ -69,11 +57,30 @@ const backgroundKeyframes = `
 
 export const Login: React.FC = () => {
   const { t } = useTranslation("login");
-  const [loading, setLoading] = useState<boolean>(false);
+  // Which sign-in is running; either one disables both
+  const [pending, setPending] = useState<"google" | "email" | null>(null);
+  const googlePending = pending === "google";
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
-  // Set when Google sign-in succeeded but the backend rejected the user
-  const { error: backendError, clearError } = useAuth();
+  const [mode, setMode] = useState<EmailAuthMode>("signIn");
+  // Set when Firebase sign-in succeeded but the backend rejected the user
+  const { error: backendError, clearError, unverifiedUser } = useAuth();
   const error = firebaseError ?? backendError;
+
+  const showFirebaseError = useCallback(
+    (message: string | null) => {
+      setFirebaseError(message);
+      clearError();
+    },
+    [clearError],
+  );
+  const clearErrors = useCallback(() => showFirebaseError(null), [showFirebaseError]);
+
+  // Leaves the verification view for the sign-in form, without the errors of the abandoned account
+  const handleSwitchAccount = () => {
+    clearErrors();
+    setMode("signIn");
+    logout().catch((err: unknown) => setFirebaseError(getAuthErrorMessage(err)));
+  };
 
   // Shows the error of a redirect login, used when the popup is not available
   useEffect(() => {
@@ -81,7 +88,7 @@ export const Login: React.FC = () => {
   }, []);
 
   const handleGoogleLogin = async (): Promise<void> => {
-    setLoading(true);
+    setPending("google");
     setFirebaseError(null);
     clearError();
 
@@ -90,7 +97,7 @@ export const Login: React.FC = () => {
     } catch (err) {
       setFirebaseError(getAuthErrorMessage(err));
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   };
 
@@ -161,41 +168,76 @@ export const Login: React.FC = () => {
           </div>
 
           <div className="rounded-3xl border border-[#E3DEF0] bg-white p-8 sm:p-10 shadow-[0_24px_60px_rgba(58,26,92,0.10)]">
-            <span className="inline-flex items-center rounded-full bg-[#F3EFFA] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B4D8C]">
-              {t("caregiverPanel")}
-            </span>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#2A1045]">{t("title")}</h1>
-            <p className="mt-2 text-sm text-slate-500">{t("subtitle")}</p>
+            {unverifiedUser ? (
+              <>
+                {/* E.g. the verification email of a registration could not be sent */}
+                {error && <ErrorBanner message={error} className="mb-6" />}
+                <VerifyEmail user={unverifiedUser} onSwitchAccount={handleSwitchAccount} onAction={clearErrors} />
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center rounded-full bg-[#F3EFFA] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B4D8C]">
+                  {t("caregiverPanel")}
+                </span>
+                <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#2A1045]">{t(HEADINGS[mode].title)}</h1>
+                {HEADINGS[mode].subtitle && <p className="mt-2 text-sm text-slate-500">{t(HEADINGS[mode].subtitle)}</p>}
 
-            {error && (
-              <div
-                role="alert"
-                className="mt-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-              >
-                <CircleAlert size={18} className="mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
+                {error && <ErrorBanner message={error} className="mt-6" />}
+
+                {mode !== "reset" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleGoogleLogin}
+                      disabled={pending !== null}
+                      className="mt-8 flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-[15px] font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9BCE3] hover:shadow-[0_10px_24px_rgba(107,77,140,0.15)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
+                    >
+                      {googlePending ? (
+                        <LoaderCircle size={20} className="animate-spin text-[#6B4D8C]" />
+                      ) : (
+                        <GoogleIcon />
+                      )}
+                      {googlePending
+                        ? t("signingIn")
+                        : mode === "register"
+                          ? t("continueWithGoogle")
+                          : t("signInWithGoogle")}
+                    </button>
+
+                    <div className="mt-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+                      <span className="h-px flex-1 bg-[#E3DEF0]" />
+                      {t("or")}
+                      <span className="h-px flex-1 bg-[#E3DEF0]" />
+                    </div>
+                  </>
+                )}
+
+                <EmailAuthForm
+                  mode={mode}
+                  onModeChange={setMode}
+                  disabled={googlePending}
+                  submitting={pending === "email"}
+                  onSubmittingChange={(submitting) => setPending(submitting ? "email" : null)}
+                  onError={showFirebaseError}
+                />
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={loading}
-              className="mt-8 flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-[15px] font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9BCE3] hover:shadow-[0_10px_24px_rgba(107,77,140,0.15)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
-            >
-              {loading ? (
-                <LoaderCircle size={20} className="animate-spin text-[#6B4D8C]" />
-              ) : (
-                <GoogleIcon />
-              )}
-              {loading ? t("signingIn") : t("signInWithGoogle")}
-            </button>
           </div>
         </div>
       </main>
     </div>
   );
 };
+
+const ErrorBanner = ({ message, className }: { message: string; className: string }) => (
+  <div
+    role="alert"
+    className={`flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 ${className}`}
+  >
+    <CircleAlert size={18} className="mt-0.5 flex-shrink-0" aria-hidden />
+    <span>{message}</span>
+  </div>
+);
 
 const GoogleIcon = () => (
   <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">

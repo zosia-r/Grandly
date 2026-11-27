@@ -24,6 +24,8 @@
   "minutePlaceholder": "MM",
   "deleteConfirm": {
     "typeToConfirm": "Wpisz <name>{{name}}</name>, aby potwierdzić.",
-    "reauthHint": "Ze względów bezpieczeństwa może być wymagane ponowne zalogowanie przez Google."
+    "reauthHint": "Ze względów bezpieczeństwa może być wymagane ponowne zalogowanie przez Google.",
+    "password": "Twoje hasło",
+    "passwordHint": "Ze względów bezpieczeństwa potwierdź operację swoim hasłem."
   }
 }

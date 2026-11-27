@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import func, select
 
 from app.core.security import get_verified_token
 from app.main import app
-from app.models import Occurrence, OccurrenceStatus, Reminder
+from app.models import Alert, AlertType, Occurrence, OccurrenceStatus, Reminder
 
 URL = "/api/v1/reminders/"
 
@@ -693,26 +694,58 @@ async def test_delete_reminder_not_found_returns_404(client):
     assert response.status_code == 404
 
 
-async def test_delete_reminder_removes_future_pending_and_keeps_history(
-    client, db, make_reminder
+def start_of_local_today(timezone_name: str) -> datetime:
+    local_now = datetime.now(ZoneInfo(timezone_name))
+    return local_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
+async def test_delete_reminder_removes_todays_unfinished_and_keeps_history(
+    client, db, make_senior, make_reminder
 ):
-    reminder = await make_reminder()
-    future_pending = await add_occurrence(db, reminder["id"], hours_from_now=5)
-    future_moved = await add_occurrence(db, reminder["id"], hours_from_now=6, moved=True)
-    past_done = await add_occurrence(
-        db, reminder["id"], hours_from_now=-4, status=OccurrenceStatus.DONE
-    )
-    past_missed = await add_occurrence(
-        db, reminder["id"], hours_from_now=-3, status=OccurrenceStatus.MISSED
-    )
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"])
+    today = start_of_local_today(senior["timezone"])
+
+    async def add(at: datetime, status: OccurrenceStatus) -> UUID:
+        return await add_occurrence_at(db, reminder["id"], at, status)
+
+    yesterday_missed = await add(today - timedelta(hours=3), OccurrenceStatus.MISSED)
+    yesterday_pending = await add(today - timedelta(hours=2), OccurrenceStatus.PENDING)
+    today_done = await add(today + timedelta(minutes=1), OccurrenceStatus.DONE)
+    today_skipped = await add(today + timedelta(minutes=2), OccurrenceStatus.SKIPPED)
+    await add(today + timedelta(minutes=3), OccurrenceStatus.MISSED)
+    await add(today + timedelta(minutes=4), OccurrenceStatus.PENDING)
+    await add(today + timedelta(days=1, hours=1), OccurrenceStatus.PENDING)
+    await add_occurrence(db, reminder["id"], hours_from_now=30, moved=True)
 
     response = await client.delete(f"{URL}{reminder['id']}")
 
     assert response.status_code == 204
     remaining = await remaining_occurrence_ids(db, reminder["id"])
-    assert future_pending not in remaining
-    assert future_moved not in remaining
-    assert remaining == {past_done, past_missed}
+    assert remaining == {yesterday_missed, yesterday_pending, today_done, today_skipped}
+
+
+async def test_delete_reminder_removes_alerts_of_todays_missed_occurrences(
+    client, db, make_senior, make_reminder
+):
+    senior = await make_senior()
+    reminder = await make_reminder(senior["id"])
+    today = start_of_local_today(senior["timezone"])
+    yesterday_missed = await add_occurrence_at(
+        db, reminder["id"], today - timedelta(hours=3), OccurrenceStatus.MISSED
+    )
+    today_missed = await add_occurrence_at(
+        db, reminder["id"], today + timedelta(minutes=1), OccurrenceStatus.MISSED
+    )
+    for occurrence_id in (yesterday_missed, today_missed):
+        db.add(Alert(senior_id=UUID(senior["id"]), occurrence_id=occurrence_id, type=AlertType.MISSED_TASK))
+    await db.commit()
+
+    await client.delete(f"{URL}{reminder['id']}")
+
+    db.expire_all()
+    alerted = await db.scalars(select(Alert.occurrence_id).where(Alert.senior_id == UUID(senior["id"])))
+    assert alerted.all() == [yesterday_missed]
 
 
 # ============================================================

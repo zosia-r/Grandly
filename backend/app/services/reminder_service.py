@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from math import ceil
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -8,12 +8,14 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.alert import Alert
 from app.models.caregiver import Caregiver
 from app.models.category import Category
 from app.models.occurrence import Occurrence, OccurrenceStatus
 from app.models.reminder import Reminder
 from app.models.senior import Senior
 from app.schemas.reminder import ReminderCreate, ReminderUpdate
+from app.services.occurrence_calculation import local_to_utc
 from app.services.occurrence_service import get_saved_until, store_due_occurrences
 from app.services.recurrence import validate_rrule
 from app.services.senior_service import can_access_senior, get_accessible_senior
@@ -285,21 +287,44 @@ async def delete_reminder(
     reminder_id: UUID,
     principal: Caregiver | Senior,
 ) -> None:
-    """Soft delete: the reminder stops producing occurrences, its history stays."""
+    """Soft delete: the reminder stops producing occurrences, its history before today stays.
+
+    Today's occurrences that were not done are removed as if they never existed, with
+    the alerts about the missed ones; done, skipped and cancelled ones stay.
+    """
     reminder = await get_accessible_reminder(db, reminder_id, principal)
 
     if not reminder.is_active:
         return
 
-    await _store_past_occurrences(db, reminder, datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    await _store_past_occurrences(db, reminder, now)
     reminder.is_active = False
-    await delete_future_pending_occurrences(db, reminder.id, keep_moved=False)
+    await _delete_unfinished_occurrences_from_today(db, reminder, now)
 
     try:
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
         raise
+
+
+async def _delete_unfinished_occurrences_from_today(
+    db: AsyncSession, reminder: Reminder, now: datetime
+) -> None:
+    timezone_name = await db.scalar(select(Senior.timezone).where(Senior.id == reminder.senior_id))
+    tz = ZoneInfo(timezone_name)
+    start_of_today = local_to_utc(datetime.combine(now.astimezone(tz).date(), time()), tz)
+
+    unfinished = (
+        Occurrence.reminder_id == reminder.id,
+        Occurrence.status.in_((OccurrenceStatus.PENDING, OccurrenceStatus.MISSED)),
+        Occurrence.scheduled_at >= start_of_today,
+    )
+    await db.execute(
+        delete(Alert).where(Alert.occurrence_id.in_(select(Occurrence.id).where(*unfinished)))
+    )
+    await db.execute(delete(Occurrence).where(*unfinished))
 
 
 async def delete_future_pending_occurrences(

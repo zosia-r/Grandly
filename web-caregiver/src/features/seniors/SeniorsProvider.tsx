@@ -108,11 +108,12 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     setLocalChanges((current) => ({ ...current, [id]: { photo_url: photoUrl } }));
   }, []);
 
-  // May open a Google sign-in popup first, the backend requires a recent sign-in.
+  // May open a Google sign-in popup first (a password account passes its password instead),
+  // the backend requires a recent sign-in.
   // A senior already deleted elsewhere (404) is removed from the list as well
   const deleteSenior = useCallback(
-    async (id: string) => {
-      await ensureRecentSignIn();
+    async (id: string, password?: string) => {
+      await ensureRecentSignIn(password);
       try {
         await deleteSeniorRequest(id);
       } catch (err) {

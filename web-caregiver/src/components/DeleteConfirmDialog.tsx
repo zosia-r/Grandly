@@ -4,15 +4,21 @@ import { i18n } from '../i18n';
 import { Modal, SecondaryButton, DangerButton, TextInput } from './ui';
 import { ApiError, RECENT_LOGIN_REQUIRED } from '../api/client';
 import { describeApiError } from '../api/errors';
+import { usesPasswordSignIn } from '../firebase';
+import { authErrorCode } from '../features/login/auth-errors';
 
 const POPUP_CANCELLED_ERRORS = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
 const POPUP_BLOCKED_ERROR = 'auth/popup-blocked';
+const WRONG_PASSWORD_ERRORS = ['auth/invalid-credential', 'auth/wrong-password', 'auth/missing-password'];
+const TOO_MANY_REQUESTS_ERROR = 'auth/too-many-requests';
 
 const describeDeleteError = (err: unknown, reauthMessage: string, errorFallback: string): string => {
-  const code = (err as { code?: string }).code;
+  const code = authErrorCode(err);
   const needsSignIn = err instanceof ApiError && err.detail === RECENT_LOGIN_REQUIRED;
   if (needsSignIn || (code && POPUP_CANCELLED_ERRORS.includes(code))) return reauthMessage;
   if (code === POPUP_BLOCKED_ERROR) return i18n.t('errors:popupBlocked');
+  if (code && WRONG_PASSWORD_ERRORS.includes(code)) return i18n.t('errors:wrongPassword');
+  if (code === TOO_MANY_REQUESTS_ERROR) return i18n.t('errors:tooManyAttempts');
   return describeApiError(err, errorFallback);
 };
 
@@ -34,21 +40,24 @@ export const DeleteConfirmDialog = ({
   submitLabel: string;
   reauthMessage: string;
   errorFallback: string;
-  onConfirm: () => Promise<void>;
+  // A password account gets its password here, to sign in again before the delete
+  onConfirm: (password?: string) => Promise<void>;
   onClose: () => void;
 }) => {
   const { t } = useTranslation();
   const [confirmation, setConfirmation] = useState('');
+  const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const isConfirmed = confirmation.trim() === name;
+  const [needsPassword] = useState(() => usesPasswordSignIn());
+  const isConfirmed = confirmation.trim() === name && (!needsPassword || password.length > 0);
 
   const handleConfirm = async () => {
     if (!isConfirmed || isSubmitting) return;
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await onConfirm();
+      await onConfirm(needsPassword ? password : undefined);
     } catch (err) {
       console.error('Failed to delete:', err);
       setSubmitError(describeDeleteError(err, reauthMessage, errorFallback));
@@ -98,10 +107,26 @@ export const DeleteConfirmDialog = ({
             placeholder={name}
             className="focus:!border-gray-400 focus:!ring-gray-200"
           />
-          <span className="text-xs text-gray-500">
-            {t('deleteConfirm.reauthHint')}
-          </span>
+          {!needsPassword && (
+            <span className="text-xs text-gray-500">
+              {t('deleteConfirm.reauthHint')}
+            </span>
+          )}
         </label>
+
+        {needsPassword && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm text-gray-700">{t('deleteConfirm.password')}</span>
+            <TextInput
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="focus:!border-gray-400 focus:!ring-gray-200"
+            />
+            <span className="text-xs text-gray-500">{t('deleteConfirm.passwordHint')}</span>
+          </label>
+        )}
 
         {submitError && (
           <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">

@@ -39,6 +39,7 @@ async def senior(make_senior, caregiver) -> dict:
 @pytest.fixture
 async def variants(db) -> dict[str, VoiceTaskVariant]:
     rows = [
+        (VoiceTask.SFT, 1, "SFT_ANIMALS", {"category": "zwierzęta", "time_limit_s": 60, "relative_yield": 1.0}),
         (VoiceTask.PFT, 1, "PFT_K", {"letter": "k", "time_limit_s": 60, "relative_yield": 1.0}),
         (VoiceTask.PFT, 2, "PFT_L", {"letter": "l", "time_limit_s": 60, "relative_yield": 0.8}),
         (VoiceTask.CTD, 1, "CTD_PICNIC", CTD_PARAMS),
@@ -102,6 +103,15 @@ def pft(n_correct: int, code: str = "PFT_K", quality=OK):
     return (code, {"t1_n_correct": n_correct}, quality)
 
 
+def full(pft_quality=OK) -> list[tuple]:
+    """All 3 tasks: the overall index counts only for such a session."""
+    return [
+        ("SFT_ANIMALS", {"t1_n_correct": 18}, OK),
+        pft(12, quality=pft_quality),
+        ("CTD_PICNIC", {"t1_n_info_units": 14, "a2_silence_ratio": 0.25}, OK),
+    ]
+
+
 def by_key(metrics: list[dict]) -> dict[str, dict]:
     return {metric["key"]: metric for metric in metrics}
 
@@ -148,7 +158,7 @@ async def test_without_sessions(client, senior):
 
 async def test_overall_index_with_its_norm(client, senior, add_session):
     for probability in [0.2, 0.22, 0.18, 0.2, 0.21, 0.2]:
-        await add_session([pft(12)], probability=probability)
+        await add_session(full(), probability=probability)
 
     report = (await client.get(url(senior["id"]))).json()
 
@@ -166,12 +176,25 @@ async def test_overall_index_with_its_norm(client, senior, add_session):
 
 
 async def test_the_probability_is_never_returned(client, senior, add_session):
-    await add_session([pft(12)], probability=0.37)
+    await add_session(full(), probability=0.37)
 
     response = await client.get(url(senior["id"]))
 
     assert "probab" not in response.text
     assert response.json()["sessions"][0]["overall"]["value"] == 63
+
+
+async def test_session_without_a_task_has_no_overall(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS - 1):
+        await add_session(full(), probability=0.2)
+    # The model fills the missing tasks in with the training medians
+    await add_session([pft(12)], probability=0.5)
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    assert report["sessions"][-1]["overall"] is None
+    assert report["sessions"][-1]["tasks"][0]["metrics"] != []
+    assert by_key(report["summary"])["OVERALL.index"]["sessions_to_calibrate"] == 1
 
 
 async def test_correct_words_raw_with_the_band_of_the_variant(client, senior, add_session):
@@ -201,13 +224,15 @@ async def test_picture_indicators(client, senior, add_session):
 
 
 async def test_bad_recording_has_no_indicators_and_no_overall(client, senior, add_session):
-    await add_session([pft(12, quality=VoiceQualityStatus.BAD)], probability=0.2)
+    await add_session(full(pft_quality=VoiceQualityStatus.BAD), probability=0.2)
 
     session = (await client.get(url(senior["id"]))).json()["sessions"][0]
 
     assert session["overall"] is None
-    assert session["tasks"][0]["quality_status"] == "BAD"
-    assert session["tasks"][0]["metrics"] == []
+    pft_task = session["tasks"][1]
+    assert (pft_task["task"], pft_task["quality_status"], pft_task["metrics"]) == ("PFT", "BAD", [])
+    # The other tasks keep their indicators
+    assert session["tasks"][0]["metrics"] != []
 
 
 async def test_bad_recordings_are_left_out_of_the_norm(client, senior, add_session):

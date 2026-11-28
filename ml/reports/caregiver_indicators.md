@@ -37,7 +37,7 @@ API pokazuje jednak **surowe liczby** („11 słów na L”), a pasmo normy prze
 
 ## 2. Norma osobista
 
-Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej jakości i policzona cecha. Ogólny wskaźnik liczy się tylko wtedy, gdy wszystkie nagrania sesji są dobrej jakości.
+Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej jakości i policzona cecha. Ogólny wskaźnik liczy się tylko z **pełnej sesji**: wszystkie 3 zadania nagrane i każde dobrej jakości. Brakujące zadanie model uzupełnia medianami z treningu, więc wynik sesji niepełnej przesuwa się z powodu, który nie dotyczy seniora.
 
 | Krok | Reguła | Stała w `voice_norm.py` |
 |---|---|---|
@@ -85,7 +85,7 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | `summary[].state` | stan z najnowszej poprawnej wartości: to jest opis na kafelku |
 | `summary[].sessions_to_calibrate` | ile poprawnych wartości jeszcze brakuje, np. „poznajemy zwykły poziom: jeszcze 2 ćwiczenia” |
 | `sessions[].status` | `QUEUED` / `PROCESSING`: wyniki za kilka minut; `FAILED`: nie udało się przetworzyć; `DONE` |
-| `sessions[].overall` | `null`, gdy sesja nie ma jeszcze wyniku modelu (`QUEUED`, `PROCESSING`, `FAILED`) albo któreś nagranie było złej jakości. Model potrzebuje płci seniora, dlatego jest ona obowiązkowa |
+| `sessions[].overall` | `null`, gdy sesja nie ma jeszcze wyniku modelu (`QUEUED`, `PROCESSING`, `FAILED`), gdy brakuje któregoś zadania albo gdy któreś nagranie było złej jakości. Model potrzebuje płci seniora, dlatego jest ona obowiązkowa |
 | `tasks[]` | tylko wysłane zadania, w kolejności SFT, PFT, CTD |
 | `tasks[].variant_code` | np. `PFT_L`, `CTD_PICNIC`; nazwę wariantu tłumaczy front (panel ma PL i EN) |
 | `tasks[].quality_status` | `null` w trakcie przetwarzania; `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |
@@ -154,4 +154,4 @@ Słowa na literę
 2. **Weryfikacja na polskich nagraniach (krok 7):**
    - czy `n_correct` nie gubi poprawnych słów przez leksykon i lematyzację;
    - czy jednostki informacyjne działają na wszystkich 5 obrazkach;
-   - jak bardzo ogólny wskaźnik zależy od wariantu i od liczby zadań w sesji (sesje niepełne dają wynik z 1–2 zadań).
+   - jak bardzo ogólny wskaźnik zależy od wariantu.

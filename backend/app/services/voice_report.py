@@ -124,8 +124,7 @@ async def get_voice_report(
     for session in sessions:
         uploaded = recordings[session.id]
         score = scores.get(session.id)
-        # A recording of bad quality makes the model's result for the session unreliable too
-        if score is not None and all(r.quality_status == VoiceQualityStatus.OK for r in uploaded):
+        if score is not None and _full_session(uploaded):
             series[OVERALL_KEY].append(
                 _Value(session.id, overall_index(score.probability), scale=1.0, max=OVERALL_MAX)
             )
@@ -203,6 +202,17 @@ async def _features(db: AsyncSession, recording_ids: list[UUID]) -> dict[UUID, d
     ):
         newest[row.recording_id] = row.features
     return newest
+
+
+def _full_session(uploaded: list[VoiceRecording]) -> bool:
+    """Whether the model's result for the session counts: every task recorded, all of good quality.
+
+    The model fills a missing task in with the training medians, which moves the result for a
+    reason that is not the senior's; a recording of bad quality makes it unreliable too.
+    """
+    return {recording.variant.task for recording in uploaded} == set(VoiceTask) and all(
+        recording.quality_status == VoiceQualityStatus.OK for recording in uploaded
+    )
 
 
 def _task_of(key: str) -> VoiceTask:

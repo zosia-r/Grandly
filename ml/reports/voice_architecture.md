@@ -161,7 +161,7 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 - **Poznawanie zwykłego poziomu:** pierwsze 5 poprawnych wartości, czyli pełny cykl wariantów. W tym czasie panel niczego nie ocenia, tylko pokazuje, że trwa poznawanie.
 - **Kolejne sesje:** porównujemy z medianą i MAD z co najwyżej 15 poprzednich wartości. Wyniki wygładzamy (EWMA), żeby jeden gorszy dzień nie zmieniał obrazu.
 - **Kiedy pokazujemy zmianę:** dopiero gdy wygładzony wynik 3 sesje z rzędu jest wyraźnie niższy niż zwykle. Panel pokazuje wtedy łagodny opis, np. „ostatnio trochę niżej niż zwykle”, nigdy ocenę ani etykietę.
-- **Nagrania złej jakości** (`BAD`) nie wchodzą do normy. Ogólny wskaźnik liczy się tylko z sesji, w której wszystkie nagrania są dobrej jakości.
+- **Nagrania złej jakości** (`BAD`) nie wchodzą do normy. Ogólny wskaźnik liczy się tylko z pełnych sesji: wszystkie 3 zadania nagrane i dobrej jakości (brakujące zadanie model uzupełnia medianami z treningu).
 - **Liczona przy odczycie:** backend liczy normę z `voice.features` i `voice.scores` przy każdym zapytaniu opiekuna (`backend/app/services/voice_norm.py`). Nic jej nie zapisuje, więc zmiana reguły działa od razu także wstecz. Przy jednej sesji tygodniowo to kilkadziesiąt wartości na wskaźnik.
 - Opiekun widzi to tylko w panelu, bez powiadomień.
 

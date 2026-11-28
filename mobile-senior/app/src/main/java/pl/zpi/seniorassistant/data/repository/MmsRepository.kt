@@ -262,8 +262,8 @@ class MmsRepository @Inject constructor(
         const val MAX_MAX_MESSAGE_BYTES = 1024 * 1024
         const val TEXT_NAME = "text.txt"
         const val SMIL_NAME = "smil.xml"
-        val PART_URI: Uri = Uri.parse("content://mms/part")
-        val CANONICAL_ADDRESSES_URI: Uri = Uri.parse("content://mms-sms/canonical-addresses")
-        val THREADS_URI: Uri = Uri.parse("content://mms-sms/conversations?simple=true")
+        val PART_URI: Uri by lazy { Uri.parse("content://mms/part") }
+        val CANONICAL_ADDRESSES_URI: Uri by lazy { Uri.parse("content://mms-sms/canonical-addresses") }
+        val THREADS_URI: Uri by lazy { Uri.parse("content://mms-sms/conversations?simple=true") }
     }
 }

@@ -27,6 +27,8 @@ class PhotosRouteScreensTest : ScreenTestBase() {
         val viewModel = mockk<PhotosViewerViewModel>(relaxed = true) {
             every { photos } returns photosFlow
             every { this@mockk.initialPhotoId } returns initialPhotoId
+            every { contactPicker } returns MutableStateFlow(null)
+            every { sendResult } returns MutableStateFlow(null)
         }
         setScreen {
             PhotosViewerScreen(

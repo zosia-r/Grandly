@@ -89,7 +89,7 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | `sessions[].overall` | `null`, gdy sesja nie ma jeszcze wyniku modelu (`QUEUED`, `PROCESSING`, `FAILED`), gdy brakuje któregoś zadania albo gdy któreś nagranie było złej jakości. Model potrzebuje płci seniora, dlatego jest ona obowiązkowa |
 | `tasks[]` | tylko wysłane zadania, w kolejności SFT, PFT, CTD |
 | `tasks[].variant_code` | np. `PFT_L`, `CTD_PICNIC`; nazwę wariantu tłumaczy front (panel ma PL i EN) |
-| `tasks[].quality_status` | `null` w trakcie przetwarzania; `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |
+| `tasks[].quality_status` | wynik kontroli telefonu od uploadu (`OK`, jeśli telefon nie podał), worker może go potem obniżyć do `BAD` (za mało mowy). `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |
 | `metrics[].usual`, `low`, `high` | pasmo normy w skali wariantu tej sesji; `null` w czasie kalibracji; przycięte do 0…`max` |
 
 Sesje `CREATED` / `UPLOADING` (jeszcze na telefonie) i `EXPIRED` (bez nagrań) nie są na liście.

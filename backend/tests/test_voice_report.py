@@ -258,14 +258,15 @@ async def test_undefined_feature_has_no_indicator(client, senior, add_session):
 
 async def test_sessions_in_processing_and_failed_are_listed(client, senior, add_session):
     await add_session([pft(12)], status=VoiceSessionStatus.FAILED)
-    await add_session([("PFT_K", None, None)], status=VoiceSessionStatus.QUEUED)
+    # The phone's own check is there from the upload; no features yet
+    await add_session([("PFT_K", None, OK)], status=VoiceSessionStatus.QUEUED)
 
     sessions = (await client.get(url(senior["id"]))).json()["sessions"]
 
     assert [s["status"] for s in sessions] == ["FAILED", "QUEUED"]
     assert sessions[1]["overall"] is None
     assert sessions[1]["tasks"] == [
-        {"task": "PFT", "variant_code": "PFT_K", "quality_status": None, "metrics": []}
+        {"task": "PFT", "variant_code": "PFT_K", "quality_status": "OK", "metrics": []}
     ]
 
 

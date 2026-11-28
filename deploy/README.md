@@ -131,12 +131,12 @@ per session and per stage, with the time and the memory, e.g.
 Session 53ae…: attempt 1, recordings SFT, PFT, CTD
   Whisper loaded                        29 s   memory 3.62 GB, peak 6.18 GB
   SFT transcribed                      100 s   ...
-Session 53ae… done in 838 s: score saved
+Session 53ae… done in 838 s
 Deleted 3 recording(s)
 ```
 
-Nothing of what the senior said is logged, nor the score (it is in the database only). A senior without the sex set by the caregiver gets the features
-but no score (a warning in the log).
+Nothing of what the senior said is logged, nor the score (it is in the database only). Once a day the worker also
+deletes recording files nothing refers to any more (left by a failed delete); it logs how many.
 
 **Stopping and updates:** `dc stop`, `dc restart` or a deployment give the session in progress back to the
 queue at once; it starts again from the beginning, the attempt not counted. A session left behind by a

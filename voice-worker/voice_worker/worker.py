@@ -44,9 +44,9 @@ from app.services.voice_storage import RecordingNotFound, StorageUnavailable, do
 
 logger = logging.getLogger("voice_worker")
 
-# How often an empty queue is checked. Processing a session takes 7-15 min (12 cores) or longer (the VM),
-# and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
-# waiting (the next session is claimed right after the previous one)
+# How often an empty queue is checked. Processing a session takes ~14 min on the VM (2 vCPU) and ~2 min on
+# 10 cores, and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not
+# empty is worked through without waiting (the next session is claimed right after the previous one)
 POLL_SECONDS = 60
 
 # The orphaned files: listing the whole storage, so not on every round

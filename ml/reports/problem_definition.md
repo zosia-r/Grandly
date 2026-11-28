@@ -2,6 +2,8 @@
 
 > Zbiór: **PROCESS-2**. 
 > Wejście: **transkrypt + cechy audio**.
+>
+> Ten dokument opisuje plan sprzed eksperymentów. Ostateczny model (MLP, normalizacja po płci, fuzja *mstack* tekstu, cech czasowych i eGeMAPS) jest w `model_comparison.md`. W aplikacji nie ma alertów ani progu: wynik modelu jest pokazywany tylko względem normy osobistej seniora (`caregiver_indicators.md`).
 
 ## TL;DR
 - **Zadanie:** klasyfikacja binarna per osoba: zdrowy (HC) vs zaburzenia poznawcze (MCI + demencja).

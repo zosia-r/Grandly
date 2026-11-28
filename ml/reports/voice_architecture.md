@@ -4,7 +4,7 @@
 > Ochrona danych: `data_protection.md`.
 
 ## TL;DR
-- **Senior raz w tygodniu** wykonuje jedną sesję składającą się z 3 zadań głosowych (SFT, PFT, CTD), każde w jednym z **5 wariantów o tej samej trudności**.
+- **Senior raz w tygodniu** wykonuje jedną sesję składającą się z 3 zadań głosowych (SFT, PFT, CTD), każde w jednym z **5 wariantów o podobnej trudności** (resztę różnic wyrównuje norma osobista, §8).
 - **Telefon:** nagrywa WAV, sprawdza podstawową jakość, wysyła nagranie **do API**, które zapisuje je w Azure Blob Storage.
 - **Backend (FastAPI):** zgoda, sesje, przesyłanie wyników. Zamknięta sesja dostaje status `QUEUED`.
 - **Voice-worker (osobny kontener):** przetwarzanie nagrań, ekstrakcja cech, wyliczanie wyników.
@@ -38,14 +38,14 @@ flowchart TB
 
 ## 2. Przetwarzanie nagrania
 - **Na serwerze**, w osobnym kontenerze `voice-worker` wyliczane są wszystkie cechy z nagrania.
-  - Ten sam kod Pythona co przy treningu na PROCESS-2, więc cechy są liczone identycznie.
+  - Pakiet `grandly_ml` (`ml/src/`) to kod notebooków treningowych (01–05) przeniesiony do modułów, po polsku. Notebooki zostają bez zmian, a `ml/scripts/check_grandly_ml.py` sprawdza, że pakiet odtwarza ich zapisane cechy (§9).
   - Ciężkie zależności (torch, WhisperX, openSMILE) nie trafiają do obrazu API.
 - **Na telefonie** tylko prosta kontrola jakości: za krótkie, za ciche albo sama cisza → prośba o powtórzenie od razu.
-- Przetwarzanie jest asynchroniczne, wynik może być gotowy po kilku minutach lub godzinach.
+- Przetwarzanie jest asynchroniczne. Jedna sesja zajmuje ok. 14 min na VM (2 vCPU, `deploy/README.md`), ok. 2 min na komputerze z 10 rdzeniami; sesje czekające w kolejce idą jedna po drugiej.
 
 ## 3. Kolejka zadań
 
-**Voice-worker co 180(?) s sprawdza bazę**. Kolejką jest kolumna `status` w `voice.sessions`.
+**Voice-worker co 60 s sprawdza bazę**, gdy kolejka jest pusta; niepustą przerabia bez czekania. Kolejką jest kolumna `status` w `voice.sessions` (`backend/app/services/voice_processing.py`, pętla w `voice-worker/voice_worker/worker.py`).
 
 **Pętla:**
 1. Pobiera najstarszą sesję w kolejce i ustawia `PROCESSING` oraz `processing_started_at`:
@@ -55,12 +55,12 @@ flowchart TB
    ORDER BY completed_at LIMIT 1
    FOR UPDATE SKIP LOCKED;
    ```
-2. Przetwarza ją i zapisuje `DONE`. Nagranie, w którym serwerowy VAD znajdzie za mało mowy, dostaje `quality_status = BAD` i nie wchodzi do normy. Sesja i tak kończy się `DONE`.
-3. Przy błędzie: `attempts + 1`, `last_error`, powrót do `QUEUED`. Po 3 próbach `FAILED`.
+2. Przetwarza ją i zapisuje `DONE`. Nagranie, w którym serwerowy VAD znajdzie za mało mowy (< 5 s), dostaje `quality_status = BAD` i nie wchodzi do normy; `BAD` z telefonu zostaje `BAD`. Sesja i tak kończy się `DONE`.
+3. Przy błędzie: `last_error`, powrót do `QUEUED` (pobranie sesji liczy próbę w `attempts`). Po 3 próbach `FAILED`. Brak pliku nagrania w Storage → od razu `FAILED`, bo ponowienie nie pomoże.
 4. Pusta kolejka → czeka do następnego obiegu.
 
-- **Zawieszone sesje:** przy starcie worker przywraca do `QUEUED` sesje, które są w `PROCESSING` dłużej niż 30 min (np. worker padł w trakcie).
-- **Wygasłe sesje:** sesja niezamknięta przez 24 h (`CREATED` / `UPLOADING`) przechodzi do `QUEUED` (z ustawionym `completed_at`), jeśli ma co najmniej jedno wysłane nagranie, a bez nagrań do `EXPIRED`.
+- **Zawieszone sesje:** przy każdym obiegu worker przywraca do `QUEUED` (albo `FAILED` po 3 próbach) sesje, które są w `PROCESSING` dłużej niż 2 h (np. worker padł w trakcie). Zatrzymywany worker (`docker stop`, wdrożenie) oddaje bieżącą sesję od razu, bez liczenia próby.
+- **Wygasłe sesje:** sesja niezamknięta przez 24 h (`CREATED` / `UPLOADING`) przechodzi do `QUEUED` (z ustawionym `completed_at`), jeśli ma co najmniej jedno wysłane nagranie, a bez nagrań do `EXPIRED`. Robi to worker backendu (`app/worker`, `close_abandoned_voice_sessions`), nie voice-worker.
 - **Raz na dobę (i przy starcie):** worker usuwa osierocone pliki w Storage (§10, „Usuwanie danych”).
 
 ## 4. Przepływ sesji
@@ -88,14 +88,14 @@ sequenceDiagram
     T->>A: POST /voice/sessions/{id}/complete
     A->>D: status QUEUED
 
-    Note over W: co 180 s sprawdza kolejkę
+    Note over W: co 60 s sprawdza kolejkę
     W->>D: bierze sesję QUEUED → PROCESSING
     W->>S: pobiera audio
     Note over W: VAD, openSMILE<br/>WhisperX → transkrypt<br/>cechy → model
-    W->>D: cechy, wyniki
-    W->>S: usuwa audio
-    Note over W: usuwa lokalny transkrypt
-    W->>D: DONE / FAILED
+    Note over W: transkrypt tylko w pamięci
+    W->>D: cechy, wyniki, DONE (albo ponowienie / FAILED)
+    W->>S: usuwa audio sesji DONE / FAILED
+    W->>D: storage_path = NULL, files_deleted_at
 ```
 
 **Stany sesji:**
@@ -103,15 +103,16 @@ sequenceDiagram
 - `FAILED` – błąd techniczny po 3 nieudanych próbach
 - `EXPIRED` – sesja bez nagrań niezamknięta przez 24 h
 
-Sesję można zamknąć z mniej niż 3 nagraniami (co najmniej jednym). Nagrania, których senior nie wysłał, zostają puste (`uploaded_at = NULL`) i worker je pomija. Wariant jest więc zapisany od początku sesji, także po restarcie aplikacji. Audio usuwamy w każdym stanie końcowym (`DONE`, `FAILED`, `EXPIRED`).
+Sesję można zamknąć z mniej niż 3 nagraniami (co najmniej jednym). Nagrania, których senior nie wysłał, zostają puste (`uploaded_at = NULL`) i worker je pomija. Wariant jest więc zapisany od początku sesji, także po restarcie aplikacji. Audio usuwamy w stanach końcowych `DONE` i `FAILED`; sesja `EXPIRED` nie ma nagrań (z nagraniem trafiłaby do kolejki).
 
 ## 5. Endpointy
 
 | Endpoint | Kto | Co |
 |---|---|---|
 | `GET / POST / DELETE /voice/consent` | senior | odczyt, udzielenie i wycofanie zgody (wycofanie = usunięcie danych i plików, §10) |
-| `GET /voice/availability` | senior | czy ćwiczenie jest teraz dostępne i kiedy będzie następne (§6) |
-| `POST /voice/sessions` | senior | nowa sesja; tworzy 3 nagrania z przydzielonymi wariantami i zwraca ich `recording_id` + warianty. Bez ważnej zgody albo poza terminem → `409` |
+| `GET /voice/availability` | senior | **jeszcze nie ma w backendzie** (telefon już go woła, §6): czy ćwiczenie jest teraz dostępne i kiedy będzie następne |
+| `POST /voice/sessions` | senior | nowa sesja; tworzy nagrania z przydzielonymi wariantami (po jednym na zadanie z aktywnym wariantem) i zwraca ich `recording_id` + warianty. Otwarta sesja seniora jest zwracana zamiast nowej (`200`). Bez ważnej zgody albo bez wariantów → `409` |
+| `GET /voice/sessions/current` | senior | otwarta sesja seniora (np. po restarcie aplikacji); `404`, gdy jej nie ma |
 | `PUT /voice/sessions/{id}/recordings/{recording_id}` | senior | przyjmuje plik nagrania (multipart), sprawdza format, zapisuje go w Storage i zapisuje długość oraz wynik kontroli jakości |
 | `POST /voice/sessions/{id}/complete` | senior | zamyka sesję (status `QUEUED`), także z 1–2 nagraniami |
 | `GET /seniors/{id}/voice/report?from=&to=` | opiekun | sesje z ogólnym wskaźnikiem sprawności i wskaźnikami zadań, każdy z normą osobistą (§8); bez prawdopodobieństwa. Szczegóły: `caregiver_indicators.md` §3 |
@@ -125,8 +126,14 @@ Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem
 - Upload przez API z tokenem Firebase seniora (custom token z parowania).
 
 ### Kiedy senior robi ćwiczenie
+**Stan obecny:**
+- Backend nie pilnuje terminu: z ważną zgodą sesję można zacząć w każdej chwili, jedna otwarta naraz.
+- Telefon pyta `GET /voice/availability`. Tego endpointu nie ma, więc telefon liczy tydzień sam (od soboty, `VoiceReminderSchedule.kt`) i pamięta lokalnie, czy w tym tygodniu ćwiczenie już było.
+- Cotygodniowego przypomnienia w kalendarzu backend nie tworzy.
+
+**Plan (niezaimplementowany):**
 - Po udzieleniu zgody backend **automatycznie tworzy cotygodniowe przypomnienie w kalendarzu** (moduł przypomnień). To przypomnienie systemowe: **nie da się go usunąć ani edytować**.
-- Ćwiczenie jest dostępne od chwili przypomnienia do wykonania sesji, najpóźniej do następnego przypomnienia. Jedna sesja na tydzień.
+- Ćwiczenie jest dostępne od chwili przypomnienia do wykonania sesji, najpóźniej do następnego przypomnienia. Jedna sesja na tydzień; poza terminem `POST /voice/sessions` → `409`.
 - Poza tym czasem ekran ćwiczenia pokazuje, że **ćwiczenie nie jest teraz dostępne**, i kiedy będzie następne (`GET /voice/availability`).
 - Po wycofaniu zgody przypomnienie znika. Po wygaśnięciu zgody zostaje, a ekran ćwiczenia prosi o ponowną zgodę.
 
@@ -136,10 +143,9 @@ Plik przechodzi przez API: backend sprawdza format i długość, a dopiero potem
   - **PFT** - wymień jak najwięcej słów na daną literę - 60s
   - **CTD** - opis obrazka - czas dowolny, 15–180 s
 - **5 wariantów na zadanie**, rotowane w tej samej kolejności. Przy ćwiczeniu raz w tygodniu każdy wariant wraca co 5 tygodni.
-- **Ta sama trudność:**
-  - **litery:** podobna liczba polskich słów na daną literę
-  - **kategorie:** podobna liczba typowych odpowiedzi
-  - **obrazki:**  z **taką samą liczbą jednostek informacyjnych** i podobną złożonością sceny
+- **Podobna trudność**, ale nie ta sama (`cognitive_tasks.md`):
+  - **litery i kategorie:** dobrane tak, żeby dawały podobną liczbę słów. Resztę różnicy opisuje `relative_yield` w `params` wariantu (np. L: 0,87 tego, co K; miasta: 0,86 tego, co zwierzęta), a norma dzieli przez nie liczbę słów (§8).
+  - **obrazki:** od 10 do 22 jednostek informacyjnych. Norma liczy część nazwanych jednostek, a nie ich liczbę (§8).
 - Model z PROCESS-2 widział tylko: zwierzęta, literę P, Cookie Theft. Inne warianty to dla niego nowe dane, więc jego wynik pokazujemy tylko względem normy seniora, obok wskaźników z wybranych cech (§8).
 
 ### Przechowywanie zadań
@@ -166,8 +172,8 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 - Opiekun widzi to tylko w panelu, bez powiadomień.
 
 ## 9. Model w workerze
-- Wspólny pakiet **`grandly_ml`** w `zpi/ml/src/`. Te same funkcje w notebookach (trening) i w workerze (produkcja).
-- Model jako plik z wersją w nazwie.
+- Pakiet **`grandly_ml`** w `zpi/ml/src/`: kopia kodu notebooków (trening) jako moduły dla workera (produkcja). Notebooki zostają oryginalne i go nie importują. `ml/scripts/check_grandly_ml.py` sprawdza, że pakiet (w ustawieniach angielskich) odtwarza cechy zapisane przez notebooki, a `ml/tests/` testuje go bez modeli.
+- Model jako plik z wersją w nazwie (`ml/models/model_v1.1.0.joblib`, kolumny w `ml/results/05_models_info.json`), używany bez zmian.
 - `pipeline_version` zapisujemy przy cechach każdego nagrania, `model_version` przy wyniku. Wersja pipeline'u zawiera precyzję Whispera (`pl-1.0.0-int16` / `-int8`), a worker sam wybiera int8 na mniejszej maszynie albo na procesorze AMD.
 - **Norma liczy się osobno dla każdej wersji pipeline'u.** Wartości różnych wersji nie są porównywalne (int8 różni się od treningu nawet o 0,27 prawdopodobieństwa). Po zmianie wersji wskaźniki znów są w kalibracji, a starsze sesje zostają ocenione względem normy swojej wersji. Starych cech nie przeliczamy.
 
@@ -180,8 +186,9 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 | Dane | Gdzie | Retencja |
 |---|---|---|
 | Audio (telefon) | prywatny katalog aplikacji | do udanego uploadu |
-| Audio (serwer) | Azure Blob Storage `{senior_id}/{recording_id}.wav` | do przetworzenia sesji |
-| Transkrypt + znaczniki czasu słów | tylko worker (pamięć / katalog tymczasowy) | do końca zadania |
+| Audio (serwer) | Azure Blob Storage `{senior_id}/{recording_id}.wav` (albo dysk serwera, `VOICE_STORAGE_BACKEND=local`) | do przetworzenia sesji |
+| Kopia audio do przetwarzania | katalog tymczasowy workera | do końca przetwarzania sesji |
+| Transkrypt + znaczniki czasu słów | tylko pamięć workera, nigdy na dysku ani w logach | do końca przetwarzania sesji |
 | Cechy, wyniki, metadane | PostgreSQL, schemat `voice` | do wycofania zgody lub usunięcia konta (wygaśnięcie zgody ich nie usuwa) |
 | Historia zgód | PostgreSQL, `voice.consents` | dopóki jest konto (zostaje też po wycofaniu) |
 
@@ -189,7 +196,7 @@ Nazwy plików to losowe UUID nagrań, bez imion.
 
 ### Azure Blob Storage
 - **Region UE**, prywatny kontener bez anonimowego dostępu.
-- Reguła usuwania po 30 dniach jako zabezpieczenie na wypadek, gdyby usunięcie audio się nie udało.
+- Reguła cyklu życia kontenera: usuwanie po 30 dniach jako zabezpieczenie na wypadek, gdyby usunięcie audio się nie udało. Ustawiana w Azure, poza kodem; w kodzie to samo robi dzienne sprzątanie workera („Usuwanie danych”).
 - Backend i worker logują się do konta magazynu danymi z konfiguracji serwera (connection string albo tożsamość maszyny).
 
 ### Baza danych: istniejący PostgreSQL, schemat `voice`
@@ -220,7 +227,7 @@ erDiagram
         uuid id PK "seed w migracji"
         text task UK "SFT / PFT / CTD"
         int position UK "1–5"
-        text code "np. PFT_K"
+        text code "np. PFT_K, unikalny"
         text instruction_text
         jsonb params "kategoria / litera / image_key + jednostki"
         bool active
@@ -249,7 +256,7 @@ erDiagram
         uuid variant_id FK "zadanie wynika z wariantu"
         text storage_path "NULL przed uploadem i po usunięciu audio"
         float duration_s
-        text quality_status "OK / BAD"
+        text quality_status "OK / BAD: z telefonu, worker może obniżyć"
         text quality_reason
         timestamptz uploaded_at "NULL = nie wysłane"
         timestamptz files_deleted_at
@@ -257,8 +264,9 @@ erDiagram
     features {
         uuid id PK
         uuid recording_id FK,UK
-        text pipeline_version UK
-        jsonb features
+        text pipeline_version UK "np. pl-1.0.0-int16"
+        jsonb features "a1_*, a2_*, t1_*"
+        jsonb audio "długość, mowa, SNR: nie cechy modelu"
         timestamptz created_at
     }
     scores {
@@ -281,7 +289,7 @@ erDiagram
 - **Dlaczego JSONB, a nie kolumna na cechę:** lista cech może się zmieniać bez migracji. Normę liczymy przy odczycie z cech w `features` (§8), więc nie ma osobnej tabeli. Strukturę walidujemy w Pydantic.
 
 ### Usuwanie danych
-- **Po zakończeniu sesji** (`DONE`, `FAILED`, `EXPIRED`): worker usuwa audio ze Storage i lokalny transkrypt, ustawia `storage_path` na NULL oraz `files_deleted_at`.
+- **Po zakończeniu sesji** (`DONE`, `FAILED`): worker usuwa audio ze Storage, ustawia `storage_path` na NULL oraz `files_deleted_at`. Kopie w katalogu tymczasowym znikają już po przetworzeniu, a transkrypt nigdy nie trafia na dysk. Sesja `EXPIRED` nie ma audio.
 - **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki, z których liczy się norma) i pliki `{senior_id}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
 - **Usunięcie konta:** usunięcie seniora kasuje kaskadowo wszystkie wiersze `voice.*`, łącznie ze zgodami. Do tego pliki w Storage.
 - **Dzienne sprzątanie** (worker, `delete_orphaned_files`): usuwa pliki nagrań `{senior_id}/{recording_id}.wav` (i `.wav.part` przerwanego uploadu), do których nie odwołuje się żadne nagranie w bazie i które są starsze niż doba. To pliki po nieudanym usunięciu:

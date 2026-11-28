@@ -36,8 +36,8 @@ from app.services.voice_storage import delete_recording, list_stored_files
 MAX_ATTEMPTS = 3
 
 # PROCESSING for longer than this = the voice-worker died in the middle (killed, out of memory, the VM
-# restarted); a worker that is stopped gives its session back at once (release_session). Above the
-# longest normal session: 7-15 min on 12 cores, several times that on the 2 vCPU of the VM
+# restarted); a worker that is stopped gives its session back at once (release_session). Well above the
+# longest normal session: ~14 min on the 2 vCPU of the VM
 STALE_AFTER = timedelta(hours=2)
 
 MAX_ERROR_LENGTH = 1000

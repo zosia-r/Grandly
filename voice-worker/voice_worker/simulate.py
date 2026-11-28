@@ -14,8 +14,7 @@ Two terminals, from the repository root:
 
 The directory holds SFT.wav, PFT.wav and/or CTD.wav (16 kHz, mono, 16-bit); a missing task is skipped, as
 when the senior skips it. The session belongs to a simulated senior (created on the first run, its caregiver
-is voice-simulation@example.invalid), or to the senior given with --senior. --sex NONE: a senior without the
-sex set (features, no score).
+is voice-simulation@example.invalid), or to the senior given with --senior.
 """
 
 import argparse
@@ -49,7 +48,7 @@ FINAL_STATUSES = (VoiceSessionStatus.DONE, VoiceSessionStatus.FAILED)
 WAIT_POLL_SECONDS = 10
 
 
-async def simulated_senior(db, sex: Sex | None) -> Senior:
+async def simulated_senior(db, sex: Sex) -> Senior:
     """The simulated senior with the sex asked for, created on the first run."""
     caregiver = await db.scalar(select(Caregiver).where(Caregiver.firebase_uid == SIMULATION_UID))
     if caregiver is None:
@@ -71,7 +70,7 @@ async def simulated_senior(db, sex: Sex | None) -> Senior:
     return senior
 
 
-async def phone(samples: Path, senior_id: UUID | None, sex: Sex | None) -> tuple[UUID, dict[str, str]]:
+async def phone(samples: Path, senior_id: UUID | None, sex: Sex) -> tuple[UUID, dict[str, str]]:
     """The phone's part; returns the session id and the storage path of every uploaded recording."""
     async with AsyncSessionLocal() as db:
         if senior_id is None:
@@ -80,7 +79,7 @@ async def phone(samples: Path, senior_id: UUID | None, sex: Sex | None) -> tuple
             senior = await db.get(Senior, senior_id)
             if senior is None:
                 raise SystemExit(f"No senior {senior_id}")
-        print(f"Senior {senior.id}, sex {senior.sex.value if senior.sex else 'not set (no score)'}")
+        print(f"Senior {senior.id}, sex {senior.sex.value}")
 
         await voice_service.grant_consent(db, senior, VoiceConsentCreate(consent_text_version="simulation"))
         # The open session of an earlier, interrupted run is continued, as the phone does
@@ -190,7 +189,7 @@ async def report(session: VoiceSession, uploaded: dict[str, str]) -> None:
     await engine.dispose()
 
 
-async def main(samples: Path, senior_id: UUID | None, sex: Sex | None, timeout_s: int) -> None:
+async def main(samples: Path, senior_id: UUID | None, sex: Sex, timeout_s: int) -> None:
     session_id, uploaded = await phone(samples, senior_id, sex)
     session = await wait_for_worker(session_id, timeout_s)
     await report(session, uploaded)
@@ -200,9 +199,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("samples", type=Path, help="directory with SFT.wav, PFT.wav, CTD.wav")
     parser.add_argument("--senior", type=UUID, help="an existing senior instead of the simulated one")
-    parser.add_argument("--sex", choices=["FEMALE", "MALE", "NONE"], default="FEMALE",
-                        help="sex of the simulated senior; NONE = not set")
+    parser.add_argument("--sex", choices=["FEMALE", "MALE"], default="FEMALE", help="sex of the simulated senior")
     parser.add_argument("--timeout", type=int, default=45 * 60, help="how long to wait for the worker, in s")
     args = parser.parse_args()
-    sex = None if args.sex == "NONE" else Sex(args.sex)
-    asyncio.run(main(args.samples, args.senior, sex, args.timeout))
+    asyncio.run(main(args.samples, args.senior, Sex(args.sex), args.timeout))

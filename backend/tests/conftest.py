@@ -354,7 +354,7 @@ def make_senior(client, as_caregiver, make_caregiver):
     async def _make(caregiver_id: str | None = None, **overrides) -> dict:
         if caregiver_id is None:
             caregiver_id = (await make_caregiver())["id"]
-        payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
+        payload = {"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", **overrides}
 
         async with as_caregiver(caregiver_id):
             response = await client.post("/api/v1/seniors/", json=payload)

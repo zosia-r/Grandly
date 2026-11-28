@@ -3,8 +3,7 @@
 For each session (the database side is app.services.voice_processing):
 1. claim it (PROCESSING, one more attempt) and download its recordings to a temporary directory
 2. the pipeline (grandly_ml): features and quality of every recording
-3. the model: the session's probability, overall and per task; without the senior's sex (not set by the
-   caregiver) there is no score, only the features
+3. the model: the session's probability, overall and per task (with the senior's sex, which is required)
 4. write the results, DONE; then delete the recordings from the storage
 
 A failure puts the session back in the queue, FAILED after the 3rd attempt; a missing recording fails it
@@ -161,12 +160,7 @@ class Worker:
                 saved = await save_results(db, claimed, self.pipeline.version, results, score)
             if saved:
                 # Not the score itself: the log goes to the Deploy action's log too (deploy/update.sh)
-                logger.info(
-                    "Session %s done in %.0f s: %s",
-                    claimed.id,
-                    time.monotonic() - started,
-                    "score saved" if score else "no score",
-                )
+                logger.info("Session %s done in %.0f s", claimed.id, time.monotonic() - started)
             else:
                 logger.warning("Session %s was deleted or taken back meanwhile; results dropped", claimed.id)
 
@@ -190,7 +184,7 @@ class Worker:
             raise Stopped
         return task.result()
 
-    async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore | None]:
+    async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore]:
         from grandly_ml.pipeline import Recording, json_safe
 
         if not claimed.recordings:
@@ -219,10 +213,6 @@ class Worker:
             )
             for queued, output in zip(claimed.recordings, outputs)
         ]
-
-        if claimed.sex is None:
-            logger.warning("Session %s: the senior's sex is not set, no score (features saved)", claimed.id)
-            return results, None
 
         # The model gets the features as the pipeline returned them (NaN, not None: imputed inside)
         prediction = self.model.predict(

@@ -53,7 +53,7 @@ async def variants(db) -> dict[VoiceTask, VoiceTaskVariant]:
 
 @pytest.fixture
 def add_senior(db, make_caregiver):
-    async def _add(sex: Sex | None = Sex.FEMALE) -> Senior:
+    async def _add(sex: Sex = Sex.FEMALE) -> Senior:
         caregiver = await make_caregiver()
         senior = Senior(caregiver_id=UUID(caregiver["id"]), first_name="Jan", last_name="Kowalski", sex=sex)
         db.add(senior)
@@ -155,12 +155,6 @@ async def test_claim_returns_none_when_nothing_is_queued(db, add_session):
     await add_session(status=VoiceSessionStatus.FAILED)
 
     assert await claim_next_session(db, NOW) is None
-
-
-async def test_claim_without_sex_set(db, add_session, add_senior):
-    await add_session(senior=await add_senior(sex=None))
-
-    assert (await claim_next_session(db, NOW)).sex is None
 
 
 async def test_claim_skips_a_session_another_worker_holds(db, engine, add_session):

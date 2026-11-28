@@ -61,8 +61,8 @@ class ClaimedSession:
     id: UUID
     # attempts after the claim: identifies this claim when the results are written
     attempt: int
-    # FEMALE / MALE; None when the caregiver has not set it (the model needs it)
-    sex: str | None
+    # FEMALE / MALE (the model needs it)
+    sex: str
     # SFT, PFT, CTD order; only the uploaded ones
     recordings: list[QueuedRecording]
 
@@ -127,7 +127,7 @@ async def claim_next_session(db: AsyncSession, now: datetime) -> ClaimedSession 
     claimed = ClaimedSession(
         id=session.id,
         attempt=session.attempts,
-        sex=sex.value if sex is not None else None,
+        sex=sex.value,
         recordings=recordings,
     )
     await db.commit()
@@ -141,7 +141,7 @@ async def save_results(
     results: list[RecordingResult],
     score: SessionScore | None,
 ) -> bool:
-    """Write the features of every recording and the score (None: no score, e.g. sex not set),
+    """Write the features of every recording and the score (None: no score),
     and mark the session DONE. False, with nothing written, when the session is no longer this claim.
 
     The worker's quality check can only lower the phone's one: BAD from either stays BAD.

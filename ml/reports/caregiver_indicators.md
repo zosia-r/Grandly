@@ -85,7 +85,7 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | `summary[].state` | stan z najnowszej poprawnej wartości: to jest opis na kafelku |
 | `summary[].sessions_to_calibrate` | ile poprawnych wartości jeszcze brakuje, np. „poznajemy zwykły poziom: jeszcze 2 ćwiczenia” |
 | `sessions[].status` | `QUEUED` / `PROCESSING`: wyniki za kilka minut; `FAILED`: nie udało się przetworzyć; `DONE` |
-| `sessions[].overall` | `null` bez wyniku modelu (np. nie ustawiono płci seniora) albo gdy któreś nagranie było złej jakości |
+| `sessions[].overall` | `null`, gdy sesja nie ma jeszcze wyniku modelu (`QUEUED`, `PROCESSING`, `FAILED`) albo któreś nagranie było złej jakości. Model potrzebuje płci seniora, dlatego jest ona obowiązkowa |
 | `tasks[]` | tylko wysłane zadania, w kolejności SFT, PFT, CTD |
 | `tasks[].variant_code` | np. `PFT_L`, `CTD_PICNIC`; nazwę wariantu tłumaczy front (panel ma PL i EN) |
 | `tasks[].quality_status` | `null` w trakcie przetwarzania; `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |

@@ -1,7 +1,12 @@
-package pl.zpi.seniorassistant.feature.start.photos.greetingCard
+package pl.zpi.seniorassistant.feature.start.photos.picker
 
 import android.Manifest
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Telephony
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +59,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
@@ -62,7 +69,7 @@ import pl.zpi.seniorassistant.feature.start.photos.PhotosTopBar
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
-internal fun ContactPickerPane(
+fun ContactPickerPane(
     state: ContactPickerState,
     onBackClick: () -> Unit,
     onContactToggled: (String) -> Unit,
@@ -70,21 +77,46 @@ internal fun ContactPickerPane(
     onPermissionGranted: () -> Unit
 ) {
     val context = LocalContext.current
-    var hasPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
-                PackageManager.PERMISSION_GRANTED
-        )
+    var hasPermission by remember { mutableStateOf(hasContactsPermission(context)) }
+    var canSendSms by remember { mutableStateOf(isSmsSendingAllowed(context)) }
+
+    fun refreshPermissions() {
+        val hadContacts = hasPermission
+        hasPermission = hasContactsPermission(context)
+        canSendSms = isSmsSendingAllowed(context)
+        if (!hadContacts && hasPermission) onPermissionGranted()
     }
+
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasPermission = granted
-        if (granted) onPermissionGranted()
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        refreshPermissions()
+    }
+
+    fun requestMissingPermissions() {
+        val missing = listOf(Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS)
+            .filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
+    }
+
+    val defaultSmsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        refreshPermissions()
+        requestMissingPermissions()
+    }
+
+    fun requestSmsAccess() {
+        val intent = if (isDefaultSmsApp(context)) null else defaultSmsIntent(context)
+        if (intent != null) defaultSmsLauncher.launch(intent) else requestMissingPermissions()
     }
 
     LaunchedEffect(Unit) {
-        if (!hasPermission) permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+        if (!canSendSms) requestSmsAccess() else if (!hasPermission) requestMissingPermissions()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        refreshPermissions()
     }
 
     BackHandler(onBack = onBackClick)
@@ -105,7 +137,22 @@ internal fun ContactPickerPane(
             contentAlignment = Alignment.Center
         ) {
             when {
-                !hasPermission -> Button(onClick = { permissionLauncher.launch(Manifest.permission.READ_CONTACTS) }) {
+                !canSendSms -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.contacts_pick_sms_permission_needed),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { requestSmsAccess() }) {
+                        Text(stringResource(R.string.btn_allow_sms), fontSize = 18.sp)
+                    }
+                }
+                !hasPermission -> Button(onClick = { requestMissingPermissions() }) {
                     Text(stringResource(R.string.btn_allow_contacts), fontSize = 18.sp)
                 }
                 state.isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -134,7 +181,7 @@ internal fun ContactPickerPane(
         Spacer(modifier = Modifier.height(12.dp))
         ElevatedButton(
             onClick = onSendClick,
-            enabled = state.selectedNumbers.isNotEmpty() && !state.isSending,
+            enabled = canSendSms && state.selectedNumbers.isNotEmpty() && !state.isSending,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp),
@@ -165,6 +212,30 @@ internal fun ContactPickerPane(
         }
     }
 }
+
+private fun hasContactsPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+private fun isDefaultSmsApp(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) ?: false
+    } else {
+        Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    }
+
+private fun isSmsSendingAllowed(context: Context): Boolean =
+    isDefaultSmsApp(context) &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+
+private fun defaultSmsIntent(context: Context): Intent? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        context.getSystemService(RoleManager::class.java)
+            ?.takeIf { it.isRoleAvailable(RoleManager.ROLE_SMS) }
+            ?.createRequestRoleIntent(RoleManager.ROLE_SMS)
+    } else {
+        Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+            .putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, context.packageName)
+    }
 
 @Composable
 private fun SelectableContactRow(

@@ -2,7 +2,8 @@ package pl.zpi.seniorassistant.feature.start.photos.greetingCard
 
 import android.net.Uri
 import pl.zpi.seniorassistant.core.network.GreetingCategory
-import pl.zpi.seniorassistant.data.model.SeniorContact
+import pl.zpi.seniorassistant.feature.start.photos.picker.CardSendResult
+import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerState
 
 enum class GreetingCardError {
     LIMIT_REACHED,
@@ -17,18 +18,6 @@ sealed interface GreetingCardStatus {
     data class Done(val uri: Uri): GreetingCardStatus
     data class Failed(val error: GreetingCardError): GreetingCardStatus
 }
-
-sealed interface CardSendResult {
-    data class Sent(val count: Int) : CardSendResult
-    object Failed : CardSendResult
-}
-
-data class ContactPickerState(
-    val contacts: List<SeniorContact> = emptyList(),
-    val selectedNumbers: Set<String> = emptySet(),
-    val isLoading: Boolean = true,
-    val isSending: Boolean = false
-)
 
 data class GreetingCardUiState(
     val category: GreetingCategory? = null,

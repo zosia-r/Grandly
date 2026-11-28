@@ -52,12 +52,12 @@ class SeniorSessionTest {
     }
 
     @Test
-    fun seniorId_uidWithoutPrefix_isReturnedUnchanged() {
+    fun seniorId_uidWithoutPrefix_returnsNull() {
         val user = mockk<FirebaseUser>()
         every { user.uid } returns "3f2b7c1e"
         every { firebaseAuth.currentUser } returns user
 
-        assertEquals("3f2b7c1e", session.seniorId())
+        assertNull(session.seniorId())
     }
 
     @Test

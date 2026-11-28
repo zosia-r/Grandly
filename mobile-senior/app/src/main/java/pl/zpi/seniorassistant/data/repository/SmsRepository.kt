@@ -5,6 +5,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import pl.zpi.seniorassistant.core.utils.PhoneUtils
 import pl.zpi.seniorassistant.data.model.SmsMessage
 import javax.inject.Inject
 
@@ -45,13 +46,19 @@ class SmsRepository @Inject constructor(
         val cleanDigits = phoneNumber.replace(Regex("\\D"), "")
         val lastDigits = if (cleanDigits.length > 9) cleanDigits.takeLast(9) else cleanDigits
 
-        val selection = if (lastDigits.isNotEmpty()) {
-            "${android.provider.Telephony.Sms.ADDRESS} LIKE ?"
-        } else null
+        val isAlphanumeric = PhoneUtils.isAlphanumericSender(phoneNumber)
 
-        val selectionArgs = if (lastDigits.isNotEmpty()) {
-            arrayOf("%$lastDigits%")
-        } else null
+        val selection = when {
+            isAlphanumeric -> "${android.provider.Telephony.Sms.ADDRESS} = ? COLLATE NOCASE"
+            lastDigits.isNotEmpty() -> "${android.provider.Telephony.Sms.ADDRESS} LIKE ?"
+            else -> null
+        }
+
+        val selectionArgs = when {
+            isAlphanumeric -> arrayOf(phoneNumber.trim())
+            lastDigits.isNotEmpty() -> arrayOf("%$lastDigits%")
+            else -> null
+        }
 
         val cursor = context.contentResolver.query(
             android.provider.Telephony.Sms.CONTENT_URI,
@@ -76,7 +83,7 @@ class SmsRepository @Inject constructor(
 
             while (it.moveToNext()) {
                 val senderAddress = it.getString(addressIdx) ?: ""
-                if (pl.zpi.seniorassistant.core.utils.PhoneUtils.isSamePhoneNumber(senderAddress, phoneNumber)) {
+                if (PhoneUtils.isSamePhoneNumber(senderAddress, phoneNumber)) {
                     val type = it.getInt(typeIdx)
                     messages.add(
                         SmsMessage(

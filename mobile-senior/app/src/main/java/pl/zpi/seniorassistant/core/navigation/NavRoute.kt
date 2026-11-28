@@ -41,6 +41,10 @@ sealed class NavRoute(val route: String) {
         fun createRoute(reminderId: Long): String = "reminder_confirmation/$reminderId"
     }
 
+    object CalendarConfirmation : NavRoute("calendar_confirmation/{eventId}") {
+        fun createRoute(eventId: Long): String = "calendar_confirmation/$eventId"
+    }
+
     object CallConfirmation : NavRoute("call_confirmation/{contactName}/{contactNumber}?contactId={contactId}") {
         fun createRoute(name: String, number: String, contactId: Long = 0L): String {
             val safeName = android.net.Uri.encode(name)

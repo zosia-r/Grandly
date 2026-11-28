@@ -61,6 +61,7 @@ internal fun normalizePairingCode(raw: String): String? {
 @Composable
 fun QRScannerScreen(
     onPaired: () -> Unit,
+    onSkipped: () -> Unit,
     viewModel: PairingViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -83,6 +84,7 @@ fun QRScannerScreen(
     }
 
     var manualCode by remember { mutableStateOf("") }
+    var showSkipInfo by remember { mutableStateOf(false) }
 
     QRScannerContent(
         hasCameraPermission = hasCameraPermission,
@@ -91,6 +93,7 @@ fun QRScannerScreen(
         manualCode = manualCode,
         onManualCodeChange = { manualCode = it },
         onManualSubmit = { normalizePairingCode(manualCode)?.let(viewModel::onCodeTyped) },
+        onSkipClick = { showSkipInfo = true },
         camera = { modifier ->
             QrCameraPreview(
                 onQrValue = { value -> normalizePairingCode(value)?.let(viewModel::onCodeScanned) },
@@ -106,6 +109,20 @@ fun QRScannerScreen(
                 onPaired()
             }
         )
+    }
+
+    if (showSkipInfo) {
+        SkipPairingInfoDialog(
+            onConfirm = {
+                showSkipInfo = false
+                viewModel.onSkipPairing()
+            },
+            onDismiss = { showSkipInfo = false }
+        )
+    }
+
+    LaunchedEffect(pairingState) {
+        if (pairingState is PairingState.Standalone) onSkipped()
     }
 }
 
@@ -157,8 +174,72 @@ private fun PairedDialog(onContinue: () -> Unit) {
 }
 
 @Composable
+private fun SkipPairingInfoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.skip_pairing_info),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                lineHeight = 28.sp
+            )
+        },
+        confirmButton = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ElevatedButton(
+                    onClick = onConfirm,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.btn_ok),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(
+                        text = stringResource(R.string.btn_cancel),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+    )
+}
+
+@Composable
 private fun PairingStatus(pairingState: PairingState) {
     when (pairingState) {
+        PairingState.CreatingAccount -> Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+
         PairingState.Connecting -> Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +287,7 @@ private fun PairingStatus(pairingState: PairingState) {
             }
         }
 
-        PairingState.Scanning, PairingState.Paired -> Unit
+        PairingState.Scanning, PairingState.Paired, PairingState.Standalone -> Unit
     }
 }
 
@@ -218,10 +299,12 @@ private fun QRScannerContent(
     manualCode: String,
     onManualCodeChange: (String) -> Unit,
     onManualSubmit: () -> Unit,
+    onSkipClick: () -> Unit,
     camera: @Composable (Modifier) -> Unit
 ) {
     val isManualCodeValid = normalizePairingCode(manualCode) != null
-    val canSubmit = isManualCodeValid && pairingState != PairingState.Connecting
+    val isBusy = pairingState == PairingState.Connecting || pairingState == PairingState.CreatingAccount
+    val canSubmit = isManualCodeValid && !isBusy
     // Only once the whole code is typed in, so the senior is not warned mid-typing
     val showManualCodeError = !isManualCodeValid &&
         manualCode.count { !it.isWhitespace() && it != '-' } >= PAIRING_CODE_LENGTH
@@ -230,6 +313,7 @@ private fun QRScannerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
     ) {
         Column(
             modifier = Modifier
@@ -313,7 +397,7 @@ private fun QRScannerContent(
                 }
             }
 
-            if (pairingState is PairingState.Connecting || pairingState is PairingState.Failed) {
+            if (isBusy || pairingState is PairingState.Failed) {
                 Spacer(modifier = Modifier.height(16.dp))
                 PairingStatus(pairingState)
             }
@@ -398,6 +482,25 @@ private fun QRScannerContent(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onSkipClick,
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 72.dp),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Text(
+                    text = stringResource(R.string.btn_skip_pairing),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import pl.zpi.seniorassistant.data.model.SmsMessage
 import pl.zpi.seniorassistant.data.repository.ContactsRepository
+import pl.zpi.seniorassistant.data.repository.MmsRepository
 import pl.zpi.seniorassistant.data.repository.SmsRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,6 +31,8 @@ class CallViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val contactsRepository = mockk<ContactsRepository>()
     private val smsRepository = mockk<SmsRepository>()
+
+    private val mmsRepository = mockk<MmsRepository>()
 
     @Before
     fun setUp() {
@@ -41,7 +44,7 @@ class CallViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = CallViewModel(contactsRepository, smsRepository)
+    private fun viewModel() = CallViewModel(contactsRepository, smsRepository, mmsRepository)
 
     @Test
     fun initialState_isEmpty() {

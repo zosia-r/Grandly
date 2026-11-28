@@ -15,7 +15,7 @@ class VoiceReminderViewModel @Inject constructor(
     private val repository: VoiceReminderRepository
 ) : ViewModel() {
 
-    private val _isDue = MutableStateFlow(VOICE_ALWAYS_AVAILABLE_FOR_TESTING)
+    private val _isDue = MutableStateFlow(false)
     val isDue: StateFlow<Boolean> = _isDue.asStateFlow()
 
     init {

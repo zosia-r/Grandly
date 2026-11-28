@@ -1,6 +1,8 @@
 package pl.zpi.seniorassistant.feature.start
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
@@ -21,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.SeniorActionCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
@@ -29,10 +32,11 @@ fun StartScreen(
     onSmsClick: () -> Unit,
     onPhotosClick: () -> Unit,
     onSosClick: () -> Unit,
+    onConnectCaregiverClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StartViewModel = hiltViewModel()
 ) {
-    val seniorName by viewModel.seniorName.collectAsState()
+    val isStandalone by viewModel.standalone.collectAsState()
 
     Column(
         modifier = modifier
@@ -41,16 +45,6 @@ fun StartScreen(
             .padding(bottom = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(24.dp))
-
-        seniorName?.let { name ->
-            Text(
-                text = name,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-        }
 
         Text(
             text = stringResource(id = R.string.title_communication),
@@ -89,18 +83,38 @@ fun StartScreen(
             icon = Icons.Default.PhotoCamera,
             iconTint = MaterialTheme.colorScheme.secondary,
             onClick = onPhotosClick,
-            modifier = Modifier.fillMaxWidth().weight(0.5f)
+            modifier = Modifier.fillMaxWidth().weight(if (isStandalone) 1f else 0.5f)
         )
-        Spacer(modifier = Modifier.height(16.dp))
 
-        SeniorActionCard(
-            title = stringResource(id = R.string.btn_sos),
-            icon = Icons.Default.Warning,
-            iconTint = MaterialTheme.seniorColors.red.strong,
-            onClick = onSosClick,
-            containerColor = MaterialTheme.seniorColors.red.soft,
-            borderColor = MaterialTheme.seniorColors.red.strong,
-            modifier = Modifier.fillMaxWidth().weight(0.5f)
-        )
+        if (isStandalone) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onConnectCaregiverClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Text(
+                    text = stringResource(R.string.btn_connect_caregiver),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SeniorActionCard(
+                title = stringResource(id = R.string.btn_sos),
+                icon = Icons.Default.Warning,
+                iconTint = MaterialTheme.seniorColors.red.strong,
+                onClick = onSosClick,
+                containerColor = MaterialTheme.seniorColors.red.soft,
+                borderColor = MaterialTheme.seniorColors.red.strong,
+                modifier = Modifier.fillMaxWidth().weight(0.5f)
+            )
+        }
     }
 }

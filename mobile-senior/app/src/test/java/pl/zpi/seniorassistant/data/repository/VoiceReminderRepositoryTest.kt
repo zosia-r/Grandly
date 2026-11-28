@@ -19,6 +19,7 @@ import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
+import io.mockk.every
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -27,13 +28,17 @@ class VoiceReminderRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val voiceRepository = mockk<VoiceRepository>()
 
+    private val session = mockk<SeniorSession> {
+        every { isStandalone() } returns false
+    }
+
     private val saturday = LocalDate.of(2026, 11, 14)
 
     private fun clockAt(date: LocalDate): Clock =
         Clock.fixed(date.atTime(10, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
 
     private fun repositoryAt(date: LocalDate) =
-        VoiceReminderRepository(context, clockAt(date), voiceRepository)
+        VoiceReminderRepository(context, clockAt(date), voiceRepository, session)
 
     private fun availability(available: Boolean, reason: String? = null) =
         VoiceAvailabilityDto(available, reason, null, null)
@@ -108,4 +113,12 @@ class VoiceReminderRepositoryTest {
         assertFalse(repositoryAt(saturday.plusDays(5)).isDue())
         assertTrue(repositoryAt(saturday.plusDays(7)).isDue())
     }
+
+    @Test
+    fun standalone_isNeverDue() = runTest {
+        every { session.isStandalone() } returns true
+
+        assertFalse(repositoryAt(saturday).isDue())
+    }
+
 }

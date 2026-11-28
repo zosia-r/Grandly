@@ -26,6 +26,7 @@ import pl.zpi.seniorassistant.feature.start.sms.SmsConversationScreen
 import pl.zpi.seniorassistant.feature.start.sms.SmsScreen
 import pl.zpi.seniorassistant.feature.start.StartScreen
 import pl.zpi.seniorassistant.feature.calendar.CalendarScreen
+import pl.zpi.seniorassistant.feature.calendar.CalendarConfirmationScreen
 import pl.zpi.seniorassistant.feature.start.photos.PHOTO_ID_ARG
 import pl.zpi.seniorassistant.feature.start.photos.PhotosCameraScreen
 import pl.zpi.seniorassistant.feature.start.photos.PhotosFullscreenScreen
@@ -59,7 +60,7 @@ fun SeniorNavHost(
         }
 
         composable(NavRoute.Pairing.route) {
-            QRScannerScreen(onPaired = onPaired)
+            QRScannerScreen(onPaired = onPaired, onSkipped = onPaired)
         }
 
         composable(NavRoute.Start.route) {
@@ -67,7 +68,8 @@ fun SeniorNavHost(
                 onCallClick = { navController.navigate(NavRoute.Call.route) },
                 onSmsClick = { navController.navigate(NavRoute.Sms.route) },
                 onPhotosClick = { navController.navigate(NavRoute.Photos.route) },
-                onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) }
+                onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) },
+                onConnectCaregiverClick = { navController.navigate(NavRoute.Pairing.route) }
             )
         }
 
@@ -233,11 +235,26 @@ fun SeniorNavHost(
             )
         }
 
+        composable(
+            route = NavRoute.CalendarConfirmation.route,
+            arguments = listOf(navArgument("eventId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val eventId = backStackEntry.arguments?.getLong("eventId") ?: 0L
+            CalendarConfirmationScreen(
+                eventId = eventId,
+                onBackClick = { navController.popBackStack() },
+                onActionDone = { navController.popBackStack() }
+            )
+        }
+
         composable(NavRoute.Calendar.route) {
             CalendarScreen(
                 onAddEventClick = { navController.navigate(NavRoute.AddEvent.createRoute()) },
                 onDayClick = { date ->
                     navController.navigate(NavRoute.AddEvent.createRoute(date))
+                },
+                onEventClick = { eventId ->
+                    navController.navigate(NavRoute.CalendarConfirmation.createRoute(eventId))
                 }
             )
         }

@@ -36,8 +36,15 @@ class PhotosManifestPermissionsTest {
     }
 
     @Test
-    fun writeStoragePermissions_areNotRequested() {
-        assertEquals(null, permissionTag("WRITE_EXTERNAL_STORAGE"))
+    fun writeExternalStorage_isDeclaredOnlyForAndroid9AndOlder() {
+        val tag = permissionTag("WRITE_EXTERNAL_STORAGE")
+
+        assertNotNull("WRITE_EXTERNAL_STORAGE brakuje w manifeście", tag)
+        assertTrue(tag!!.contains("android:maxSdkVersion=\"28\""))
+    }
+
+    @Test
+    fun manageExternalStorage_isNotRequested() {
         assertEquals(null, permissionTag("MANAGE_EXTERNAL_STORAGE"))
     }
 }

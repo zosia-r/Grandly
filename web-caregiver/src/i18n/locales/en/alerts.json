@@ -41,5 +41,6 @@
     "late": "The task “{{task}}” scheduled for {{time}} was confirmed late.",
     "scheduledAt": "Scheduled for: {{time}}",
     "completedAt": "Confirmed: {{time}}"
-  }
+  },
+  "loadMore": "Show more"
 }

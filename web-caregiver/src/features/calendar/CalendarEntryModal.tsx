@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, AlignLeft, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
+import { Activity, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
 import {
   Modal,
   FormField,
   TextInput,
-  TextArea,
-  TimePicker,
+  TimeInput,
+  errorTextClass,
   SegmentedControl,
   OptionCardGroup,
   Dropdown,
@@ -23,11 +23,9 @@ import { DatePicker } from './DatePicker';
 import { useCalendar } from './calendar-context';
 import { useSeniors } from '../seniors/seniors-context';
 import {
-  ENTRY_DESCRIPTION_MAX_LENGTH,
   ENTRY_TITLE_MAX_LENGTH,
   sanitizeMultilineText,
   sanitizeText,
-  validateEntryDescription,
   validateEntryTitle,
 } from '../../validation/text';
 import {
@@ -78,7 +76,15 @@ const REMINDER_TYPE_ICON: Record<ReminderType, ReactNode> = {
 };
 
 const subLabelClass = 'mb-1.5 block text-[13px] font-medium text-slate-600';
-const subErrorClass = 'mt-1.5 text-xs font-medium text-[#6B4D8C]';
+const subErrorClass = `mt-1.5 ${errorTextClass}`;
+
+const shakeKeyframes = `
+@keyframes form-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+`;
 
 // The recurrence fields start from the entry's rule, or from the defaults when it is one-time or not known
 const recurrenceDefaults = (rrule: string | null): RecurrenceInput => ({
@@ -121,7 +127,6 @@ export const CalendarEntryModal = ({
   const [initialRecurrence] = useState(() => recurrenceDefaults(initialValues.rrule));
   const [kind, setKind] = useState<EntryKind>(initialValues.kind);
   const [title, setTitle] = useState(initialValues.title);
-  const [description, setDescription] = useState(initialValues.description);
   const [date, setDate] = useState(initialValues.date);
   const [time, setTime] = useState(initialValues.time);
   const [eventType, setEventType] = useState<EventType>(initialValues.eventType);
@@ -137,6 +142,9 @@ export const CalendarEntryModal = ({
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Bumped on every rejected save: shakes the button and moves to the first error
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const isAllDay = categories.find((c) => c.code === entryCategoryCode({ kind, eventType, reminderType }))?.all_day ?? false;
 
@@ -170,7 +178,6 @@ export const CalendarEntryModal = ({
 
   const errors = {
     title: validateEntryTitle(title),
-    description: validateEntryDescription(description),
     date: validateEntryDate({ date, timeZone, now, allowPast: allowPastDate }),
     time: validateEntryTime({ date, time, isAllDay, timeZone, now, allowPast: startUnchanged }),
   };
@@ -180,7 +187,6 @@ export const CalendarEntryModal = ({
   const hasError = Object.values(errors).some(Boolean) || Object.values(recurrenceErrors).some(Boolean);
   const showError = (field: keyof typeof errors) => (submitted ? errors[field] : undefined);
   const titleError = showError('title');
-  const descriptionError = showError('description');
   const dateError = showError('date');
   const timeError = showError('time');
   const showRecurrenceError = (field: keyof typeof recurrenceErrors) => (submitted ? recurrenceErrors[field] : undefined);
@@ -195,7 +201,10 @@ export const CalendarEntryModal = ({
     const submitTime = currentTime();
     setNow(submitTime);
     const timeNowError = validateEntryTime({ date, time, isAllDay, timeZone, now: submitTime, allowPast: startUnchanged });
-    if (hasError || timeNowError) return;
+    if (hasError || timeNowError) {
+      setFailedAttempts((n) => n + 1);
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -203,7 +212,8 @@ export const CalendarEntryModal = ({
       await onSubmit({
         kind,
         title: sanitizeText(title),
-        description: sanitizeMultilineText(description),
+        // The form no longer edits the description: an existing one is kept as it was
+        description: sanitizeMultilineText(initialValues.description),
         date,
         time: isAllDay ? ALL_DAY_TIME : time,
         eventType,
@@ -220,9 +230,19 @@ export const CalendarEntryModal = ({
     }
   };
 
+  useEffect(() => {
+    if (failedAttempts === 0) return;
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    firstInvalid?.focus({ preventScroll: true });
+  }, [failedAttempts]);
+
+  const showErrorSummary = submitted && hasError;
+
   return (
     <Modal onClose={onClose} maxWidth="max-w-2xl" contentClassName="p-8">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <style>{shakeKeyframes}</style>
         <div className="text-center">
           <h2 className="text-2xl font-bold text-[#3A1A5C]">{heading}</h2>
           <p className="text-sm text-gray-400 mt-1">{subheading}</p>
@@ -236,23 +256,19 @@ export const CalendarEntryModal = ({
           <TextInput invalid={!!titleError} maxLength={ENTRY_TITLE_MAX_LENGTH} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('form.titlePlaceholder')} />
         </FormField>
 
-        <FormField label={t('form.description')} icon={<AlignLeft size={18} />} error={descriptionError}>
-          <TextArea
-            rows={3}
-            invalid={!!descriptionError}
-            maxLength={ENTRY_DESCRIPTION_MAX_LENGTH}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t('form.descriptionPlaceholder')}
-          />
-        </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <FormField label={t('form.date')} icon={<CalendarDays size={18} />} error={dateError}>
             <DatePicker invalid={!!dateError} value={date} onChange={setDate} minDate={minDate} maxDate={maxDate} />
           </FormField>
           <FormField label={t('form.time')} icon={<Clock size={18} />} error={timeError}>
-            <TimePicker invalid={!!timeError} value={isAllDay ? '' : time} onChange={setTime} disabled={isAllDay} />
+            <TimeInput
+              invalid={!!timeError}
+              value={isAllDay ? '' : time}
+              onChange={setTime}
+              disabled={isAllDay}
+              aria-label={t('form.time')}
+            />
             {/* Set by the category: the backend has no all-day flag per entry */}
             {isAllDay && <span className="text-xs text-slate-500">{t('allDay')}</span>}
           </FormField>
@@ -373,6 +389,12 @@ export const CalendarEntryModal = ({
           </div>
         </div>
 
+        {showErrorSummary && (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-700">
+            {t('form.fixErrors')}
+          </p>
+        )}
+
         {submitError && (
           <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
             {submitError}
@@ -382,7 +404,12 @@ export const CalendarEntryModal = ({
         <div className="flex items-center justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
           {footerStart && <div className="mr-auto">{footerStart}</div>}
           <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>
-          <PrimaryButton type="submit" disabled={isSubmitting}>
+          <PrimaryButton
+            key={failedAttempts}
+            type="submit"
+            disabled={isSubmitting}
+            className={failedAttempts > 0 ? 'animate-[form-shake_400ms_ease-in-out] motion-reduce:animate-none' : ''}
+          >
             {isSubmitting ? t('common:saving') : t('common:save')}
           </PrimaryButton>
         </div>

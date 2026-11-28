@@ -4,8 +4,13 @@ import type { PushStatus } from './usePushNotifications';
 
 interface AlertsContextValue {
   alerts: AlertItem[];
+  // Unread alerts in total, also those on pages that are not loaded yet
+  unreadCount: number;
   loading: boolean;
   error: string | null;
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMore: () => void;
   reload: () => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;

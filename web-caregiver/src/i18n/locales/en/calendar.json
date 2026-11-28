@@ -49,14 +49,13 @@
   "form": {
     "title": "Title",
     "titlePlaceholder": "Enter a title",
-    "description": "Description",
-    "descriptionPlaceholder": "Add a description",
     "date": "Date",
     "datePlaceholder": "Choose a date",
     "time": "Time",
     "eventType": "Event type",
     "reminderType": "Reminder type",
-    "saveError": "Could not save. Please try again."
+    "saveError": "Could not save. Please try again.",
+    "fixErrors": "Fix the highlighted fields to save."
   },
   "recurrence": {
     "toggle": "Repeats?",

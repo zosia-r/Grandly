@@ -29,5 +29,25 @@
     ],
     "reauth": "Zaloguj się ponownie, aby potwierdzić usunięcie konta.",
     "error": "Nie udało się usunąć konta. Spróbuj ponownie."
+  },
+  "onboarding": {
+    "title": "Witaj w Grandly!",
+    "intro": "Dwa szybkie kroki, aby nie przegapić, gdy podopieczny będzie potrzebował pomocy.",
+    "skip": "Pomiń",
+    "push": {
+      "title": "Powiadomienia push",
+      "text": "Dzięki nim od razu zobaczysz alerty SOS oraz inne ważne zdarzenia, np. gdy podopieczny nie weźmie leków.",
+      "enable": "Włącz powiadomienia",
+      "enabled": "Powiadomienia włączone",
+      "denied": "Powiadomienia są zablokowane w przeglądarce. Możesz je odblokować w ustawieniach strony.",
+      "unsupported": "Ta przeglądarka nie obsługuje powiadomień push.",
+      "canTurnOff": "W każdej chwili możesz je wyłączyć, klikając swój profil w prawym górnym rogu."
+    },
+    "phone": {
+      "title": "Twój numer telefonu",
+      "text": "Gdy podopieczny naciśnie przycisk SOS, jego telefon zadzwoni na ten numer."
+    },
+    "pushOnlyTitle": "Włącz powiadomienia",
+    "later": "Później"
   }
 }

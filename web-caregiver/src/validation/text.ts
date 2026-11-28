@@ -1,12 +1,10 @@
 // Text validation shared by the forms. Returns a message in the current language, or undefined when the value is valid.
 import { i18n } from '../i18n';
 
-export const PERSON_NAME_MIN_LENGTH = 2;
 export const PERSON_NAME_MAX_LENGTH = 100;
 export const ENTRY_TITLE_MIN_LENGTH = 2;
 // Limits of ReminderCreate on the backend
 export const ENTRY_TITLE_MAX_LENGTH = 255;
-export const ENTRY_DESCRIPTION_MAX_LENGTH = 2000;
 // Room for a 15-digit number with spaces, e.g. "+48 600 000 000"
 export const PHONE_INPUT_MAX_LENGTH = 20;
 
@@ -40,13 +38,11 @@ export const validatePersonName = (value: string, field: PersonNameField): strin
   const name = sanitizeText(value);
   if (!name) return i18n.t(`validation:${field}.required`);
   if (!PERSON_NAME_PATTERN.test(name)) return i18n.t(`validation:${field}.pattern`);
-  if (name.length < PERSON_NAME_MIN_LENGTH) return i18n.t(`validation:${field}.tooShort`, { count: PERSON_NAME_MIN_LENGTH });
   if (name.length > PERSON_NAME_MAX_LENGTH) return i18n.t(`validation:${field}.tooLong`, { count: PERSON_NAME_MAX_LENGTH });
   return undefined;
 };
 
 const ENTRY_ALLOWED_CHARS = /^[\p{L}\p{N} .,:;!?()\-–'"„”/+%]*$/u;
-const ENTRY_ALLOWED_CHARS_MULTILINE = /^[\p{L}\p{N} \n.,:;!?()\-–'"„”/+%]*$/u;
 
 export const validateEntryTitle = (value: string): string | undefined => {
   const title = sanitizeText(value);
@@ -54,12 +50,5 @@ export const validateEntryTitle = (value: string): string | undefined => {
   if (!ENTRY_ALLOWED_CHARS.test(title)) return i18n.t('validation:entryTitle.pattern');
   if (title.length < ENTRY_TITLE_MIN_LENGTH) return i18n.t('validation:entryTitle.tooShort', { count: ENTRY_TITLE_MIN_LENGTH });
   if (title.length > ENTRY_TITLE_MAX_LENGTH) return i18n.t('validation:entryTitle.tooLong', { count: ENTRY_TITLE_MAX_LENGTH });
-  return undefined;
-};
-
-export const validateEntryDescription = (value: string): string | undefined => {
-  const description = sanitizeMultilineText(value);
-  if (!ENTRY_ALLOWED_CHARS_MULTILINE.test(description)) return i18n.t('validation:entryDescription.pattern');
-  if (description.length > ENTRY_DESCRIPTION_MAX_LENGTH) return i18n.t('validation:entryDescription.tooLong', { count: ENTRY_DESCRIPTION_MAX_LENGTH });
   return undefined;
 };

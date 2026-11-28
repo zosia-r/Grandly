@@ -10,6 +10,7 @@ session is still the claimed one (PROCESSING, the same attempt): meanwhile it ma
 (consent withdrawn) or taken back as stale.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -29,7 +30,7 @@ from app.models.voice import (
     VoiceTask,
     VoiceTaskVariant,
 )
-from app.services.voice_storage import delete_recording
+from app.services.voice_storage import delete_recording, list_stored_files
 
 # Attempts of a session before it is FAILED; a claim counts as one
 MAX_ATTEMPTS = 3
@@ -43,6 +44,15 @@ MAX_ERROR_LENGTH = 1000
 
 # Sessions whose recordings are no longer needed
 FINISHED_STATUSES = (VoiceSessionStatus.DONE, VoiceSessionStatus.FAILED)
+
+# A file nothing refers to is deleted only when it is at least this old: an upload in progress
+# stores its file a moment before the recording row refers to it
+ORPHAN_AFTER = timedelta(days=1)
+
+# The only files the cleanup may touch: {senior_id}/{recording_id}.wav (voice_storage.recording_path)
+# and the .part of an upload that was cut off (the local storage). Anything else is left alone
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+RECORDING_FILE = re.compile(rf"{_UUID}/{_UUID}\.wav(\.part)?")
 
 
 @dataclass(frozen=True)
@@ -275,6 +285,31 @@ async def delete_processed_recordings(db: AsyncSession, now: datetime) -> int:
 
     await db.commit()
     return len(recordings)
+
+
+async def delete_orphaned_files(db: AsyncSession, now: datetime) -> int:
+    """Delete the recording files no recording refers to, older than ORPHAN_AFTER. Returns how many.
+
+    They are what a failed delete leaves behind: the files of a senior whose consent was withdrawn
+    or who was deleted (removed after the commit), of a recording marked deleted whose file was not
+    (Azure), of an upload whose database write failed, and the .part of an interrupted upload.
+    Raises StorageUnavailable when the storage cannot be listed.
+    """
+    candidates = [
+        file.path
+        for file in await list_stored_files()
+        if RECORDING_FILE.fullmatch(file.path) and file.modified_at <= now - ORPHAN_AFTER
+    ]
+    if not candidates:
+        return 0
+
+    referenced = set(
+        await db.scalars(select(VoiceRecording.storage_path).where(VoiceRecording.storage_path.in_(candidates)))
+    )
+    orphans = [path for path in candidates if path not in referenced]
+    for path in orphans:
+        await delete_recording(path)
+    return len(orphans)
 
 
 async def _still_claimed(db: AsyncSession, claimed: ClaimedSession) -> VoiceSession | None:

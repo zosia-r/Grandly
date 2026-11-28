@@ -61,7 +61,7 @@ flowchart TB
 
 - **Zawieszone sesje:** przy starcie worker przywraca do `QUEUED` sesje, które są w `PROCESSING` dłużej niż 30 min (np. worker padł w trakcie).
 - **Wygasłe sesje:** sesja niezamknięta przez 24 h (`CREATED` / `UPLOADING`) przechodzi do `QUEUED` (z ustawionym `completed_at`), jeśli ma co najmniej jedno wysłane nagranie, a bez nagrań do `EXPIRED`.
-- **Raz na dobę:** sprzątanie osieroconych plików w Storage.
+- **Raz na dobę (i przy starcie):** worker usuwa osierocone pliki w Storage (§10, „Usuwanie danych”).
 
 ## 4. Przepływ sesji
 
@@ -284,7 +284,12 @@ erDiagram
 - **Po zakończeniu sesji** (`DONE`, `FAILED`, `EXPIRED`): worker usuwa audio ze Storage i lokalny transkrypt, ustawia `storage_path` na NULL oraz `files_deleted_at`.
 - **Wycofanie zgody:** backend jawnie usuwa sesje seniora (a z nimi kaskadowo nagrania, cechy i wyniki, z których liczy się norma) i pliki `{senior_id}/` w Storage. **Wiersz zgody zostaje** z ustawionym `withdrawn_at`.
 - **Usunięcie konta:** usunięcie seniora kasuje kaskadowo wszystkie wiersze `voice.*`, łącznie ze zgodami. Do tego pliki w Storage.
-- **Dzienne sprzątanie:** wyszukuje pliki osierocone (np. upload bez zamkniętej sesji) i je usuwa w pętli workera.
+- **Dzienne sprzątanie** (worker, `delete_orphaned_files`): usuwa pliki nagrań `{senior_id}/{recording_id}.wav` (i `.wav.part` przerwanego uploadu), do których nie odwołuje się żadne nagranie w bazie i które są starsze niż doba. To pliki po nieudanym usunięciu:
+  - po wycofaniu zgody, usunięciu seniora albo konta opiekuna (pliki usuwamy po zapisie w bazie);
+  - po przetworzeniu sesji, gdy Azure nie usunął pliku, a nagranie jest już oznaczone jako usunięte;
+  - po uploadzie, którego zapis w bazie się nie udał.
+
+  Pliku nowszego niż doba nie rusza (upload w toku zapisuje plik chwilę przed wpisem w bazie), a plików o innych nazwach w ogóle.
 
 ### Dostęp
 - Odczyt i usuwanie plików: tylko backend i worker. Telefon nie ma bezpośredniego dostępu do magazynu.

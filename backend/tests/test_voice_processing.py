@@ -1,8 +1,9 @@
 """The voice-worker's queue (app.services.voice_processing); the processing itself is voice-worker/."""
 
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import inspect, select, text
@@ -13,10 +14,12 @@ from app.models import Senior, VoiceFeatures, VoiceRecording, VoiceScore, VoiceS
 from app.models.senior import Sex
 from app.models.voice import VoiceQualityStatus, VoiceSessionStatus, VoiceTask
 from app.services.voice_processing import (
+    ORPHAN_AFTER,
     STALE_AFTER,
     RecordingResult,
     SessionScore,
     claim_next_session,
+    delete_orphaned_files,
     delete_processed_recordings,
     fail_session,
     release_session,
@@ -372,6 +375,59 @@ async def test_recordings_of_finished_sessions_are_deleted(db, storage, add_sess
 
     # Nothing left to do; a file already gone is no error either
     assert await delete_processed_recordings(db, NOW) == 0
+
+
+def stored(storage: Path, path: str, age: timedelta) -> Path:
+    """A file in the storage, last written `age` ago."""
+    file = storage / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(b"RIFF")
+    written = (datetime.now(timezone.utc) - age).timestamp()
+    os.utime(file, (written, written))
+    return file
+
+
+async def test_orphaned_files_are_deleted(db, storage, add_session, add_senior):
+    session = await add_session(tasks=(VoiceTask.PFT, VoiceTask.CTD))
+    referenced = [storage / r.storage_path for r in await db.scalars(select(VoiceRecording))]
+    for file in referenced:
+        old = (datetime.now(timezone.utc) - 2 * ORPHAN_AFTER).timestamp()
+        os.utime(file, (old, old))
+    # The recording was marked deleted, but its file stayed (a failed delete in Azure)
+    marked_deleted = next(r for r in await db.scalars(select(VoiceRecording)) if r.session_id == session.id)
+    left_behind = stored(storage, marked_deleted.storage_path, age=2 * ORPHAN_AFTER)
+    referenced.remove(left_behind)
+    marked_deleted.storage_path = None
+    await db.commit()
+    gone_senior = recording_path(uuid4(), uuid4())
+    orphans = [
+        # A senior deleted, or the consent withdrawn, and the files not removed
+        stored(storage, gone_senior, age=2 * ORPHAN_AFTER),
+        # An upload cut off on the local disk
+        stored(storage, gone_senior.replace(".wav", ".wav.part"), age=2 * ORPHAN_AFTER),
+        left_behind,
+    ]
+    kept = [
+        # Maybe an upload in progress: its row does not refer to it yet
+        stored(storage, recording_path(uuid4(), uuid4()), age=ORPHAN_AFTER / 2),
+        # Not a recording file
+        stored(storage, "notes.txt", age=2 * ORPHAN_AFTER),
+        stored(storage, f"{uuid4()}/other.wav", age=2 * ORPHAN_AFTER),
+    ]
+
+    deleted = await delete_orphaned_files(db, datetime.now(timezone.utc))
+
+    assert deleted == len(orphans)
+    assert not any(file.exists() for file in orphans)
+    assert all(file.exists() for file in referenced + kept)
+    # Nothing left
+    assert await delete_orphaned_files(db, datetime.now(timezone.utc)) == 0
+
+
+async def test_without_files_nothing_is_deleted(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "VOICE_STORAGE_DIR", tmp_path / "missing")
+
+    assert await delete_orphaned_files(db, datetime.now(timezone.utc)) == 0
 
 
 async def test_a_full_session_is_processed_and_its_audio_deleted(db, storage, add_session):

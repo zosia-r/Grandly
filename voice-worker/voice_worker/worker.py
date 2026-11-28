@@ -8,7 +8,8 @@ For each session (the database side is app.services.voice_processing):
 
 A failure puts the session back in the queue, FAILED after the 3rd attempt; a missing recording fails it
 at once. Between sessions: sessions left PROCESSING by a worker that died go back to the queue, and the
-recordings of DONE / FAILED sessions not deleted yet are deleted.
+recordings of DONE / FAILED sessions not deleted yet are deleted; once a day (and at the start) the files
+no recording refers to any more are deleted too (voice_processing.delete_orphaned_files).
 
 Stopping (stop(): SIGTERM from docker stop or a deployment) gives the session in progress back to the queue
 at once, the attempt not counted; the pipeline cannot be interrupted, so the process exits right after
@@ -32,13 +33,14 @@ from app.services.voice_processing import (
     RecordingResult,
     SessionScore,
     claim_next_session,
+    delete_orphaned_files,
     delete_processed_recordings,
     fail_session,
     release_session,
     requeue_stale_sessions,
     save_results,
 )
-from app.services.voice_storage import RecordingNotFound, download_recording
+from app.services.voice_storage import RecordingNotFound, StorageUnavailable, download_recording
 
 logger = logging.getLogger("voice_worker")
 
@@ -46,6 +48,9 @@ logger = logging.getLogger("voice_worker")
 # and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
 # waiting (the next session is claimed right after the previous one)
 POLL_SECONDS = 60
+
+# The orphaned files: listing the whole storage, so not on every round
+ORPHAN_CLEANUP_SECONDS = 24 * 60 * 60
 
 
 class NoRecordings(Exception):
@@ -89,6 +94,8 @@ class Worker:
         # voice_worker.logs.StageLog, the pipeline's on_stage: started again for every session
         self.stage_log = stage_log
         self.stopping = asyncio.Event()
+        # time.monotonic() of the last cleanup of the orphaned files; None: at the first round
+        self.orphans_checked_at: float | None = None
 
     def stop(self) -> None:
         """Ask the worker to stop (the signal handler); run() returns soon after."""
@@ -122,6 +129,25 @@ class Worker:
             deleted = await delete_processed_recordings(db, utcnow())
         if deleted:
             logger.info("Deleted %d recording(s)", deleted)
+
+        await self.delete_orphans()
+
+    async def delete_orphans(self) -> None:
+        """Once a day: the files no recording refers to (see delete_orphaned_files)."""
+        now = time.monotonic()
+        if self.orphans_checked_at is not None and now - self.orphans_checked_at < ORPHAN_CLEANUP_SECONDS:
+            return
+        # Before the work: a storage that cannot be listed is tried again the next day, not every round
+        self.orphans_checked_at = now
+
+        try:
+            async with AsyncSessionLocal() as db:
+                deleted = await delete_orphaned_files(db, utcnow())
+        except StorageUnavailable:
+            logger.warning("The storage could not be listed; orphaned files are looked for again tomorrow")
+            return
+        if deleted:
+            logger.warning("Deleted %d orphaned recording file(s)", deleted)
 
     async def process_next(self) -> bool:
         """Process the oldest QUEUED session; False when there is none."""

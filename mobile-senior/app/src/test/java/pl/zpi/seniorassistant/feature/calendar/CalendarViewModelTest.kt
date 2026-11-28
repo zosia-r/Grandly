@@ -83,7 +83,7 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun eventsFlow_showsOnlyDoctorBirthdayAndOther() = runTest(dispatcher) {
+    fun eventsFlow_showsOnlyDoctorBirthdayAndEvent() = runTest(dispatcher) {
         val entities = listOf(
             ReminderEntity(id = 1L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10"),
             ReminderEntity(id = 2L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "10:00", date = "2025-05-10"),
@@ -100,7 +100,7 @@ class CalendarViewModelTest {
 
         val titles = vm.events.value[LocalDate.of(2025, 5, 10)]!!.map { it.title }
 
-        assertEquals(listOf("Lekarz", "Urodziny", "Spacer"), titles)
+        assertEquals(listOf("Lekarz", "Urodziny", "Impreza"), titles)
 
         job.cancel()
     }
@@ -110,7 +110,7 @@ class CalendarViewModelTest {
         val entities = listOf(
             ReminderEntity(id = 1L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
             ReminderEntity(id = 2L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
-            ReminderEntity(id = 3L, title = "Impreza", categoryName = "EVENT", timeLabel = "18:00", date = "2025-05-11")
+            ReminderEntity(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "18:00", date = "2025-05-11")
         )
         every { repository.getAllReminders() } returns flowOf(entities)
 

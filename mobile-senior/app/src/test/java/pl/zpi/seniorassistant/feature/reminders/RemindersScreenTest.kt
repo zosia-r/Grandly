@@ -24,6 +24,10 @@ class RemindersScreenTest : ScreenTestBase() {
         every { reminders } returns remindersFlow
         every { isRefreshing } returns refreshingFlow
     }
+    private val wakeUpVm = mockk<WakeUpViewModel>(relaxed = true) {
+        every { isPending } returns MutableStateFlow(false)
+        every { isSending } returns MutableStateFlow(false)
+    }
 
     private fun show(
         remindersList: List<ReminderItem> = emptyList(),
@@ -35,7 +39,8 @@ class RemindersScreenTest : ScreenTestBase() {
             RemindersScreen(
                 onAddNewClick = onAddNew,
                 onReminderClick = onReminderClick,
-                remindersViewModel = vm
+                remindersViewModel = vm,
+                wakeUpViewModel = wakeUpVm
             )
         }
     }
@@ -128,7 +133,8 @@ class RemindersScreenTest : ScreenTestBase() {
                 onAddNewClick = {},
                 onReminderClick = {},
                 modifier = androidx.compose.ui.Modifier,
-                remindersViewModel = vm
+                remindersViewModel = vm,
+                wakeUpViewModel = wakeUpVm
             )
         }
         rule.onNodeWithText(str(R.string.reminders_title_today)).assertIsDisplayed()

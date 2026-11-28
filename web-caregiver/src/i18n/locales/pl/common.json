@@ -20,8 +20,8 @@
   "lastName": "Nazwisko",
   "fullName": "Imię i nazwisko",
   "selectOrAddSenior": "Wybierz lub dodaj podopiecznego",
-  "hourPlaceholder": "GG",
-  "minutePlaceholder": "MM",
+  "timePlaceholder": "GG:MM",
+  "timeTypeHint": "Kliknij ponownie, aby wpisać godzinę",
   "deleteConfirm": {
     "typeToConfirm": "Wpisz <name>{{name}}</name>, aby potwierdzić.",
     "reauthHint": "Ze względów bezpieczeństwa może być wymagane ponowne zalogowanie przez Google.",

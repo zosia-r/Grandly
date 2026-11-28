@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BellOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Dropdown, PrimaryButton, PageContainer, PageHeader, Pill, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
+import { Dropdown, PrimaryButton, SecondaryButton, PageContainer, PageHeader, Pill, EmptyState, ErrorBanner, LoadingState } from '../../components/ui';
 import { type SeverityFilter, type DateFilter, SEVERITY_FILTERS, DATE_FILTERS, filterAlerts, groupAlertsByDate } from './alerts-data';
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
@@ -10,14 +10,13 @@ import { todayKeyInZone } from '../seniors/senior-time';
 
 export const Alerts = () => {
   const { t } = useTranslation(['alerts', 'common', 'layout']);
-  const { alerts, loading, error, reload, markAllAsRead } = useAlerts();
+  const { alerts, unreadCount, loading, error, hasMore, loadingMore, loadMore, reload, markAllAsRead } = useAlerts();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
   const [dateFilter, setDateFilter] = useState<DateFilter>('ALL');
 
   const timeZone = selectedSenior?.timezone ?? 'UTC';
   const todayKey = todayKeyInZone(timeZone);
-  const unreadCount = alerts.filter((a) => !a.isRead).length;
   const filtered = filterAlerts(alerts, severityFilter, dateFilter, todayKey, timeZone);
   const groups = groupAlertsByDate(filtered, todayKey, timeZone);
   const dateOptions = DATE_FILTERS.map((value) => ({ value, label: t(`filters.date.${value}`) }));
@@ -58,6 +57,13 @@ export const Alerts = () => {
               <AlertList alerts={items} />
             </section>
           ))
+        )}
+        {!error && !loading && hasMore && (
+          <div className="flex justify-center">
+            <SecondaryButton onClick={loadingMore ? undefined : loadMore}>
+              {loadingMore ? t('common:loading') : t('loadMore')}
+            </SecondaryButton>
+          </div>
         )}
       </div>
     </PageContainer>

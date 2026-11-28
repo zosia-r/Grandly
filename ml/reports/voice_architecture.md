@@ -168,7 +168,8 @@ Porównujemy seniora **z nim samym**, a nie z innymi ludźmi. Każdy ma swój zw
 ## 9. Model w workerze
 - Wspólny pakiet **`grandly_ml`** w `zpi/ml/src/`. Te same funkcje w notebookach (trening) i w workerze (produkcja).
 - Model jako plik z wersją w nazwie.
-- `pipeline_version` i `model_version` zapisujemy przy każdym wyniku, ale zakładamy jedną wersję przez cały projekt. Zmiany pipeline'u nie obsługujemy (np. przeliczania starych cech).
+- `pipeline_version` zapisujemy przy cechach każdego nagrania, `model_version` przy wyniku. Wersja pipeline'u zawiera precyzję Whispera (`pl-1.0.0-int16` / `-int8`), a worker sam wybiera int8 na mniejszej maszynie albo na procesorze AMD.
+- **Norma liczy się osobno dla każdej wersji pipeline'u.** Wartości różnych wersji nie są porównywalne (int8 różni się od treningu nawet o 0,27 prawdopodobieństwa). Po zmianie wersji wskaźniki znów są w kalibracji, a starsze sesje zostają ocenione względem normy swojej wersji. Starych cech nie przeliczamy.
 
 ---
 

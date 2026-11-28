@@ -48,6 +48,7 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | „Niżej niż zwykle” | EWMA pod pasmem 3 razy z rzędu → `LOWER`; powrót do pasma → `USUAL` | `LOWER_STREAK = 3` |
 
 - Sesja bez wartości danego wskaźnika (pominięte zadanie, BAD) nie przerywa ani nie wydłuża serii.
+- **Każda wersja pipeline'u ma własną normę** (`voice.features.pipeline_version`, np. inna precyzja Whispera po zmianie maszyny). Wartości różnych wersji nie są porównywalne. Po zmianie wersji `summary` znów pokazuje kalibrację, a starsze sesje zachowują stan względem normy swojej wersji.
 - Okno 15 wartości sprawia, że po długiej, trwałej zmianie zwykły poziom się do niej dostosuje. Wcześniej, przez kilka sesji, pokaże ją jako `LOWER`.
 - Wartości wyższe niż zwykle nie mają osobnego stanu.
 - **Progi są założeniem.** Bez danych od prawdziwych seniorów nie wiemy, ile fałszywych „niżej” dadzą. Do przejrzenia po pierwszych miesiącach.

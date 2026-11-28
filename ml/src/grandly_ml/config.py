@@ -14,7 +14,8 @@ VERBATIM_VERSION = "1.1.0"        # 03b_verbatim_prompt; 1.0: raw verbatim ASR, 
 FEATURES_VERSION = "1.1.0"        # 04_features; 1.1: pronouns from a word list, sentence length / ASR fillers (04b)
 MODEL_VERSION = "1.1.0"           # 05_models
 # version of the Polish worker pipeline; voice.features.pipeline_version = "<this>-<Whisper precision>",
-# e.g. "pl-1.0.0-int16" (VoicePipeline.cpu) – results of different precisions are never mixed up
+# e.g. "pl-1.0.0-int16" (VoicePipeline.cpu) – results of different precisions are never mixed up: the caregiver's
+# report computes the personal norm of each version on its own (backend/app/services/voice_report.py)
 PIPELINE_VERSION = "pl-1.0.0"
 
 # audio (01)

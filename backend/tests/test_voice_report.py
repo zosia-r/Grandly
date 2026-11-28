@@ -66,6 +66,7 @@ def add_session(db, senior, variants):
         probability: float | None = None,
         status: VoiceSessionStatus = VoiceSessionStatus.DONE,
         senior_id: str | None = None,
+        pipeline_version: str = "pl-1.0.0-int16",
     ) -> VoiceSession:
         nonlocal week
         completed_at = START + timedelta(weeks=week)
@@ -87,7 +88,9 @@ def add_session(db, senior, variants):
         await db.flush()
         for recording, features in added:
             if features is not None:
-                db.add(VoiceFeatures(recording_id=recording.id, pipeline_version="1", features=features))
+                db.add(
+                    VoiceFeatures(recording_id=recording.id, pipeline_version=pipeline_version, features=features)
+                )
         if probability is not None:
             db.add(VoiceScore(session_id=session.id, model_version="1", probability=probability, task_probabilities={}))
         await db.commit()
@@ -294,6 +297,39 @@ async def test_period_filters_the_sessions_not_the_norm(client, senior, add_sess
 
     assert len(report["sessions"]) == 1
     assert report["sessions"][0]["tasks"][0]["metrics"][0]["state"] == "USUAL"
+
+
+async def test_a_new_pipeline_version_calibrates_again(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS + 1):
+        await add_session(full(), probability=0.2, pipeline_version="pl-1.0.0-int16")
+    # e.g. the worker moved to a machine where Whisper runs int8: values not comparable
+    await add_session(full(), probability=0.5, pipeline_version="pl-1.0.0-int8")
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    before, after = report["sessions"][-2], report["sessions"][-1]
+    # The earlier sessions keep the norm of their own version
+    assert before["overall"]["state"] == "USUAL"
+    assert by_key(before["tasks"][1]["metrics"])["PFT.correct_words"]["state"] == "USUAL"
+    # The new version is not compared with the old one
+    assert (after["overall"]["state"], after["overall"]["usual"]) == ("CALIBRATING", None)
+    assert by_key(after["tasks"][1]["metrics"])["PFT.correct_words"]["state"] == "CALIBRATING"
+    assert {item["state"] for item in report["summary"]} == {"CALIBRATING"}
+    assert {item["sessions_to_calibrate"] for item in report["summary"]} == {CALIBRATION_SESSIONS - 1}
+
+
+async def test_back_to_an_earlier_version_continues_its_norm(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS):
+        await add_session([pft(12)], pipeline_version="pl-1.0.0-int16")
+    await add_session([pft(5)], pipeline_version="pl-1.0.0-int8")
+    await add_session([pft(12)], pipeline_version="pl-1.0.0-int16")
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    last = report["sessions"][-1]["tasks"][0]["metrics"][0]
+    # Compared with the 5 int16 values before it, not with the int8 one
+    assert (last["state"], last["usual"]) == ("USUAL", 12)
+    assert by_key(report["summary"])["PFT.correct_words"]["sessions_to_calibrate"] == 0
 
 
 async def test_only_this_seniors_sessions(client, senior, make_senior, caregiver, add_session):

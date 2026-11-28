@@ -292,7 +292,7 @@ async def test_get_recently_signed_in_user_limit(signed_in_ago, accepted):
 # ============================================================
 
 CAREGIVER_ONLY_URL = "/api/v1/seniors/"
-SENIOR_PAYLOAD = {"first_name": "Jan", "last_name": "Kowalski"}
+SENIOR_PAYLOAD = {"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE"}
 
 
 async def test_caregiver_is_found_by_uid_from_token(client, verify_id_token):

@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     GEMINI_IMAGE_MODEL: str = "gemini-3.1-flash-image"
     IMAGE_DAILY_LIMIT: int = 10
+    # Seniors without a caregiver register by themselves, so they get less, and all of
+    # them together at most the global limit per UTC day
+    IMAGE_STANDALONE_DAILY_LIMIT: int = 3
+    IMAGE_STANDALONE_GLOBAL_DAILY_LIMIT: int = 300
 
     @field_validator("GEMINI_API_KEY", mode="before")
     @classmethod

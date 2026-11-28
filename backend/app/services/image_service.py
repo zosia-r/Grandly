@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.image_generation import ImageGeneration
 from app.models.senior import Senior
+from app.models.standalone_senior import StandaloneSenior
 from app.schemas.image import ImageGenerationRequest
 from app.services.image_generator import (
     GeneratedImage,
@@ -18,17 +19,20 @@ from app.services.image_generator import (
 )
 from app.services.image_prompt import build_prompt
 
+# Any number; serializes the standalone seniors' calls so the global limit holds
+STANDALONE_LIMIT_LOCK_ID = 7_210_002
+
 
 async def generate_image(
     db: AsyncSession,
-    senior: Senior,
+    requester: Senior | StandaloneSenior,
     request: ImageGenerationRequest,
     generator: ImageGenerator | None,
 ) -> GeneratedImage:
     if generator is None:
         raise _unavailable()
 
-    await _count_generation(db, senior)
+    await _count_generation(db, requester)
 
     try:
         return await generator.generate(build_prompt(request))
@@ -41,32 +45,57 @@ async def generate_image(
         raise _unavailable() from None
 
 
-async def _count_generation(db: AsyncSession, senior: Senior) -> None:
-    """Record the call, or 429 when the senior used up today's limit."""
+async def _count_generation(db: AsyncSession, requester: Senior | StandaloneSenior) -> None:
+    """Record the call, or 429 when the requester used up today's limit."""
+    standalone = isinstance(requester, StandaloneSenior)
+    requester_column = ImageGeneration.standalone_senior_id if standalone else ImageGeneration.senior_id
+    daily_limit = settings.IMAGE_STANDALONE_DAILY_LIMIT if standalone else settings.IMAGE_DAILY_LIMIT
+
     try:
-        # Locks the senior row, so parallel requests cannot both pass the limit
-        await db.execute(select(Senior.id).where(Senior.id == senior.id).with_for_update())
+        if standalone:
+            await db.execute(select(func.pg_advisory_xact_lock(STANDALONE_LIMIT_LOCK_ID)))
+            if await _standalone_used_today(db) >= settings.IMAGE_STANDALONE_GLOBAL_DAILY_LIMIT:
+                await db.rollback()
+                raise _unavailable()
+        else:
+            # Locks the senior row, so parallel requests cannot both pass the limit
+            await db.execute(select(Senior.id).where(Senior.id == requester.id).with_for_update())
 
         used = await db.scalar(
             select(func.count())
             .select_from(ImageGeneration)
             .where(
-                ImageGeneration.senior_id == senior.id,
-                ImageGeneration.created_at >= _local_midnight(senior.timezone),
+                requester_column == requester.id,
+                ImageGeneration.created_at >= _local_midnight(requester.timezone),
             )
         )
-        if used >= settings.IMAGE_DAILY_LIMIT:
+        if used >= daily_limit:
             await db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="The daily limit of images is used up, try again tomorrow",
             )
 
-        db.add(ImageGeneration(senior_id=senior.id))
+        if standalone:
+            db.add(ImageGeneration(standalone_senior_id=requester.id))
+        else:
+            db.add(ImageGeneration(senior_id=requester.id))
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()
         raise
+
+
+async def _standalone_used_today(db: AsyncSession) -> int:
+    utc_midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    return await db.scalar(
+        select(func.count())
+        .select_from(ImageGeneration)
+        .where(
+            ImageGeneration.standalone_senior_id.is_not(None),
+            ImageGeneration.created_at >= utc_midnight,
+        )
+    )
 
 
 def _local_midnight(timezone_name: str) -> datetime:

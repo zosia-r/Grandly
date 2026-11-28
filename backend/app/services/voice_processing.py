@@ -176,7 +176,8 @@ async def save_results(
             )
         )
         recording = recordings[result.recording_id]
-        if result.quality_status == VoiceQualityStatus.BAD or recording.quality_status is None:
+        # The phone always sends its result with the upload (OK when it gives none)
+        if result.quality_status == VoiceQualityStatus.BAD:
             recording.quality_status = result.quality_status
             recording.quality_reason = result.quality_reason
 

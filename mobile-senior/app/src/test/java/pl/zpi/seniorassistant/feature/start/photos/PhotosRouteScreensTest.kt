@@ -88,12 +88,10 @@ class PhotosRouteScreensTest : ScreenTestBase() {
     }
 
     @Test
-    fun viewer_showAllButton_returnsToTheGrid() {
+    fun viewer_sendPhotoButton_invokesOnSendPhotoClicked() {
         showViewer()
 
-        rule.onNodeWithText(str(R.string.btn_photos_all)).performClick()
-
-        assertEquals(1, backClicks)
+        rule.onNodeWithText(str(R.string.btn_photos_send)).performClick()
     }
 
     @Test

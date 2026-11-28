@@ -15,15 +15,17 @@ class WakeUpViewModel @Inject constructor(
     private val repository: WakeUpRepository
 ): ViewModel() {
 
-    private val _isPending = MutableStateFlow(!repository.isDoneToday())
+    private val _isPending = MutableStateFlow(isPendingNow())
     val isPending: StateFlow<Boolean> = _isPending.asStateFlow()
 
     private val _isSending = MutableStateFlow(false)
     val isSending: StateFlow<Boolean> = _isSending.asStateFlow()
 
     fun refresh() {
-        _isPending.value = !repository.isDoneToday()
+        _isPending.value = isPendingNow()
     }
+
+    private fun isPendingNow(): Boolean = repository.isEnabled() && !repository.isDoneToday()
 
     fun checkIn() {
         if (_isSending.value) return

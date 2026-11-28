@@ -12,10 +12,11 @@ import pl.zpi.seniorassistant.R
 
 class StartScreenTest : ScreenTestBase() {
 
-    // StartScreen domyślnie bierze ViewModel z Hilta, którego nie ma w zwykłym ComponentActivity
-    private fun startViewModel(name: String? = null) = mockk<StartViewModel>(relaxed = true) {
-        every { seniorName } returns MutableStateFlow(name)
-    }
+    private fun startViewModel(name: String? = null, standalone: Boolean = false) =
+        mockk<StartViewModel>(relaxed = true) {
+            every { seniorName } returns MutableStateFlow(name)
+            every { this@mockk.standalone } returns MutableStateFlow(standalone)
+        }
 
     @Test
     fun showsTitleAndAllActions() {
@@ -25,6 +26,7 @@ class StartScreenTest : ScreenTestBase() {
                 onSmsClick = {},
                 onPhotosClick = {},
                 onSosClick = {},
+                onConnectCaregiverClick = {},
                 viewModel = startViewModel()
             )
         }
@@ -48,6 +50,7 @@ class StartScreenTest : ScreenTestBase() {
                 onSmsClick = { sms++ },
                 onPhotosClick = { photos++ },
                 onSosClick = { sos++ },
+                onConnectCaregiverClick = {},
                 viewModel = startViewModel()
             )
         }
@@ -70,10 +73,29 @@ class StartScreenTest : ScreenTestBase() {
                 onSmsClick = {},
                 onPhotosClick = {},
                 onSosClick = {},
+                onConnectCaregiverClick = {},
                 modifier = androidx.compose.ui.Modifier,
                 viewModel = startViewModel()
             )
         }
         rule.onNodeWithText(str(R.string.title_communication)).assertIsDisplayed()
+    }
+
+    @Test
+    fun standalone_hidesSos() {
+        setScreen {
+            StartScreen(
+                onCallClick = {},
+                onSmsClick = {},
+                onPhotosClick = {},
+                onSosClick = {},
+                onConnectCaregiverClick = {},
+                viewModel = startViewModel(standalone = true)
+            )
+        }
+
+        rule.onNodeWithText(str(R.string.btn_photos)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.btn_sos)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.btn_connect_caregiver)).assertIsDisplayed()
     }
 }

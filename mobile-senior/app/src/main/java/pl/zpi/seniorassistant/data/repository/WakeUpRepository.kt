@@ -28,6 +28,8 @@ class WakeUpRepository @Inject constructor(
     fun isDoneToday(): Boolean =
         prefs.getString(KEY_LAST_WAKE_UP_DATE, null) == today().toString()
 
+    fun isEnabled(): Boolean = session.wakeUpAlertTime() != null
+
     suspend fun checkIn(): Boolean {
         return try {
             val response = api.checkIn(WakeUpRequestDto(Instant.now(clock).toString()))

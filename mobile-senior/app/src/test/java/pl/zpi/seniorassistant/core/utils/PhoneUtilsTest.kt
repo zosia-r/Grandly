@@ -34,4 +34,13 @@ class PhoneUtilsTest {
         assertFalse(PhoneUtils.isSamePhoneNumber("500100200", "600100200"))
         assertFalse(PhoneUtils.isSamePhoneNumber("123456789", "987654321"))
     }
+
+    @Test
+    fun isSamePhoneNumber_alphanumericSenders_comparedAsText() {
+        assertTrue(PhoneUtils.isSamePhoneNumber("T-Mobile", "T-Mobile"))
+        assertTrue(PhoneUtils.isSamePhoneNumber("t-mobile", " T-Mobile "))
+        assertTrue(PhoneUtils.isSamePhoneNumber("Play24", "Play24"))
+        assertFalse(PhoneUtils.isSamePhoneNumber("T-Mobile", "Orange"))
+        assertFalse(PhoneUtils.isSamePhoneNumber("Play24", "500100224"))
+    }
 }

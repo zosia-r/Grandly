@@ -42,6 +42,8 @@
     <string name="contacts_pick_title">WHO TO SEND TO?</string>
     <string name="contacts_pick_send">SEND (%1$d)</string>
     <string name="btn_allow_contacts">ALLOW CONTACTS</string>
+    <string name="btn_allow_sms">ALLOW MESSAGES</string>
+    <string name="contacts_pick_sms_permission_needed">To send a photo, the app needs permission to send messages.</string>
     <string name="greeting_card_send_failed">The picture could not be sent. Try again.</string>
     <plurals name="greeting_card_sent">
         <item quantity="one">The picture has been sent to %1$d person.</item>
@@ -148,6 +150,12 @@
     <string name="photos_title">PHOTOS</string>
     <string name="photos_all_title">ALL PHOTOS</string>
     <string name="btn_photos_all">ALL PHOTOS</string>
+    <string name="btn_photos_send">SEND PHOTO</string>
+    <string name="photo_send_failed">The photo could not be sent. Try again.</string>
+    <plurals name="photo_sent">
+        <item quantity="one">The photo has been sent to %1$d person.</item>
+        <item quantity="other">The photo has been sent to %1$d people.</item>
+    </plurals>
     <string name="btn_photos_return">RETURN</string>
     <string name="photo_description">Photo from %1$s.</string>
     <string name="open_photo">Open photo.</string>
@@ -234,4 +242,6 @@
     <string name="greeting_card_error_invalid">Check the entered data and try again.</string>
     <string name="greeting_card_error_server">The picture could not be created. Try again in a moment.</string>
     <string name="greeting_card_error_unknown">Something went wrong. Check your internet and try again.</string>
+
+    <string name="btn_connect_caregiver">CONNECT WITH CAREGIVER</string>
 </resources>

@@ -39,7 +39,8 @@ data class CalendarEvent(
     val title: String,
     val timeStr: String,
     val date: LocalDate,
-    val allDay: Boolean = false
+    val allDay: Boolean = false,
+    val categoryName: String = "EVENT"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +48,7 @@ data class CalendarEvent(
 fun CalendarScreen(
     onAddEventClick: () -> Unit,
     onDayClick: (LocalDate) -> Unit,
+    onEventClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
@@ -151,6 +153,7 @@ fun CalendarScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(weekDays, key = { it.toString() }) { date ->
@@ -160,6 +163,7 @@ fun CalendarScreen(
                         isToday = date == today,
                         events = dayEvents,
                         onClick = { onDayClick(date) },
+                        onEventClick = onEventClick,
                         enabled = !date.isBefore(today)
                     )
                 }
@@ -200,6 +204,7 @@ fun CalendarDayRow(
     isToday: Boolean,
     events: List<CalendarEvent>,
     onClick: () -> Unit = {},
+    onEventClick: (Long) -> Unit = {},
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -264,7 +269,11 @@ fun CalendarDayRow(
             ) {
                 if (events.isNotEmpty()) {
                     events.forEach { event ->
-                        CalendarEventItem(event = event)
+                        val isPast = date.isBefore(LocalDate.now())
+                        CalendarEventItem(
+                            event = event,
+                            onClick = if (!isPast) { { onEventClick(event.id) } } else null
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                 }
@@ -276,10 +285,13 @@ fun CalendarDayRow(
 @Composable
 fun CalendarEventItem(
     event: CalendarEvent,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.primaryContainer
     ) {

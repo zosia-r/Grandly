@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,7 +48,7 @@ internal fun PhotosViewer(
     photos: List<Photo>,
     pagerState: PagerState,
     onBackClick: () -> Unit,
-    onShowAllClick: () -> Unit,
+    onSendPhotoClick: () -> Unit,
     onPhotoClick: () -> Unit,
     onTakePhotoClick: () -> Unit
 ) {
@@ -125,14 +127,19 @@ internal fun PhotosViewer(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Button(
-                onClick = onShowAllClick,
+                onClick = onSendPhotoClick,
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 64.dp)
             ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.Send,
+                    contentDescription = null
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.btn_photos_all),
+                    text = stringResource(R.string.btn_photos_send),
                     fontSize = 16.sp,
                     maxLines = 2,
                     textAlign = TextAlign.Center

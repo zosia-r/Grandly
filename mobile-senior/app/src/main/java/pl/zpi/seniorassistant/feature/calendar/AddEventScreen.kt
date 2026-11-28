@@ -17,7 +17,7 @@ private const val ALL_DAY_TIME = "00:00"
 private val EVENT_CATEGORIES = listOf(
     ReminderCategory.DOCTOR,
     ReminderCategory.BIRTHDAY,
-    ReminderCategory.OTHER
+    ReminderCategory.EVENT
 )
 
 @Composable

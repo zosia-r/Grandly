@@ -17,6 +17,7 @@ import pl.zpi.seniorassistant.ui.theme.StatusGreen
 import pl.zpi.seniorassistant.ui.theme.StatusAmber
 import pl.zpi.seniorassistant.ui.theme.StatusBlue
 import pl.zpi.seniorassistant.ui.theme.StatusPink
+import java.time.LocalDate
 
 enum class ReminderCategory(
     @StringRes val displayNameRes: Int,
@@ -32,7 +33,7 @@ enum class ReminderCategory(
 
     companion object {
         fun fromName(name: String): ReminderCategory {
-            return values().firstOrNull { it.name.equals(name, ignoreCase = true) }
+            return ReminderCategory.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?: OTHER
         }
     }
@@ -52,5 +53,6 @@ data class ReminderItem(
     val isDone: Boolean,
     val isNext: Boolean = false,
     val allDay: Boolean = false,
-    val isMissed: Boolean = false
+    val isMissed: Boolean = false,
+    val date: String = LocalDate.now().toString()
 )

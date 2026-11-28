@@ -29,7 +29,7 @@ class SmsRepositoryTest {
         mockContext = mockk(relaxed = true)
         mockResolver = mockk(relaxed = true)
         every { mockContext.contentResolver } returns mockResolver
-        repository = SmsRepository(mockContext)
+        repository = SmsRepository(mockContext, mockk(relaxed = true))
     }
 
     @Test

@@ -17,14 +17,19 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -77,6 +82,8 @@ import pl.zpi.seniorassistant.core.designsystem.MessageDialog
 import pl.zpi.seniorassistant.core.network.GreetingCategory
 import pl.zpi.seniorassistant.feature.common.FormErrorMessage
 import pl.zpi.seniorassistant.feature.start.photos.PhotosTopBar
+import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerPane
+import pl.zpi.seniorassistant.feature.start.photos.picker.MediaSendResult
 import pl.zpi.seniorassistant.ui.theme.BrandDark
 import pl.zpi.seniorassistant.ui.theme.Lavender100
 import pl.zpi.seniorassistant.ui.theme.seniorColors
@@ -134,12 +141,12 @@ fun GreetingCardContent(
     BackHandler(enabled = state.status is GreetingCardStatus.Failed, onBack = onErrorDismissed)
 
     when (val result = state.sendResult) {
-        is CardSendResult.Sent -> MessageDialog(
+        is MediaSendResult.Sent -> MessageDialog(
             text = pluralStringResource(R.plurals.greeting_card_sent, result.count, result.count),
             close = onSendResultDismissed,
             showIcon = false
         )
-        CardSendResult.Failed -> MessageDialog(
+        MediaSendResult.Failed -> MessageDialog(
             text = stringResource(R.string.greeting_card_send_failed),
             close = onSendResultDismissed
         )
@@ -354,7 +361,11 @@ private fun CardForm(
     onNotesChanged: (String) -> Unit,
     onCreateClick: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
+    ) {
         Column(
             modifier = Modifier
                 .weight(1f)

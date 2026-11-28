@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.start.photos
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,6 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import pl.zpi.seniorassistant.data.model.Photo
 import pl.zpi.seniorassistant.data.repository.PhotosRepository
+import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerDelegate
+import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerState
+import pl.zpi.seniorassistant.feature.start.photos.picker.MediaSendResult
 import javax.inject.Inject
 
 const val PHOTO_ID_ARG = "photoId"
@@ -16,6 +20,7 @@ const val PHOTO_ID_ARG = "photoId"
 @HiltViewModel
 class PhotosViewerViewModel @Inject constructor(
     photosRepository: PhotosRepository,
+    val contactPickerDelegate: ContactPickerDelegate,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -27,4 +32,14 @@ class PhotosViewerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
+
+    val contactPicker: StateFlow<ContactPickerState?> = contactPickerDelegate.state
+    val sendResult: StateFlow<MediaSendResult?> = contactPickerDelegate.sendResult
+
+    fun onSendPhotoClicked() = contactPickerDelegate.openPicker(viewModelScope)
+    fun loadContacts() = contactPickerDelegate.loadContacts(viewModelScope)
+    fun onContactToggled(number: String) = contactPickerDelegate.toggleContact(number)
+    fun onContactPickerDismissed() = contactPickerDelegate.dismissPicker()
+    fun onSendToContactsClicked(photoUriString: String) = contactPickerDelegate.sendMms(viewModelScope, Uri.parse(photoUriString))
+    fun onSendResultDismissed() = contactPickerDelegate.dismissSendResult()
 }

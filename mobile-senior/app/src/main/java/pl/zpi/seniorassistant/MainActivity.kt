@@ -22,6 +22,7 @@ import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
+import pl.zpi.seniorassistant.data.repository.SeniorSession
 import pl.zpi.seniorassistant.ui.theme.SeniorAssistantTheme
 import javax.inject.Inject
 
@@ -31,12 +32,15 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var firebaseAuth: FirebaseAuth
 
+    @Inject
+    lateinit var session: SeniorSession
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleSmsIntent(intent)
         setContent {
             SeniorAssistantTheme {
-                MainLayout(firebaseAuth)
+                MainLayout(firebaseAuth, session)
             }
         }
     }
@@ -59,8 +63,13 @@ class MainActivity : ComponentActivity() {
 private fun isAuthRoute(route: String?): Boolean =
     route == NavRoute.Onboarding.route || route == NavRoute.Pairing.route
 
+private fun needsPairing(firebaseAuth: FirebaseAuth, session: SeniorSession): Boolean {
+    val user = firebaseAuth.currentUser ?: return true
+    return user.isAnonymous && !session.isStandalone()
+}
+
 @Composable
-fun MainLayout(firebaseAuth: FirebaseAuth) {
+fun MainLayout(firebaseAuth: FirebaseAuth, session: SeniorSession) {
 
     val context = LocalContext.current
     val prefs = remember {
@@ -72,7 +81,7 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
     val startDestination = remember {
         when {
             !prefs.getBoolean("onboarding_completed", false) -> NavRoute.Onboarding.route
-            firebaseAuth.currentUser == null -> NavRoute.Pairing.route
+            needsPairing(firebaseAuth, session) -> NavRoute.Pairing.route
             else -> NavRoute.Start.route
         }
     }
@@ -138,7 +147,7 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
             innerPadding = innerPadding,
             onOnboardingFinished = {
                 prefs.edit().putBoolean("onboarding_completed", true).apply()
-                val next = if (firebaseAuth.currentUser == null) {
+                val next = if (needsPairing(firebaseAuth, session)) {
                     NavRoute.Pairing.route
                 } else {
                     NavRoute.Start.route
@@ -150,6 +159,7 @@ fun MainLayout(firebaseAuth: FirebaseAuth) {
             onPaired = {
                 navController.navigate(NavRoute.Start.route) {
                     popUpTo(NavRoute.Pairing.route) { inclusive = true }
+                    launchSingleTop = true
                 }
             }
         )

@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private val CALENDAR_CATEGORIES = setOf(
     ReminderCategory.DOCTOR,
     ReminderCategory.BIRTHDAY,
-    ReminderCategory.OTHER
+    ReminderCategory.EVENT
 )
 
 @HiltViewModel
@@ -61,7 +61,8 @@ class CalendarViewModel @Inject constructor(
                         title = entity.title,
                         timeStr = entity.timeLabel,
                         date = date,
-                        allDay = entity.allDay
+                        allDay = entity.allDay,
+                        categoryName = entity.categoryName
                     )
                 } catch (e: DateTimeParseException) {
                     null
@@ -74,6 +75,32 @@ class CalendarViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyMap()
         )
+
+    fun getEvent(id: Long): StateFlow<CalendarEvent?> {
+        return repository.getAllReminders()
+            .map { entities ->
+                entities.firstOrNull { it.id == id }?.let { entity ->
+                    try {
+                        val date = LocalDate.parse(entity.date)
+                        CalendarEvent(
+                            id = entity.id,
+                            title = entity.title,
+                            timeStr = entity.timeLabel,
+                            date = date,
+                            allDay = entity.allDay,
+                            categoryName = entity.categoryName
+                        )
+                    } catch (e: DateTimeParseException) {
+                        null
+                    }
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null
+            )
+    }
 
     fun addEvent(
         title: String,
@@ -89,6 +116,18 @@ class CalendarViewModel @Inject constructor(
                 date = date.toString(),
                 rule = null
             )
+        }
+    }
+
+    fun deleteEvent(id: Long) {
+        viewModelScope.launch {
+            repository.deleteReminder(id)
+        }
+    }
+
+    fun markEventDone(id: Long) {
+        viewModelScope.launch {
+            repository.markDone(id)
         }
     }
 

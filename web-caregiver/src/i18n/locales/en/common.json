@@ -24,6 +24,8 @@
   "timeTypeHint": "Click again to type the time",
   "deleteConfirm": {
     "typeToConfirm": "Type <name>{{name}}</name> to confirm.",
-    "reauthHint": "For security reasons you may need to sign in with Google again."
+    "reauthHint": "For security reasons you may need to sign in with Google again.",
+    "password": "Your password",
+    "passwordHint": "For security reasons, confirm with your password."
   }
 }

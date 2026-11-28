@@ -139,13 +139,18 @@ async def test_firebase_unreachable_returns_503(client, verify_id_token, error):
     assert response.json()["detail"] == "Authentication service unavailable"
 
 
+PASSWORD_CLAIMS = {**VALID_CLAIMS, "firebase": {"sign_in_provider": "password"}}
+
+
 @pytest.mark.parametrize(
     "claims",
     [
         {**VALID_CLAIMS, "email_verified": False},
         {key: value for key, value in VALID_CLAIMS.items() if key != "email_verified"},
+        # A freshly registered email-and-password account, before the link in the email is clicked
+        {**PASSWORD_CLAIMS, "email_verified": False},
     ],
-    ids=["false", "missing"],
+    ids=["false", "missing", "email-and-password"],
 )
 async def test_unverified_email_returns_403(client, verify_id_token, claims):
     verify_id_token.result = claims
@@ -156,12 +161,25 @@ async def test_unverified_email_returns_403(client, verify_id_token, claims):
     assert response.json()["detail"] == "Email address is not verified"
 
 
+async def test_verified_email_and_password_sign_in_is_accepted(client, verify_id_token):
+    verify_id_token.result = PASSWORD_CLAIMS
+
+    response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
+
+    assert response.status_code == 201
+    assert response.json()["email"] == PASSWORD_CLAIMS["email"]
+    assert response.json()["first_name"] == "Anna"
+    assert response.json()["last_name"] == "Nowak"
+
+
 @pytest.mark.parametrize(
     "firebase_claim",
-    [{"sign_in_provider": "password"}, {"sign_in_provider": "anonymous"}, {}],
-    ids=["email-and-password", "anonymous", "missing"],
+    [{"sign_in_provider": "anonymous"}, {"sign_in_provider": "phone"}, {}],
+    ids=["anonymous", "phone", "missing"],
 )
-async def test_sign_in_provider_other_than_google_returns_403(client, verify_id_token, firebase_claim):
+async def test_sign_in_provider_other_than_google_or_password_returns_403(
+    client, verify_id_token, firebase_claim
+):
     verify_id_token.result = {**VALID_CLAIMS, "firebase": firebase_claim}
 
     response = await client.post(PROTECTED_URL, headers=AUTH_HEADER)
@@ -301,11 +319,12 @@ async def test_valid_token_without_caregiver_account_returns_403(client, db, ver
     [
         ({**VALID_CLAIMS, "firebase": {"sign_in_provider": "custom"}}, 403),
         ({**VALID_CLAIMS, "email_verified": False}, 403),
+        ({**PASSWORD_CLAIMS, "email_verified": False}, 403),
         ({key: value for key, value in VALID_CLAIMS.items() if key != "auth_time"}, 401),
     ],
-    ids=["custom-token", "unverified-email", "no-auth-time"],
+    ids=["custom-token", "unverified-email", "unverified-email-and-password", "no-auth-time"],
 )
-async def test_caregiver_account_still_needs_valid_google_token(
+async def test_caregiver_account_still_needs_valid_caregiver_token(
     client, verify_id_token, claims, expected_status
 ):
     # Same uid as a registered caregiver, but the token itself is not accepted
@@ -367,10 +386,11 @@ async def test_senior_token_is_refused_by_caregiver_endpoints(client, verify_id_
 @pytest.mark.parametrize(
     ("claims", "expected_status", "expected_detail"),
     [
+        # A caregiver's sign-in method, but no caregiver has this uid
         (
             {"firebase": {"sign_in_provider": "password"}, "email_verified": True},
             403,
-            "Sign-in method not allowed",
+            "Caregiver not registered",
         ),
         # Not a senior's token, so the caregiver checks apply (and fail on the sign-in method)
         ({"firebase": {"sign_in_provider": "anonymous"}}, 403, "Sign-in method not allowed"),

@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import AsyncGenerator
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from firebase_admin import auth as firebase_auth_module
@@ -31,6 +31,7 @@ from app.models import (
     Reminder,
     Senior,
     SeniorPairingCode,
+    StandaloneSenior,
     VoiceConsent,
     VoiceFeatures,
     VoiceRecording,
@@ -161,6 +162,35 @@ def sign_in_senior():
         )
 
     return _sign_in_senior
+
+
+@pytest.fixture
+def sign_in_anonymous():
+    """Make the API treat requests as sent by an anonymous Firebase user (a standalone senior's phone)."""
+
+    def _sign_in_anonymous(uid: str = "anonymous-uid") -> None:
+        _accept_token(
+            {"uid": uid, "firebase": {"sign_in_provider": "anonymous"}},
+            datetime.now(timezone.utc),
+        )
+
+    return _sign_in_anonymous
+
+
+@pytest.fixture
+def make_standalone_senior(db):
+    """Insert a standalone senior, e.g. `await make_standalone_senior(firebase_uid="abc")`."""
+
+    async def _make(**overrides) -> StandaloneSenior:
+        standalone_senior = StandaloneSenior(**{"firebase_uid": f"anonymous-{uuid4()}", **overrides})
+        db.add(standalone_senior)
+        await db.commit()
+        await db.refresh(standalone_senior)
+        # Detached, so later commits of the test do not expire its attributes
+        db.expunge(standalone_senior)
+        return standalone_senior
+
+    return _make
 
 
 class FakeFirebaseAuth:
@@ -422,7 +452,13 @@ def count_rows_per_table(db):
 
     Leaves out the fixed categories and voice task variants, and the worker's own progress.
     """
-    not_personal = {Category.__table__, VoiceTaskVariant.__table__, WorkerState.__table__}
+    not_personal = {
+        Category.__table__,
+        VoiceTaskVariant.__table__,
+        WorkerState.__table__,
+        # Phones without a caregiver, not data of any caregiver or senior
+        StandaloneSenior.__table__,
+    }
 
     async def _count() -> dict[str, int]:
         db.expire_all()

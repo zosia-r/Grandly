@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import type { User } from "firebase/auth";
 import { ApiError } from "../api/client";
 import { deleteCaregiver, getCaregiver, registerCaregiver, updateCaregiver as updateCaregiverRequest } from "../api/caregivers";
 import type { Caregiver, CaregiverFormData } from "../api/caregivers";
-import { auth, ensureRecentSignIn, logout } from "../firebase";
+import { auth, ensureRecentSignIn, logout, usesPasswordSignIn } from "../firebase";
 import { queryClient } from "../api/query-client";
 import { AuthContext } from "./auth-context";
 import type { AuthContextValue, AuthState } from "./auth-context";
@@ -53,14 +54,40 @@ const loadCaregiver = async (uid: string): Promise<Caregiver> => {
   return getCaregiver(id);
 };
 
+// The backend refuses an unverified email, so such a password account waits on the login screen
+const needsEmailVerification = (user: User): boolean => !user.emailVerified && usesPasswordSignIn(user);
+
+const SIGNED_OUT: AuthState = { user: null, caregiver: null, loading: false, error: null, unverifiedUser: null };
+
 // Keeps the Firebase session in React state; Firebase itself persists it in IndexedDB.
 // A user counts as logged in only after the backend has verified the token and returned
 // their caregiver record (created on the first login).
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<AuthState>({ user: null, caregiver: null, loading: true, error: null });
+  const [state, setState] = useState<AuthState>({ ...SIGNED_OUT, loading: true });
   // The user whose caregiver record is loaded; Firebase may report the same user again
   // (e.g. after re-authentication), which must not reload the whole app
   const loadedUid = useRef<string | null>(null);
+
+  // Lets the backend verify the user and loads their caregiver record
+  const signInToBackend = useCallback(async (user: User) => {
+    // The user signed out (e.g. "use a different account") while the caller was waiting
+    if (auth.currentUser?.uid !== user.uid) return;
+    setState((prev) => ({ ...prev, loading: true, error: null, unverifiedUser: null }));
+
+    try {
+      const caregiver = await loadCaregiver(user.uid);
+      // Another user signed in (or this one signed out) while the request was running
+      if (auth.currentUser?.uid !== user.uid) return;
+      loadedUid.current = user.uid;
+      setState({ user, caregiver, loading: false, error: null, unverifiedUser: null });
+    } catch (err) {
+      if (auth.currentUser && auth.currentUser.uid !== user.uid) return;
+      console.error("Backend rejected the login:", err);
+      setState({ ...SIGNED_OUT, error: getSyncErrorMessage(err) });
+      // Without a caregiver record the app cannot work, so the Firebase session is ended too
+      logout().catch(() => undefined);
+    }
+  }, []);
 
   useEffect(() => {
     const initTimeout = window.setTimeout(() => {
@@ -81,7 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!user) {
         // Keeps the error of a rejected login, so the login screen can show it
-        setState((prev) => ({ user: null, caregiver: null, loading: false, error: prev.error }));
+        setState((prev) => ({ ...SIGNED_OUT, error: prev.error }));
         return;
       }
 
@@ -91,32 +118,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      setState((prev) => ({ ...prev, loading: true, error: null }));
-
-      try {
-        const caregiver = await loadCaregiver(user.uid);
-        // Another user signed in (or this one signed out) while the request was running
-        if (auth.currentUser?.uid !== user.uid) return;
-        loadedUid.current = user.uid;
-        setState({ user, caregiver, loading: false, error: null });
-      } catch (err) {
-        if (auth.currentUser && auth.currentUser.uid !== user.uid) return;
-        console.error("Backend rejected the login:", err);
-        setState({ user: null, caregiver: null, loading: false, error: getSyncErrorMessage(err) });
-        // Without a caregiver record the app cannot work, so the Firebase session is ended too
-        logout().catch(() => undefined);
+      if (needsEmailVerification(user)) {
+        setState({ ...SIGNED_OUT, unverifiedUser: user });
+        return;
       }
+
+      await signInToBackend(user);
     });
 
     return () => {
       window.clearTimeout(initTimeout);
       unsubscribe();
     };
-  }, []);
+  }, [signInToBackend]);
 
   useIdleLogout(state.user !== null);
 
   const clearError = useCallback(() => setState((prev) => ({ ...prev, error: null })), []);
+
+  // Firebase does not report a verified email by itself (the link is opened on Firebase's page),
+  // the user has to be reloaded
+  const checkEmailVerified = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user || !needsEmailVerification(user)) return false;
+
+    await user.reload();
+    if (!user.emailVerified) return false;
+
+    // The cached ID token still says email_verified: false
+    await user.getIdToken(true);
+    await signInToBackend(user);
+    return true;
+  }, [signInToBackend]);
 
   const caregiverId = state.caregiver?.id;
 
@@ -130,20 +163,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   // An account already deleted elsewhere (404) counts as deleted too
-  const deleteAccount = useCallback(async () => {
-    if (!caregiverId) return;
-    await ensureRecentSignIn();
-    try {
-      await deleteCaregiver(caregiverId);
-    } catch (err) {
-      if (!(err instanceof ApiError && err.status === 404)) throw err;
-    }
-    await logout();
-  }, [caregiverId]);
+  const deleteAccount = useCallback(
+    async (password?: string) => {
+      if (!caregiverId) return;
+      await ensureRecentSignIn(password);
+      try {
+        await deleteCaregiver(caregiverId);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      await logout();
+    },
+    [caregiverId],
+  );
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, clearError, updateCaregiver, deleteAccount }),
-    [state, clearError, updateCaregiver, deleteAccount],
+    () => ({ ...state, clearError, checkEmailVerified, updateCaregiver, deleteAccount }),
+    [state, clearError, checkEmailVerified, updateCaregiver, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

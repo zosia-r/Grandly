@@ -171,6 +171,116 @@ async def test_without_key_is_503_and_not_counted(client, db, senior):
     assert await count_generations(db, senior["id"]) == 0
 
 
+@pytest.fixture
+async def standalone_senior(make_standalone_senior, sign_in_anonymous):
+    standalone_senior = await make_standalone_senior(firebase_uid="phone-1")
+    sign_in_anonymous(uid="phone-1")
+    return standalone_senior
+
+
+async def count_standalone_generations(db, standalone_senior_id: UUID) -> int:
+    return await db.scalar(
+        select(func.count())
+        .select_from(ImageGeneration)
+        .where(ImageGeneration.standalone_senior_id == standalone_senior_id)
+    )
+
+
+async def test_standalone_senior_can_generate(client, db, standalone_senior, image_generator):
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 200
+    assert response.content == image_generator.IMAGE
+    assert await count_standalone_generations(db, standalone_senior.id) == 1
+
+
+async def test_unregistered_anonymous_user_cannot_generate(client, sign_in_anonymous, image_generator):
+    sign_in_anonymous()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 403
+    assert image_generator.prompts == []
+
+
+async def test_blocked_standalone_senior_cannot_generate(
+    client, make_standalone_senior, sign_in_anonymous, image_generator
+):
+    await make_standalone_senior(firebase_uid="phone-1", blocked_at=datetime.now(timezone.utc))
+    sign_in_anonymous(uid="phone-1")
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 403
+    assert image_generator.prompts == []
+
+
+async def test_standalone_daily_limit(client, db, standalone_senior, image_generator):
+    db.add_all(
+        ImageGeneration(standalone_senior_id=standalone_senior.id)
+        for _ in range(settings.IMAGE_STANDALONE_DAILY_LIMIT)
+    )
+    await db.commit()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 429
+    assert image_generator.prompts == []
+
+
+async def test_standalone_limit_counts_from_local_midnight(client, db, standalone_senior, image_generator):
+    local_now = datetime.now(ZoneInfo(standalone_senior.timezone))
+    midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    db.add_all(
+        ImageGeneration(standalone_senior_id=standalone_senior.id, created_at=midnight - timedelta(minutes=1))
+        for _ in range(settings.IMAGE_STANDALONE_DAILY_LIMIT)
+    )
+    await db.commit()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 200
+
+
+async def test_standalone_global_limit(
+    client, db, monkeypatch, make_standalone_senior, standalone_senior, image_generator
+):
+    monkeypatch.setattr(settings, "IMAGE_STANDALONE_GLOBAL_DAILY_LIMIT", 2)
+    others = [await make_standalone_senior() for _ in range(2)]
+    db.add_all(ImageGeneration(standalone_senior_id=other.id) for other in others)
+    await db.commit()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 503
+    assert image_generator.prompts == []
+    assert await count_standalone_generations(db, standalone_senior.id) == 0
+
+
+async def test_paired_seniors_do_not_count_toward_the_global_limit(
+    client, db, monkeypatch, make_senior, standalone_senior, image_generator
+):
+    monkeypatch.setattr(settings, "IMAGE_STANDALONE_GLOBAL_DAILY_LIMIT", 2)
+    paired = await make_senior()
+    db.add_all(ImageGeneration(senior_id=UUID(paired["id"])) for _ in range(2))
+    await db.commit()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 200
+
+
+async def test_paired_senior_keeps_its_own_limit(client, db, senior, image_generator):
+    db.add_all(
+        ImageGeneration(senior_id=UUID(senior["id"])) for _ in range(settings.IMAGE_STANDALONE_DAILY_LIMIT)
+    )
+    await db.commit()
+
+    response = await client.post(URL, json={"category": "MORNING"})
+
+    assert response.status_code == 200
+
+
 def _response(parts: list[types.Part] | None, finish_reason=types.FinishReason.STOP) -> types.GenerateContentResponse:
     return types.GenerateContentResponse(
         candidates=[types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=finish_reason)]

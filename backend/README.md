@@ -85,13 +85,26 @@ How it works:
 
 ## Image generation
 
-`POST /api/v1/images/generate` (senior's phone only) generates an image with wishes using Gemini and returns it as the file; the phone shares it. Body: `category` (`MORNING`, `EVENING`, `BIRTHDAY`, `NAME_DAY`, `CHRISTMAS`, `EASTER`, `WELL_WISHES`, `THANKS`, `OTHER`), optional `text` (the caption, the category's default caption otherwise), `notes` (required for `OTHER`), `character` and `language` (`pl` / `en`, for the default caption).
+`POST /api/v1/images/generate` (a senior's phone only, paired or [standalone](#standalone-seniors)) generates an image with wishes using Gemini and returns it as the file; the phone shares it. Body: `category` (`MORNING`, `EVENING`, `BIRTHDAY`, `NAME_DAY`, `CHRISTMAS`, `EASTER`, `WELL_WISHES`, `THANKS`, `OTHER`), optional `text` (the caption, the category's default caption otherwise), `notes` (required for `OTHER`), `character` and `language` (`pl` / `en`, for the default caption).
 
 - Needs `GEMINI_API_KEY` (Google AI Studio) in the root `.env`; without it the endpoint answers 503.
-- At most `IMAGE_DAILY_LIMIT` (10) calls per senior per local day, 429 after that. Every call counts, also a refused one.
+- At most `IMAGE_DAILY_LIMIT` (10) calls per paired senior and `IMAGE_STANDALONE_DAILY_LIMIT` (3) per standalone senior per local day, 429 after that. Every call counts, also a refused one.
+- All standalone seniors together get at most `IMAGE_STANDALONE_GLOBAL_DAILY_LIMIT` (300) calls per UTC day, 503 after that, so self-registered accounts cannot run up the Gemini bill.
 - 422 when the model refuses or returns no image, 503 when it is unreachable.
 - Images are not stored; `image_generations` only records when each call was made.
 - Tests never call Gemini (a fake generator in `conftest.py`).
+
+## Standalone seniors
+
+A senior who uses the app without a caregiver can still generate images. The phone signs in anonymously with Firebase (`signInAnonymously()`) and registers once:
+
+- `POST /api/v1/standalone-seniors/` with `{"timezone": "Europe/Warsaw"}`: 201 with the new account, 200 with the same one when it is called again (the timezone is updated).
+- `GET /api/v1/standalone-seniors/me` - the account; 403 `Standalone senior not registered` before registering.
+- `DELETE /api/v1/standalone-seniors/me` - deletes the account with its image history.
+
+The account (`standalone_seniors`) is separate from `seniors`: it has no caregiver, no reminders and no other data, and an anonymous token gets 403 on every other endpoint. An abusing account can be switched off by setting its `blocked_at`; it then gets 403.
+
+Anyone can create an anonymous Firebase user, and reinstalling the app gives a new one, so the per-account limit alone does not stop abuse; the global limit does.
 
 ## Voice exercise
 

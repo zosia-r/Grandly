@@ -8,5 +8,7 @@
     "wakeUp": "Nie udało się pobrać porannego przywitania. Spróbuj ponownie.",
     "voiceReport": "Nie udało się pobrać wyników ćwiczeń głosowych. Spróbuj ponownie.",
     "entry": "Nie udało się pobrać wpisu. Spróbuj ponownie."
-  }
+  },
+  "wrongPassword": "Nieprawidłowe hasło. Spróbuj ponownie.",
+  "tooManyAttempts": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie."
 }

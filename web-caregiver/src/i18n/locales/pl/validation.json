@@ -62,5 +62,25 @@
     "tooLarge": "Zdjęcie może mieć najwyżej {{size}} MB.",
     "invalid": "Plik nie jest poprawnym zdjęciem.",
     "readError": "Nie udało się wczytać zdjęcia."
+  },
+  "email": {
+    "required": "Podaj adres e-mail.",
+    "invalid": "Podaj poprawny adres e-mail."
+  },
+  "password": {
+    "required": "Podaj hasło.",
+    "tooShort_one": "Hasło musi mieć co najmniej {{count}} znak.",
+    "tooShort_few": "Hasło musi mieć co najmniej {{count}} znaki.",
+    "tooShort_many": "Hasło musi mieć co najmniej {{count}} znaków.",
+    "tooShort_other": "Hasło musi mieć co najmniej {{count}} znaku.",
+    "tooLong_one": "Hasło może mieć najwyżej {{count}} znak.",
+    "tooLong_few": "Hasło może mieć najwyżej {{count}} znaki.",
+    "tooLong_many": "Hasło może mieć najwyżej {{count}} znaków.",
+    "tooLong_other": "Hasło może mieć najwyżej {{count}} znaku.",
+    "weak": "Hasło musi zawierać co najmniej jedną literę i jedną cyfrę."
+  },
+  "passwordConfirmation": {
+    "required": "Powtórz hasło.",
+    "mismatch": "Hasła nie są takie same."
   }
 }

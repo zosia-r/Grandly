@@ -5,7 +5,7 @@ interface SeniorResponse {
   id: string;
   first_name: string;
   last_name: string;
-  sex: SeniorSex | null;
+  sex: SeniorSex;
   caregiver_id: string;
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM:SS"

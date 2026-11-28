@@ -8,7 +8,7 @@ export interface Senior {
   id: string;
   first_name: string;
   last_name: string;
-  sex: SeniorSex | null; // null for seniors added before it was asked for
+  sex: SeniorSex; // required: the voice exercise model needs it
   // IANA name, e.g. "Europe/Warsaw"; reminder times are local to this zone
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM", local time of the senior
@@ -40,7 +40,7 @@ export const validatePersonNames = (data: Pick<SeniorFormData, 'first_name' | 'l
   return errors;
 };
 
-// sex is null until the caregiver picks one
+// In the form of a new senior sex is null until the caregiver picks one; it cannot be saved without it
 export const validateSeniorForm = (
   data: Omit<SeniorFormData, 'sex'> & { sex: SeniorSex | null },
 ): SeniorFieldErrors => {

@@ -41,6 +41,14 @@ python -m pytest -q
 
 Testy, które potrzebują Morfeusza albo innych ciężkich pakietów, pomijają się same, gdy ich nie ma.
 
+Testy pętli voice-workera (bez bazy, modeli i Storage), z katalogu głównego repozytorium:
+
+```
+python -m pytest -q voice-worker/tests
+```
+
+Oba zestawy puszcza CI (`.github/workflows/ml-tests.yml`) przy każdej zmianie w `ml/src`, `ml/tests`, modelu, `voice-worker/` albo `backend/app/`.
+
 ## Voice-worker
 
 Obraz, uruchamianie i logi: `voice-worker/Dockerfile`, `docker-compose.yml` (profil `voice`) i `deploy/README.md` („Voice-worker”).

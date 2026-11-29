@@ -1,16 +1,20 @@
 {
-  "title": "Raporty - analiza głosu",
+  "title": "Raporty - analiza ćwiczeń głosowych",
   "subtitle": "Wyniki ćwiczeń głosowych seniora",
   "period": {
     "1m": "Ostatni miesiąc",
     "3m": "Ostatnie 3 miesiące",
     "6m": "Ostatnie 6 miesięcy"
   },
+  "loading": "Wczytywanie wyników…",
   "empty": "Brak ćwiczeń głosowych w wybranym okresie",
   "words_one": "słowo",
   "words_few": "słowa",
   "words_many": "słów",
   "words_other": "słowa",
+  "ofUnits": "z {{max}}",
+  "speechShare": "Płynność opisu",
+  "speechShareUnit": "% mowy",
   "changeInPeriod": "{{value}} w wybranym okresie",
   "tasks": {
     "SFT": "Fluencja kategorialna",
@@ -18,20 +22,25 @@
     "CTD": "Opis obrazka"
   },
   "score": {
-    "title": "Wskaźnik ryzyka",
-    "description": "Wynik modelu ML z każdego ćwiczenia głosowego · 0–100% (niższy = lepiej)",
-    "legend": "Wynik",
-    "trend": "Trend"
+    "title": "Ogólny wskaźnik sprawności",
+    "description": "Wynik modelu ML ze wszystkich trzech ćwiczeń głosowych · 0–100 (wyższy = lepiej)",
+    "legend": "Wskaźnik",
+    "trend": "Trend",
+    "usual": "Zwykły poziom"
   },
   "summary": {
     "title": "Podsumowanie",
     "sessions": "Ćwiczenia",
     "last": "Ostatnie",
-    "score": "Wynik",
+    "score": "Wskaźnik",
     "trend": "Trend",
     "points": "{{value}} pkt",
-    "stable": "Wynik jest stabilny.",
-    "rising": "Wynik się pogarsza.",
-    "overThreshold": "Wynik przekroczył próg — zalecana konsultacja z lekarzem."
+    "stable": "Wskaźnik jest na standardowym poziomie.",
+    "falling": "Wskaźnik jest niższy niż na początku okresu.",
+    "lower": "Wskaźnik jest ostatnio niższy niż zwykle — warto porozmawiać z lekarzem.",
+    "calibrating_one": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenie).",
+    "calibrating_few": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenia).",
+    "calibrating_many": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczeń).",
+    "calibrating_other": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenia)."
   }
 }

@@ -10,10 +10,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.core.network.GreetingCardRequestDto
 import pl.zpi.seniorassistant.core.network.GreetingCategory
-import pl.zpi.seniorassistant.data.repository.ContactsRepository
 import pl.zpi.seniorassistant.data.repository.GreetingCardException
 import pl.zpi.seniorassistant.data.repository.GreetingCardRepository
-import pl.zpi.seniorassistant.data.repository.MmsRepository
+import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerDelegate
 import java.util.Locale
 import javax.inject.Inject
 
@@ -24,12 +23,24 @@ private const val MAX_NOTES_LENGTH = 200
 @HiltViewModel
 class GreetingCardViewModel @Inject constructor(
     private val repository: GreetingCardRepository,
-    private val contactsRepository: ContactsRepository,
-    private val mmsRepository: MmsRepository
+    val contactPickerDelegate: ContactPickerDelegate
 ): ViewModel() {
 
     private val _uiState = MutableStateFlow(GreetingCardUiState())
     val uiState: StateFlow<GreetingCardUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            contactPickerDelegate.state.collect { pickerState ->
+                _uiState.update { it.copy(contactPicker = pickerState) }
+            }
+        }
+        viewModelScope.launch {
+            contactPickerDelegate.sendResult.collect { sendResult ->
+                _uiState.update { it.copy(sendResult = sendResult) }
+            }
+        }
+    }
 
     fun onCategorySelected(category: GreetingCategory) {
         _uiState.update { it.copy(category = category) }
@@ -76,61 +87,17 @@ class GreetingCardViewModel @Inject constructor(
         }
     }
 
-    fun onSendToFriendClicked() {
-        _uiState.update { it.copy(contactPicker = ContactPickerState()) }
-        loadContacts()
-    }
-
-    fun loadContacts() {
-        viewModelScope.launch {
-            val contacts = contactsRepository.getContacts()
-            _uiState.update { state ->
-                state.copy(contactPicker = state.contactPicker?.copy(contacts = contacts, isLoading = false))
-            }
-        }
-    }
-
-    fun onContactToggled(number: String) {
-        _uiState.update { state ->
-            val picker = state.contactPicker ?: return@update state
-            val selected = if (number in picker.selectedNumbers) {
-                picker.selectedNumbers - number
-            } else {
-                picker.selectedNumbers + number
-            }
-            state.copy(contactPicker = picker.copy(selectedNumbers = selected))
-        }
-    }
-
-    fun onContactPickerDismissed() {
-        _uiState.update { it.copy(contactPicker = null) }
-    }
+    fun onSendToFriendClicked() = contactPickerDelegate.openPicker(viewModelScope)
+    fun loadContacts() = contactPickerDelegate.loadContacts(viewModelScope)
+    fun onContactToggled(number: String) = contactPickerDelegate.toggleContact(number)
+    fun onContactPickerDismissed() = contactPickerDelegate.dismissPicker()
 
     fun onSendToContactsClicked() {
-        val state = _uiState.value
-        val picker = state.contactPicker ?: return
-        val uri = (state.status as? GreetingCardStatus.Done)?.uri ?: return
-        if (picker.selectedNumbers.isEmpty() || picker.isSending) return
-
-        _uiState.update { it.copy(contactPicker = picker.copy(isSending = true)) }
-        viewModelScope.launch {
-            val queued = mmsRepository.sendMms(picker.selectedNumbers.toList(), listOf(uri), "")
-            _uiState.update {
-                if (queued > 0) {
-                    it.copy(contactPicker = null, sendResult = CardSendResult.Sent(queued))
-                } else {
-                    it.copy(
-                        contactPicker = it.contactPicker?.copy(isSending = false),
-                        sendResult = CardSendResult.Failed
-                    )
-                }
-            }
-        }
+        val uri = (_uiState.value.status as? GreetingCardStatus.Done)?.uri ?: return
+        contactPickerDelegate.sendMms(viewModelScope, uri)
     }
 
-    fun onSendResultDismissed() {
-        _uiState.update { it.copy(sendResult = null) }
-    }
+    fun onSendResultDismissed() = contactPickerDelegate.dismissSendResult()
 
     fun onErrorDismissed() {
         _uiState.update { it.copy(status = GreetingCardStatus.Editing) }

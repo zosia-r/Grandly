@@ -78,6 +78,8 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all {
+                it.maxHeapSize = "2g"
+                it.forkEvery = 100
                 it.extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
                     isIncludeNoLocationClasses = true
                     excludes = listOf("jdk.internal.*")

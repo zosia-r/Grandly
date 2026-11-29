@@ -1,14 +1,18 @@
 {
-  "title": "Reports — voice analysis",
+  "title": "Reports - voice exercise analysis",
   "subtitle": "Results of the senior's voice exercises",
   "period": {
     "1m": "Last month",
     "3m": "Last 3 months",
     "6m": "Last 6 months"
   },
+  "loading": "Loading results…",
   "empty": "No voice exercises in the selected period",
   "words_one": "word",
   "words_other": "words",
+  "ofUnits": "of {{max}}",
+  "speechShare": "Description fluency",
+  "speechShareUnit": "% speech",
   "changeInPeriod": "{{value}} in the selected period",
   "tasks": {
     "SFT": "Category fluency",
@@ -16,20 +20,23 @@
     "CTD": "Picture description"
   },
   "score": {
-    "title": "Risk score",
-    "description": "ML model result of each voice exercise · 0–100% (lower = better)",
-    "legend": "Score",
-    "trend": "Trend"
+    "title": "Overall fitness index",
+    "description": "ML model result from all three voice exercises · 0–100 (higher = better)",
+    "legend": "Index",
+    "trend": "Trend",
+    "usual": "Usual level"
   },
   "summary": {
     "title": "Summary",
     "sessions": "Exercises",
     "last": "Last",
-    "score": "Score",
+    "score": "Index",
     "trend": "Trend",
     "points": "{{value}} pts",
-    "stable": "The score is stable.",
-    "rising": "The score is getting worse.",
-    "overThreshold": "The score crossed the threshold — a doctor's consultation is recommended."
+    "stable": "The index is as usual.",
+    "falling": "The index is lower than at the start of the period.",
+    "lower": "The index has lately been lower than usual — consider talking to a doctor.",
+    "calibrating_one": "Learning the senior's usual level ({{count}} more exercise).",
+    "calibrating_other": "Learning the senior's usual level ({{count}} more exercises)."
   }
 }

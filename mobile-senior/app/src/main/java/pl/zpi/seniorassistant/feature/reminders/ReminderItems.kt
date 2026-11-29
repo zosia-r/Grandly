@@ -15,7 +15,8 @@ fun buildReminderItems(reminderList: List<ReminderEntity>, nowMillis: Long, toda
             category = ReminderCategory.fromName(it.categoryName),
             isDone = it.isDone,
             allDay = it.allDay,
-            isMissed = isMissed(it, nowMillis)
+            isMissed = isMissed(it, nowMillis),
+            date = it.date
         )
     }
 

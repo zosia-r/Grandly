@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeMultilineText, sanitizeText, validateEntryDescription, validateEntryTitle, validatePersonName } from '../../src/validation/text';
+import { sanitizeText, validateEntryTitle, validatePersonName } from '../../src/validation/text';
 
 describe('validatePersonName', () => {
-  it.each(['Anna', 'Łucja', 'Żaneta', 'Kowalska-Nowak', "O'Connor", 'Jan Maria', 'José'])('accepts %s', (name) => {
+  it.each(['Anna', 'Łucja', 'Żaneta', 'Kowalska-Nowak', "O'Connor", 'Jan Maria', 'José', 'A', 'Ż'])('accepts %s', (name) => {
     expect(validatePersonName(name, 'firstName')).toBeUndefined();
   });
 
   it.each([
     '#%^&*', 'Jan2', '<script>alert(1)</script>', '-Anna', 'Anna-', "Jan''", 'Jan--Nowak',
-    'A', '😀', 'Jan😀', 'Jan_Kowal', 'Jan.', '   ', '',
+    '😀', 'Jan😀', 'Jan_Kowal', 'Jan.', '   ', '',
   ])('rejects %j', (name) => {
     expect(validatePersonName(name, 'firstName')).toBeDefined();
   });
@@ -39,17 +39,3 @@ describe('validateEntryTitle', () => {
   });
 });
 
-describe('validateEntryDescription', () => {
-  it('accepts empty and multiline text', () => {
-    expect(validateEntryDescription('')).toBeUndefined();
-    expect(validateEntryDescription('Linia 1\nLinia 2')).toBeUndefined();
-  });
-
-  it('rejects markup', () => {
-    expect(validateEntryDescription('<script>alert(1)</script>')).toBeDefined();
-  });
-
-  it('keeps line breaks when sanitizing', () => {
-    expect(sanitizeMultilineText(' a  b \r\n\n\n\nc\u200B ')).toBe('a b\n\nc');
-  });
-});

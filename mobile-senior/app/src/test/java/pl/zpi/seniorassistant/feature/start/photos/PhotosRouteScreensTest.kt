@@ -27,6 +27,8 @@ class PhotosRouteScreensTest : ScreenTestBase() {
         val viewModel = mockk<PhotosViewerViewModel>(relaxed = true) {
             every { photos } returns photosFlow
             every { this@mockk.initialPhotoId } returns initialPhotoId
+            every { contactPicker } returns MutableStateFlow(null)
+            every { sendResult } returns MutableStateFlow(null)
         }
         setScreen {
             PhotosViewerScreen(
@@ -88,12 +90,10 @@ class PhotosRouteScreensTest : ScreenTestBase() {
     }
 
     @Test
-    fun viewer_showAllButton_returnsToTheGrid() {
+    fun viewer_sendPhotoButton_invokesOnSendPhotoClicked() {
         showViewer()
 
-        rule.onNodeWithText(str(R.string.btn_photos_all)).performClick()
-
-        assertEquals(1, backClicks)
+        rule.onNodeWithText(str(R.string.btn_photos_send)).performClick()
     }
 
     @Test

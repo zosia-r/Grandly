@@ -11,14 +11,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.data.repository.SeniorProfileRepository
 import javax.inject.Inject
+import pl.zpi.seniorassistant.data.repository.SeniorSession
 
 @HiltViewModel
 class StartViewModel @Inject constructor(
-    private val seniorProfileRepository: SeniorProfileRepository
+    private val seniorProfileRepository: SeniorProfileRepository,
+    session: SeniorSession
 ) : ViewModel() {
 
     private val _seniorName = MutableStateFlow(seniorProfileRepository.cachedName())
     val seniorName: StateFlow<String?> = _seniorName.asStateFlow()
+    val standalone: StateFlow<Boolean> = session.standalone
 
     init {
         viewModelScope.launch {

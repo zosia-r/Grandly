@@ -66,7 +66,7 @@ class AddEventScreenTest : ScreenTestBase() {
     fun allEventCategories_areOffered() {
         show()
 
-        listOf(R.string.category_doctor, R.string.category_birthday, R.string.category_other)
+        listOf(R.string.category_doctor, R.string.category_birthday, R.string.category_event)
             .forEach { id ->
                 rule.onNode(hasText(str(id)) and !hasSetTextAction()).assertIsDisplayed()
             }
@@ -118,9 +118,9 @@ class AddEventScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun otherCategory_isSavedWithThePickedTime() {
+    fun eventCategory_isSavedWithThePickedTime() {
         show()
-        rule.onNodeWithText(str(R.string.category_other)).performClick()
+        rule.onNodeWithText(str(R.string.category_event)).performClick()
 
         typeTitle()
         rule.onNodeWithText(str(R.string.btn_save)).performClick()
@@ -128,7 +128,7 @@ class AddEventScreenTest : ScreenTestBase() {
         verify(exactly = 1) {
             vm.addEvent(
                 title = "Kontrola",
-                category = ReminderCategory.OTHER,
+                category = ReminderCategory.EVENT,
                 timeLabel = "12:00",
                 date = today
             )

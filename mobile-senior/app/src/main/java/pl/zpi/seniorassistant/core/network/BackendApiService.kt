@@ -18,6 +18,9 @@ interface BackendApiService {
         @Body request: PairingClaimRequestDto
     ): PairingClaimResponseDto
 
+    @POST("api/v1/standalone-seniors/")
+    suspend fun registerStandaloneSenior(@Body body: StandaloneSeniorRegisterDto): StandaloneSeniorDto
+
     @GET("api/v1/seniors/{id}")
     suspend fun getSenior(
         @Path("id") seniorId: String

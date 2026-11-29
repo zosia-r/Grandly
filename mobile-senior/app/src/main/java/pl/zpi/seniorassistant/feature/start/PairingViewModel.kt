@@ -17,8 +17,11 @@ import kotlinx.coroutines.tasks.await
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.network.BackendApiService
 import pl.zpi.seniorassistant.core.network.PairingClaimRequestDto
+import pl.zpi.seniorassistant.core.network.StandaloneSeniorRegisterDto
+import pl.zpi.seniorassistant.data.repository.SeniorSession
 import retrofit2.HttpException
 import java.io.IOException
+import java.time.ZoneId
 import javax.inject.Inject
 
 // After a failure the camera still sees the code many times a second, so wait before retrying
@@ -27,14 +30,17 @@ private const val SCAN_RETRY_DELAY_MS = 3_000L
 sealed interface PairingState {
     data object Scanning : PairingState
     data object Connecting : PairingState
+    data object CreatingAccount: PairingState
     data class Failed(@StringRes val messageRes: Int) : PairingState
     data object Paired : PairingState
+    data object Standalone: PairingState
 }
 
 @HiltViewModel
 class PairingViewModel @Inject constructor(
     private val api: BackendApiService,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val session: SeniorSession
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<PairingState>(PairingState.Scanning)
@@ -57,15 +63,56 @@ class PairingViewModel @Inject constructor(
         retryScanAt = 0L
     }
 
+    fun onSkipPairing() {
+        if (isBusyOrDone()) return
+        if (session.isStandalone() && firebaseAuth.currentUser != null) {
+            _state.value = PairingState.Standalone
+            return
+        }
+        _state.value = PairingState.CreatingAccount
+
+        viewModelScope.launch {
+            val result = try {
+                if (firebaseAuth.currentUser?.isAnonymous != true) {
+                    firebaseAuth.signInAnonymously().await()
+                }
+                api.registerStandaloneSenior(StandaloneSeniorRegisterDto(ZoneId.systemDefault().id))
+                session.setStandalone(true)
+                PairingState.Standalone
+            } catch (e: IOException) {
+                PairingState.Failed(R.string.pairing_error_no_connection)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("PairingViewModel", "Standalone sign-up failed: ${e.javaClass.simpleName}")
+                PairingState.Failed(R.string.pairing_error_generic)
+            }
+            if (result is PairingState.Failed) signOutUnfinishedAnonymous()
+            _state.value = result
+        }
+    }
+
+    private fun isBusyOrDone(): Boolean = when (_state.value) {
+        PairingState.Connecting,
+        PairingState.CreatingAccount,
+        PairingState.Paired,
+        PairingState.Standalone -> true
+        else -> false
+    }
+
+    private fun signOutUnfinishedAnonymous() {
+        if (firebaseAuth.currentUser?.isAnonymous == true) firebaseAuth.signOut()
+    }
+
     private fun claim(code: String) {
-        val current = _state.value
-        if (current is PairingState.Connecting || current is PairingState.Paired) return
+        if (isBusyOrDone()) return
         _state.value = PairingState.Connecting
 
         viewModelScope.launch {
             val result = try {
                 val response = api.claimPairingCode(PairingClaimRequestDto(code))
                 firebaseAuth.signInWithCustomToken(response.customToken).await()
+                session.setStandalone(false)
                 PairingState.Paired
             } catch (e: HttpException) {
                 if (e.code() == 400) {

@@ -1,21 +1,22 @@
 import { formatDate } from '../../i18n/format';
+import type { VoiceMetricKey, VoiceReport, VoiceReportSession, VoiceTaskCode } from '../../api/voice';
 
 // ============================================================
-// MOCK – one entry per voice exercise session (voice.scores + the word counts of its recordings),
-// until the backend exposes GET /api/v1/seniors/{senior_id}/voice/reports
+// GET /api/v1/seniors/{senior_id}/voice/report, see ml/reports/caregiver_indicators.md
 // ============================================================
 
-export type VoiceTaskCode = 'SFT' | 'PFT' | 'CTD';
-
-export interface VoiceSessionReport {
-  date: string;
-  // The model's result for the session (voice.scores.probability), 0–1, lower = better
-  probability: number;
-  // Words spoken per task
-  words: Record<VoiceTaskCode, number>;
-}
+export const OVERALL_KEY = 'OVERALL.index' satisfies VoiceMetricKey;
+export type TaskMetricKey = Exclude<VoiceMetricKey, typeof OVERALL_KEY>;
 
 export const VOICE_TASKS: VoiceTaskCode[] = ['SFT', 'PFT', 'CTD'];
+// The indicator shown for each task
+export const TASK_METRIC: Record<VoiceTaskCode, TaskMetricKey> = {
+  SFT: 'SFT.correct_words',
+  PFT: 'PFT.correct_words',
+  CTD: 'CTD.info_units',
+};
+// The second indicator of the picture description, not in the mock before
+export const SPEECH_SHARE_KEY = 'CTD.speech_share' satisfies TaskMetricKey;
 
 export type ReportPeriod = '1m' | '3m' | '6m';
 // Labels in reports:period.<value>
@@ -23,64 +24,67 @@ export const REPORT_PERIODS: ReportPeriod[] = ['1m', '3m', '6m'];
 export const DEFAULT_REPORT_PERIOD: ReportPeriod = '3m';
 const PERIOD_MONTHS: Record<ReportPeriod, number> = { '1m': 1, '3m': 3, '6m': 6 };
 
-export const RISK_THRESHOLD = 50;
-
-export const voiceSessions: VoiceSessionReport[] = [
-  { date: '2026-06-01', probability: 0.22, words: { SFT: 18, PFT: 12, CTD: 96 } },
-  { date: '2026-06-15', probability: 0.25, words: { SFT: 17, PFT: 11, CTD: 92 } },
-  { date: '2026-06-29', probability: 0.24, words: { SFT: 17, PFT: 12, CTD: 94 } },
-  { date: '2026-07-13', probability: 0.28, words: { SFT: 16, PFT: 11, CTD: 89 } },
-  { date: '2026-07-27', probability: 0.31, words: { SFT: 15, PFT: 10, CTD: 86 } },
-  { date: '2026-08-10', probability: 0.33, words: { SFT: 15, PFT: 10, CTD: 84 } },
-  { date: '2026-08-24', probability: 0.32, words: { SFT: 15, PFT: 11, CTD: 87 } },
-  { date: '2026-09-07', probability: 0.29, words: { SFT: 16, PFT: 11, CTD: 90 } },
-  { date: '2026-09-21', probability: 0.30, words: { SFT: 17, PFT: 10, CTD: 93 } },
-  { date: '2026-10-05', probability: 0.26, words: { SFT: 18, PFT: 11, CTD: 97 } },
-  { date: '2026-10-19', probability: 0.25, words: { SFT: 18, PFT: 12, CTD: 99 } },
-  { date: '2026-11-02', probability: 0.23, words: { SFT: 19, PFT: 11, CTD: 102 } },
-  { date: '2026-11-16', probability: 0.21, words: { SFT: 20, PFT: 10, CTD: 105 } },
-];
-
-export const filterByPeriod = (sessions: VoiceSessionReport[], period: ReportPeriod) => {
-  if (sessions.length === 0) return sessions;
-  const from = new Date(sessions[sessions.length - 1].date);
-  from.setMonth(from.getMonth() - PERIOD_MONTHS[period]);
-  return sessions.filter((s) => new Date(s.date) >= from);
+// First day of the period, counted back from today's date key
+export const periodStartKey = (todayKey: string, period: ReportPeriod): string => {
+  const [y, m, d] = todayKey.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 - PERIOD_MONTHS[period], d)).toISOString().slice(0, 10);
 };
+
+export const isPending = (session: VoiceReportSession) => session.status === 'QUEUED' || session.status === 'PROCESSING';
+
+export const findSummary = (report: VoiceReport, key: VoiceMetricKey) => report.summary.find((s) => s.key === key);
+
+// The valid values of an indicator in the listed sessions, oldest first, as shown
+// (the speech share is 0–1 in the API and shown in %)
+const metricValues = (sessions: VoiceReportSession[], key: TaskMetricKey) =>
+  sessions.flatMap((s) =>
+    s.tasks.flatMap((task) =>
+      task.metrics
+        .filter((m) => m.key === key)
+        .map((m) => ({ value: key === SPEECH_SHARE_KEY ? Math.round(m.value * 100) : m.value, max: m.max }))
+    )
+  );
 
 export interface ChartPoint {
   date: string;
-  score: number;
-  trend: number;
+  // null = no valid overall index for the session: a gap in the line, not a zero
+  score: number | null;
+  trend: number | null;
+  // The senior's usual level (the personal norm); null while calibrating
+  usual: number | null;
 }
 
-// The session score in % with a least-squares trend line over the session index
-export const toChartPoints = (sessions: VoiceSessionReport[]): ChartPoint[] => {
-  const ys = sessions.map((s) => Math.round(s.probability * 100));
-  const n = ys.length;
-  const meanX = (n - 1) / 2;
-  const meanY = ys.reduce((a, b) => a + b, 0) / (n || 1);
-  const sxx = ys.reduce((acc, _, x) => acc + (x - meanX) ** 2, 0);
-  const slope = sxx ? ys.reduce((acc, y, x) => acc + (x - meanX) * (y - meanY), 0) / sxx : 0;
+// The overall index with a least-squares trend line over the session index
+export const toChartPoints = (sessions: VoiceReportSession[]): ChartPoint[] => {
+  const ys = sessions.map((s) => (s.overall ? Math.round(s.overall.value) : null));
+  const valid = ys.flatMap((y, x) => (y === null ? [] : [{ x, y }]));
+  const n = valid.length;
+  const meanX = valid.reduce((a, p) => a + p.x, 0) / (n || 1);
+  const meanY = valid.reduce((a, p) => a + p.y, 0) / (n || 1);
+  const sxx = valid.reduce((a, p) => a + (p.x - meanX) ** 2, 0);
+  const slope = sxx ? valid.reduce((a, p) => a + (p.x - meanX) * (p.y - meanY), 0) / sxx : 0;
   return sessions.map((s, x) => ({
-    date: s.date,
+    date: s.completed_at,
     score: ys[x],
-    trend: Math.round((meanY + slope * (x - meanX)) * 10) / 10,
+    trend: n ? Math.round((meanY + slope * (x - meanX)) * 10) / 10 : null,
+    usual: s.overall?.usual != null ? Math.round(s.overall.usual) : null,
   }));
 };
 
-// Latest session against the first one of the period
-export const summarizeSessions = (sessions: VoiceSessionReport[]) => {
+// Latest values against the first ones of the period
+export const summarizeSessions = (sessions: VoiceReportSession[]) => {
   const points = toChartPoints(sessions);
-  const first = sessions[0];
-  const last = sessions[sessions.length - 1];
-  const latestScore = points[points.length - 1]?.score ?? 0;
+  const scores = points.flatMap((p) => (p.score === null ? [] : [p.score]));
   return {
     points,
-    last,
-    latestScore,
-    scoreChange: points.length ? latestScore - points[0].score : 0,
-    wordChange: (task: VoiceTaskCode) => (last && first ? last.words[task] - first.words[task] : 0),
+    last: sessions[sessions.length - 1],
+    latestScore: scores[scores.length - 1] ?? null,
+    scoreChange: scores.length ? scores[scores.length - 1] - scores[0] : 0,
+    latestMetric: (key: TaskMetricKey) => metricValues(sessions, key).at(-1) ?? null,
+    metricChange: (key: TaskMetricKey) => {
+      const values = metricValues(sessions, key);
+      return values.length ? values[values.length - 1].value - values[0].value : 0;
+    },
   };
 };
 

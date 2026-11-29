@@ -42,6 +42,8 @@
     <string name="contacts_pick_title">KOMU WYSŁAĆ?</string>
     <string name="contacts_pick_send">WYŚLIJ (%1$d)</string>
     <string name="btn_allow_contacts">ZEZWÓL NA KONTAKTY</string>
+    <string name="btn_allow_sms">ZEZWÓL NA WIADOMOŚCI</string>
+    <string name="contacts_pick_sms_permission_needed">Aby wysłać zdjęcie, aplikacja musi mieć zgodę na wysyłanie wiadomości.</string>
     <string name="greeting_card_send_failed">Nie udało się wysłać obrazka. Spróbuj ponownie.</string>
     <plurals name="greeting_card_sent">
         <item quantity="one">Obrazek został wysłany do %1$d osoby.</item>
@@ -87,6 +89,8 @@
     <string name="pairing_error_generic">Nie udało się połączyć. Spróbuj ponownie za chwilę.</string>
     <string name="pairing_error_sign_in">Nie udało się dokończyć łączenia. Poproś opiekuna o nowy kod.</string>
     <string name="pairing_success_title">Udało się połączyć z opiekunem</string>
+    <string name="btn_skip_pairing">POMIŃ PAROWANIE</string>
+    <string name="skip_pairing_info">Nie zostaniesz połączony z kontem opiekuna.</string>
     <string name="btn_ok">OK</string>
 
     <!-- SmsScreen -->
@@ -165,6 +169,14 @@
     <string name="photos_title">ZDJĘCIA</string>
     <string name="photos_all_title">WSZYSTKIE ZDJĘCIA</string>
     <string name="btn_photos_all">WSZYSTKIE ZDJĘCIA</string>
+    <string name="btn_photos_send">WYŚLIJ ZDJĘCIE</string>
+    <string name="photo_send_failed">Nie udało się wysłać zdjęcia. Spróbuj ponownie.</string>
+    <plurals name="photo_sent">
+        <item quantity="one">Zdjęcie zostało wysłane do %1$d osoby.</item>
+        <item quantity="few">Zdjęcie zostało wysłane do %1$d osób.</item>
+        <item quantity="many">Zdjęcie zostało wysłane do %1$d osób.</item>
+        <item quantity="other">Zdjęcie zostało wysłane do %1$d osób.</item>
+    </plurals>
     <string name="btn_photos_return">POWRÓT</string>
     <string name="photo_description">Zdjęcie z %1$s.</string>
     <string name="open_photo">Otwórz zdjęcie.</string>
@@ -252,4 +264,6 @@
     <string name="greeting_card_error_invalid">Sprawdź wpisane dane i spróbuj jeszcze raz.</string>
     <string name="greeting_card_error_server">Nie udało się stworzyć obrazka. Spróbuj za chwilę.</string>
     <string name="greeting_card_error_unknown">Coś poszło nie tak. Sprawdź internet i spróbuj ponownie.</string>
+
+    <string name="btn_connect_caregiver">POŁĄCZ Z OPIEKUNEM</string>
 </resources>

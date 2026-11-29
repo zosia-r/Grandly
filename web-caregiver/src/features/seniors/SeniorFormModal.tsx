@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Camera, Mars, UserPlus, Venus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Collapse, Dropdown, OptionCardGroup, Switch, type IconOption } from '../../components/ui';
+import { Collapse, OptionCardGroup, Switch, TimeInput, type IconOption } from '../../components/ui';
 import { FormModal, FormModalField } from '../../components/FormModal';
 import {
   readPhotoAsDataUrl,
@@ -16,13 +16,6 @@ import {
   type SeniorSex,
 } from './seniors-data';
 import { SeniorAvatar } from './SeniorAvatar';
-
-// 00:00 – 23:30 every 30 min
-const WAKE_UP_TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-  const hours = String(Math.floor(i / 2)).padStart(2, '0');
-  const time = `${hours}:${i % 2 ? '30' : '00'}`;
-  return { value: time, label: time };
-});
 
 const SEX_ICON: Record<SeniorSex, ReactNode> = {
   FEMALE: <Venus size={18} />,
@@ -235,12 +228,11 @@ export const SeniorFormModal = ({
 
         <Collapse open={hasWakeUpAlert}>
           <div className="mt-4 w-36">
-            <Dropdown
+            <TimeInput
               value={wakeUpTime}
               onChange={setWakeUpTime}
-              options={WAKE_UP_TIME_OPTIONS}
-              minWidth="min-w-[144px]"
-              className="tabular-nums"
+              stepMinutes={30}
+              aria-labelledby="wake-up-alert-label"
             />
           </div>
         </Collapse>

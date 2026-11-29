@@ -29,5 +29,25 @@
     ],
     "reauth": "Sign in again to confirm deleting the account.",
     "error": "Could not delete the account. Please try again."
+  },
+  "onboarding": {
+    "title": "Welcome to Grandly!",
+    "intro": "Two quick steps so you never miss it when your senior needs help.",
+    "skip": "Skip",
+    "push": {
+      "title": "Push notifications",
+      "text": "They let you see SOS alerts and other important events straight away, e.g. when your senior misses their medication.",
+      "enable": "Turn on notifications",
+      "enabled": "Notifications are on",
+      "denied": "Notifications are blocked in your browser. You can unblock them in the site settings.",
+      "unsupported": "This browser does not support push notifications.",
+      "canTurnOff": "You can turn them off at any time by clicking your profile in the top right corner."
+    },
+    "phone": {
+      "title": "Your phone number",
+      "text": "When your senior presses the SOS button, their phone will call this number."
+    },
+    "pushOnlyTitle": "Turn on notifications",
+    "later": "Later"
   }
 }

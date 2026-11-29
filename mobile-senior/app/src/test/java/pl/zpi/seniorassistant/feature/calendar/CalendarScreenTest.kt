@@ -30,13 +30,15 @@ class CalendarScreenTest : ScreenTestBase() {
     private fun show(
         eventsMap: Map<LocalDate, List<CalendarEvent>> = emptyMap(),
         onAddEvent: () -> Unit = {},
-        onDayClick: (LocalDate) -> Unit = {}
+        onDayClick: (LocalDate) -> Unit = {},
+        onEventClick: (Long) -> Unit = {}
     ) {
         eventsFlow.value = eventsMap
         setScreen {
             CalendarScreen(
                 onAddEventClick = onAddEvent,
                 onDayClick = onDayClick,
+                onEventClick = onEventClick,
                 viewModel = vm
             )
         }
@@ -121,6 +123,7 @@ class CalendarScreenTest : ScreenTestBase() {
             CalendarScreen(
                 onAddEventClick = {},
                 onDayClick = {},
+                onEventClick = {},
                 modifier = androidx.compose.ui.Modifier,
                 viewModel = vm
             )

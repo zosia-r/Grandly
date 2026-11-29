@@ -9,6 +9,7 @@ from .senior_pairing_code import SeniorPairingCode
 from .worker_state import WorkerState
 from .push_subscription import PushSubscription
 from .image_generation import ImageGeneration
+from .standalone_senior import StandaloneSenior
 from .voice import (
     VoiceConsent,
     VoiceFeatures,
@@ -32,6 +33,7 @@ __all__ = [
     "WorkerState",
     "PushSubscription",
     "ImageGeneration",
+    "StandaloneSenior",
     "VoiceConsent",
     "VoiceFeatures",
     "VoiceRecording",

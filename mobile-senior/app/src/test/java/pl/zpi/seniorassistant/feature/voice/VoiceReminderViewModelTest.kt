@@ -32,11 +32,11 @@ class VoiceReminderViewModelTest {
     }
 
     @Test
-    fun initialValueFollowsTestingFlag() = runTest(dispatcher) {
-        coEvery { repository.isDue() } returns false
+    fun initialValueIsNotDue() = runTest(dispatcher) {
+        coEvery { repository.isDue() } returns true
         val vm = VoiceReminderViewModel(repository)
 
-        assertEquals(VOICE_ALWAYS_AVAILABLE_FOR_TESTING, vm.isDue.value)
+        assertEquals(false, vm.isDue.value)
     }
 
     @Test

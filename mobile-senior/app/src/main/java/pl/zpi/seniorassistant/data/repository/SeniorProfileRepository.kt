@@ -39,6 +39,7 @@ class SeniorProfileRepository @Inject constructor(
      * MainActivity goes back to the QR scanner.
      */
     suspend fun refreshName(): String? {
+        if (session.isStandalone()) return null
         val user = firebaseAuth.currentUser ?: return null
 
         return try {
@@ -56,6 +57,7 @@ class SeniorProfileRepository @Inject constructor(
     private suspend fun fetchName(user: FirebaseUser): String? {
         val senior = api.getSenior(user.uid.removePrefix(SENIOR_UID_PREFIX))
         senior.timezone?.let { session.saveTimezone(it) }
+        session.saveWakeUpAlertTime(senior.wakeUpAlertTime)
         if (!senior.caregiverPhone.isNullOrBlank()) {
             prefs.edit { putString(KEY_CAREGIVER_PHONE, senior.caregiverPhone) }
         } else {

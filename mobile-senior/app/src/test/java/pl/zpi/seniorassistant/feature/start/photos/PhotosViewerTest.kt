@@ -19,7 +19,7 @@ class PhotosViewerTest : ScreenTestBase() {
 
     private lateinit var pager: PagerState
     private var backClicks = 0
-    private var showAllClicks = 0
+    private var sendPhotoClicks = 0
     private var photoClicks = 0
     private var takePhotoClicks = 0
 
@@ -31,7 +31,7 @@ class PhotosViewerTest : ScreenTestBase() {
                 photos = photos,
                 pagerState = pager,
                 onBackClick = { backClicks++ },
-                onShowAllClick = { showAllClicks++ },
+                onSendPhotoClick = { sendPhotoClicks++ },
                 onPhotoClick = { photoClicks++ },
                 onTakePhotoClick = { takePhotoClicks++ }
             )
@@ -47,7 +47,7 @@ class PhotosViewerTest : ScreenTestBase() {
 
         rule.onNodeWithText(str(R.string.photos_title)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_back)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.btn_photos_all)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.btn_photos_send)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_photos_take)).assertIsDisplayed()
     }
 
@@ -160,16 +160,16 @@ class PhotosViewerTest : ScreenTestBase() {
         rule.onAllNodes(photoImage).onFirst().performClick()
 
         assertEquals(1, photoClicks)
-        assertEquals(0, showAllClicks)
+        assertEquals(0, sendPhotoClicks)
     }
 
     @Test
-    fun showAllButton_invokesOnShowAllClick() {
+    fun sendPhotoButton_invokesOnSendPhotoClick() {
         show()
 
-        rule.onNodeWithText(str(R.string.btn_photos_all)).performClick()
+        rule.onNodeWithText(str(R.string.btn_photos_send)).performClick()
 
-        assertEquals(1, showAllClicks)
+        assertEquals(1, sendPhotoClicks)
         assertEquals(0, photoClicks)
     }
 

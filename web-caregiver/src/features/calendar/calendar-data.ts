@@ -1,7 +1,7 @@
 import type { Tone } from '../../components/tone';
 import type { CategoryCode } from '../../api/categories';
 import type { Occurrence, OccurrenceStatus, Reminder } from '../../api/reminders';
-import { addDaysToKey, dateKeyInZone, timeInZone } from '../seniors/senior-time';
+import { addDaysToKey, dateKeyInZone, timeInZone, zonedDateTimeToIso } from '../seniors/senior-time';
 
 // TYPES
 export type EventType = Extract<CategoryCode, 'DOCTOR' | 'BIRTHDAY' | 'OTHER'>;
@@ -158,6 +158,55 @@ export const endRruleBefore = (rrule: string, dateKey: string): string => {
   if (parsed) return buildRrule({ ...parsed, end: 'UNTIL', until });
   const kept = rrule.split(';').filter((part) => !/^(UNTIL|COUNT)=/.test(part));
   return [...kept, `UNTIL=${until.replaceAll('-', '')}T235959`].join(';');
+};
+
+// PAST ENTRIES
+// Whether a one-time entry has already happened: then it is history and cannot be edited.
+// An all-day one is over after its day, any other one once its time has passed
+export const isOneTimeOver = ({
+  date,
+  time,
+  isAllDay,
+  timeZone,
+  now,
+}: {
+  date: string;
+  time: string;
+  isAllDay: boolean;
+  timeZone: string;
+  now: number;
+}): boolean => {
+  const today = dateKeyInZone(new Date(now).toISOString(), timeZone);
+  if (isAllDay || date !== today) return date < today;
+  return Date.parse(zonedDateTimeToIso(date, time, timeZone)) <= now;
+};
+
+// The first day of a series that can still change: today, or tomorrow when today's time has
+// already passed by the old or the new time. Ending the series makes the day before its last one
+export const seriesChangesStart = ({
+  initialTime,
+  time,
+  isAllDay,
+  timeZone,
+  now,
+}: {
+  initialTime: string;
+  time: string;
+  isAllDay: boolean;
+  timeZone: string;
+  now: number;
+}): string => {
+  const iso = new Date(now).toISOString();
+  const today = dateKeyInZone(iso, timeZone);
+  const nowTime = timeInZone(iso, timeZone);
+  const passed = isAllDay || initialTime <= nowTime || (time !== '' && time <= nowTime);
+  return passed ? addDaysToKey(today, 1) : today;
+};
+
+// Last day of a series that ends on a date, or null for one without an end date
+export const seriesUntil = (rrule: string | null): string | null => {
+  const parsed = rrule ? parseRrule(rrule) : null;
+  return parsed?.end === 'UNTIL' ? parsed.until : null;
 };
 
 export const computeProgress = (items: DailyPlanItem[]) => {

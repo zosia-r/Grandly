@@ -74,6 +74,7 @@
     "expiresIn": "Kod wygaśnie za <time>{{time}}</time>",
     "newCode": "Wygeneruj nowy kod",
     "done": "Gotowe",
+    "later": "Nie musisz robić tego teraz: kod możesz wygenerować ponownie w każdej chwili w panelu <panel>Zarządzaj seniorami</panel>.",
     "paired": {
       "title": "Telefon połączony",
       "text": "<name>{{name}}</name> może już korzystać z aplikacji Grandly na swoim telefonie."

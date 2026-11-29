@@ -129,7 +129,7 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const deleteEntry = useCallback(
-    async (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope) => {
+    async (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope, fromDate: string = item.date) => {
       if (scope === 'OCCURRENCE') {
         // A cancelled occurrence is hidden from the calendar, the rest of the series stays
         await updateOccurrence(item.reminderId, { original_scheduled_at: item.originalScheduledAt, status: 'CANCELLED' });
@@ -138,12 +138,12 @@ export const CalendarProvider = ({ children }: { children: ReactNode }) => {
       }
 
       // Ending a series at its first occurrence leaves nothing, and the backend rejects a rule without dates
-      const isFromStart = item.date <= reminder.starts_at_local.slice(0, 10);
+      const isFromStart = fromDate <= reminder.starts_at_local.slice(0, 10);
       if (scope === 'ALL' || reminder.rrule === null || isFromStart) {
         await deleteReminder(reminder.id);
       } else {
         try {
-          await updateReminder(reminder.id, { rrule: endRruleBefore(reminder.rrule, item.date) });
+          await updateReminder(reminder.id, { rrule: endRruleBefore(reminder.rrule, fromDate) });
         } catch (err) {
           // The start date need not be an occurrence (e.g. weekly on Fridays, started on a Wednesday),
           // so this can still be the first one

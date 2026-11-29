@@ -74,6 +74,7 @@
     "expiresIn": "The code expires in <time>{{time}}</time>",
     "newCode": "Generate a new code",
     "done": "Done",
+    "later": "You don't have to do it now: you can generate a new code at any time in <panel>Manage seniors</panel>.",
     "paired": {
       "title": "Phone connected",
       "text": "<name>{{name}}</name> can now use the Grandly app on their phone."

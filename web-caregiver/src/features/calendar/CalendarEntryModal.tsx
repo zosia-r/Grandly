@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, CalendarDays, Clock, FileText, Footprints, Gift, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
+import { Activity, CalendarDays, Clock, FileText, Footprints, Gift, Info, Lock, MoreHorizontal, Pill as PillIcon, Repeat, Stethoscope, Tag } from 'lucide-react';
 import {
   Modal,
   FormField,
@@ -20,6 +20,9 @@ import {
 } from '../../components/ui';
 import { describeApiError } from '../../api/errors';
 import { DatePicker } from './DatePicker';
+import { EndSeriesDialog } from './EndSeriesDialog';
+import { formatDisplayDate } from './calendar-utils';
+import { addDaysToKey, timeInZone } from '../seniors/senior-time';
 import { useCalendar } from './calendar-context';
 import { useSeniors } from '../seniors/seniors-context';
 import {
@@ -48,8 +51,11 @@ import {
   WEEKDAYS,
   buildRrule,
   emptyEntryValues,
+  endRruleBefore,
   entryCategoryCode,
   parseRrule,
+  seriesChangesStart,
+  seriesUntil,
   type EntryFormValues,
   type EntryKind,
   type EventType,
@@ -74,6 +80,18 @@ const REMINDER_TYPE_ICON: Record<ReminderType, ReactNode> = {
   MEDICATION: <PillIcon size={24} />,
   OTHER: <Footprints size={24} />,
 };
+
+const formatDayKey = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return formatDisplayDate(new Date(y, m - 1, d));
+};
+
+const Notice = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
+  <p role="note" className="flex items-start gap-2.5 rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#4B2F6B]">
+    <span className="mt-0.5 flex-shrink-0 text-[#6B4D8C]">{icon}</span>
+    <span>{children}</span>
+  </p>
+);
 
 const subLabelClass = 'mb-1.5 block text-[13px] font-medium text-slate-600';
 const subErrorClass = `mt-1.5 ${errorTextClass}`;
@@ -108,6 +126,10 @@ interface CalendarEntryModalProps {
   onClose: () => void;
   // Shown on the left of the footer, e.g. a delete button
   footerStart?: ReactNode;
+  // Why the entry cannot be edited (it has already happened or was deleted): the form is read-only
+  lockedNotice?: string;
+  // The series was opened from an entry that has already taken place: says what the changes cover
+  fromPastOccurrence?: boolean;
 }
 
 // Form shared by adding and editing an event or reminder
@@ -119,6 +141,8 @@ export const CalendarEntryModal = ({
   onSubmit,
   onClose,
   footerStart,
+  lockedNotice,
+  fromPastOccurrence = false,
 }: CalendarEntryModalProps) => {
   const { t } = useTranslation(['calendar', 'common']);
   const { categories } = useCalendar();
@@ -144,6 +168,7 @@ export const CalendarEntryModal = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Bumped on every rejected save: shakes the button and moves to the first error
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [isEndSeriesOpen, setIsEndSeriesOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const isAllDay = categories.find((c) => c.code === entryCategoryCode({ kind, eventType, reminderType }))?.all_day ?? false;
@@ -175,6 +200,44 @@ export const CalendarEntryModal = ({
   const allowPastDate = mode === 'edit' && date === initialValues.date;
   const minDate = allowPastDate ? undefined : todayKey(timeZone, now);
   const maxDate = maxDateKey(timeZone, now);
+  const today = todayKey(timeZone, now);
+  const isLocked = lockedNotice !== undefined;
+
+  // A series that has begun: its changes apply from now on, the entries already past stay.
+  // changesStart is the first day that can still change, for the last day of an ended series
+  const changesStart =
+    mode === 'edit' && initialValues.isRecurring && initialValues.date <= today
+      ? seriesChangesStart({ initialTime: initialValues.time, time, isAllDay, timeZone, now })
+      : null;
+  // Switching repetition off for it ends the series instead of moving it all to its first day
+  const endsSeries = changesStart !== null && !isRecurring && initialValues.date < changesStart;
+  // A series that has already ended; it is resumed by changing its end
+  const initialUntil = seriesUntil(initialValues.rrule);
+  const endedOn = mode === 'edit' && initialUntil !== null && initialUntil < today ? initialUntil : null;
+  const keepsEnd = endedOn !== null && end === 'UNTIL' && until === initialUntil;
+
+  let notice: { icon: ReactNode; text: string } | null = null;
+  if (lockedNotice) {
+    notice = { icon: <Lock size={15} />, text: lockedNotice };
+  } else if (endedOn && (keepsEnd || !isRecurring)) {
+    notice = { icon: <Info size={15} />, text: t('edit.endedHint', { date: formatDayKey(endedOn) }) };
+  } else if (changesStart && endsSeries) {
+    notice = { icon: <Info size={15} />, text: t('edit.endsSeriesHint', { date: formatDayKey(addDaysToKey(changesStart, -1)) }) };
+  } else if (changesStart && fromPastOccurrence) {
+    // What today looks like after a change of the time, if the series has an entry today
+    const nowTime = timeInZone(new Date(now).toISOString(), timeZone);
+    const timeChanged = !isAllDay && time !== '' && time !== initialValues.time;
+    const oldPassed = initialValues.time <= nowTime;
+    const newPassed = time <= nowTime;
+    const todayText = !timeChanged
+      ? ''
+      : oldPassed && !newPassed
+        ? t('edit.extraTodayHint', { time })
+        : !oldPassed && newPassed
+          ? t('edit.skippedTodayHint', { time: initialValues.time })
+          : '';
+    notice = { icon: <Info size={15} />, text: [t('edit.fromNowHint'), todayText].filter(Boolean).join(' ') };
+  }
 
   const errors = {
     title: validateEntryTitle(title),
@@ -182,7 +245,7 @@ export const CalendarEntryModal = ({
     time: validateEntryTime({ date, time, isAllDay, timeZone, now, allowPast: startUnchanged }),
   };
   const recurrenceErrors = isRecurring
-    ? validateRecurrence({ frequency, interval: intervalInput, end, until, count, date, timeZone, now })
+    ? validateRecurrence({ frequency, interval: intervalInput, end, until, count, date, timeZone, now, allowPastUntil: keepsEnd })
     : {};
   const hasError = Object.values(errors).some(Boolean) || Object.values(recurrenceErrors).some(Boolean);
   const showError = (field: keyof typeof errors) => (submitted ? errors[field] : undefined);
@@ -194,21 +257,17 @@ export const CalendarEntryModal = ({
   const toggleDay = (day: Weekday) =>
     setByDay((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]));
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    setSubmitted(true);
-    const submitTime = currentTime();
-    setNow(submitTime);
-    const timeNowError = validateEntryTime({ date, time, isAllDay, timeZone, now: submitTime, allowPast: startUnchanged });
-    if (hasError || timeNowError) {
-      setFailedAttempts((n) => n + 1);
-      return;
-    }
-
+  const save = async () => {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
+      let rrule: string | null = null;
+      if (isRecurring) {
+        rrule = buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 });
+      } else if (endsSeries && initialValues.rrule) {
+        // The last day is the one before the changes start; a series that has ended already stays as it was
+        rrule = endedOn ? initialValues.rrule : endRruleBefore(initialValues.rrule, changesStart!);
+      }
       await onSubmit({
         kind,
         title: sanitizeText(title),
@@ -218,9 +277,7 @@ export const CalendarEntryModal = ({
         time: isAllDay ? ALL_DAY_TIME : time,
         eventType,
         reminderType,
-        rrule: isRecurring
-          ? buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 })
-          : null,
+        rrule,
       });
       onClose();
     } catch (err) {
@@ -228,6 +285,25 @@ export const CalendarEntryModal = ({
       setSubmitError(describeApiError(err, t('form.saveError')));
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting || isLocked) return;
+    setSubmitted(true);
+    const submitTime = currentTime();
+    setNow(submitTime);
+    const timeNowError = validateEntryTime({ date, time, isAllDay, timeZone, now: submitTime, allowPast: startUnchanged });
+    if (hasError || timeNowError) {
+      setFailedAttempts((n) => n + 1);
+      return;
+    }
+    // Ending a running series is asked about first, with what happens to its entries
+    if (endsSeries && !endedOn) {
+      setIsEndSeriesOpen(true);
+      return;
+    }
+    await save();
   };
 
   useEffect(() => {
@@ -248,6 +324,10 @@ export const CalendarEntryModal = ({
           <p className="text-sm text-gray-400 mt-1">{subheading}</p>
         </div>
 
+        {notice && <Notice icon={notice.icon}>{notice.text}</Notice>}
+
+        {/* A locked entry is only shown: every control inside is disabled */}
+        <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
         <div className="mx-auto w-full max-w-sm">
           <SegmentedControl value={kind} onChange={setKind} options={kindOptions} />
         </div>
@@ -388,32 +468,57 @@ export const CalendarEntryModal = ({
             </Collapse>
           </div>
         </div>
+        </fieldset>
 
-        {showErrorSummary && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-700">
-            {t('form.fixErrors')}
-          </p>
+        {/* Below the divider, right above the buttons */}
+        <div className="mt-4 flex flex-col gap-4 border-t border-gray-100 pt-6">
+        {(showErrorSummary || submitError) && (
+          <div className="flex flex-col gap-1 text-right">
+            {showErrorSummary && (
+              <p role="alert" className="text-[13px] font-medium text-[#6B4D8C]">
+                {t('form.fixErrors')}
+              </p>
+            )}
+            {submitError && (
+              <p role="alert" className="text-[13px] font-medium text-[#6B4D8C]">
+                {submitError}
+              </p>
+            )}
+          </div>
         )}
 
-        {submitError && (
-          <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-            {submitError}
-          </p>
-        )}
-
-        <div className="flex items-center justify-end gap-3 mt-4 pt-6 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3">
           {footerStart && <div className="mr-auto">{footerStart}</div>}
-          <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>
-          <PrimaryButton
-            key={failedAttempts}
-            type="submit"
-            disabled={isSubmitting}
-            className={failedAttempts > 0 ? 'animate-[form-shake_400ms_ease-in-out] motion-reduce:animate-none' : ''}
-          >
-            {isSubmitting ? t('common:saving') : t('common:save')}
-          </PrimaryButton>
+          {isLocked ? (
+            <PrimaryButton onClick={onClose}>{t('common:close')}</PrimaryButton>
+          ) : (
+            <>
+              <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>
+              <PrimaryButton
+                key={failedAttempts}
+                type="submit"
+                disabled={isSubmitting}
+                className={failedAttempts > 0 ? 'animate-[form-shake_400ms_ease-in-out] motion-reduce:animate-none' : ''}
+              >
+                {isSubmitting ? t('common:saving') : t('common:save')}
+              </PrimaryButton>
+            </>
+          )}
+        </div>
         </div>
       </form>
+
+      {isEndSeriesOpen && changesStart && (
+        <EndSeriesDialog
+          title={sanitizeText(title)}
+          lastDay={formatDayKey(addDaysToKey(changesStart, -1))}
+          onConfirm={() => {
+            setIsEndSeriesOpen(false);
+            void save();
+          }}
+          onClose={() => setIsEndSeriesOpen(false)}
+        />
+      )}
     </Modal>
   );
 };

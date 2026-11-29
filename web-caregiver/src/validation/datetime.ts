@@ -95,6 +95,7 @@ export const validateRecurrence = ({
   date,
   timeZone,
   now = Date.now(),
+  allowPastUntil = false,
 }: {
   frequency: Frequency;
   interval: string;
@@ -104,6 +105,8 @@ export const validateRecurrence = ({
   date: string;
   timeZone: string;
   now?: number;
+  // An edited series that has already ended keeps its end date
+  allowPastUntil?: boolean;
 }): RecurrenceErrors => {
   const errors: RecurrenceErrors = {};
   const max = MAX_INTERVAL[frequency];
@@ -116,7 +119,7 @@ export const validateRecurrence = ({
     if (until === '') errors.until = i18n.t('validation:until.required');
     else if (!isValidDateKey(until)) errors.until = i18n.t('validation:until.invalid');
     else if (date !== '' && until < date) errors.until = i18n.t('validation:until.beforeStart');
-    else if (until < todayKey(timeZone, now)) errors.until = i18n.t('validation:until.past');
+    else if (!allowPastUntil && until < todayKey(timeZone, now)) errors.until = i18n.t('validation:until.past');
     else if (until > maxDateKey(timeZone, now)) errors.until = i18n.t('validation:until.tooFar', { count: MAX_YEARS_AHEAD });
   }
 

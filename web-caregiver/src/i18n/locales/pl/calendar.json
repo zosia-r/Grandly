@@ -42,9 +42,17 @@
   "edit": {
     "title": "Edytuj wpis",
     "loading": "Ładowanie wpisu…",
-    "seriesHint": "Zmiany dotyczą całej serii",
+    "seriesHint": "Zmiany dotyczą kolejnych wpisów serii",
     "eventHint": "Zmień szczegóły wydarzenia",
-    "reminderHint": "Zmień szczegóły przypomnienia"
+    "reminderHint": "Zmień szczegóły przypomnienia",
+    "viewTitle": "Szczegóły wpisu",
+    "pastHint": "Ten wpis już się odbył, więc nie można go edytować. Aby zaplanować go ponownie, dodaj nowy wpis.",
+    "deletedHint": "Ten wpis został usunięty z kalendarza. Zostaje tylko w historii i nie można go edytować.",
+    "endsSeriesHint": "Wyłączenie powtarzania zakończy serię: ostatni wpis będzie {{date}}. Wcześniejsze zostaną w historii.",
+    "endedHint": "Ta seria zakończyła się {{date}}. Aby ją wznowić, ustaw „Kończy się” na „Nigdy” albo na późniejszą datę.",
+    "fromNowHint": "Zmiany obejmą wpisy w przyszłości. Te, które już się odbyły, pozostaną bez zmian.",
+    "extraTodayHint": "Jeśli dzisiejszy wpis już się odbył, dziś pojawi się jeszcze jeden, o {{time}}.",
+    "skippedTodayHint": "Jeśli seria ma dziś wpis o {{time}}, zniknie on, a nowa godzina obowiązuje od jutra, bo dziś już minęła."
   },
   "form": {
     "title": "Tytuł",
@@ -106,6 +114,18 @@
         "label": "Zakończ serię",
         "hint": "To i wszystkie kolejne wystąpienia zostaną usunięte. Wcześniejsze pozostaną w historii."
       }
+    },
+    "past": {
+      "occurrence": "Ten wpis już się odbył: zniknie z kalendarza i z historii. Pozostałe wpisy zostaną bez zmian.",
+      "series": "Seria zakończy się {{date}}: kolejne wpisy znikną z kalendarza. Ten wpis i wcześniejsze zostaną w historii.",
+      "done": "Ten wpis został wykonany. Po usunięciu przepadnie informacja o jego wykonaniu.",
+      "endSeries": "Zakończ serię"
     }
+  },
+  "endSeries": {
+    "title": "Zakończyć serię?",
+    "text": "Ostatni wpis serii będzie {{date}}. Kolejne znikną z kalendarza, a wcześniejsze zostaną w historii.",
+    "resume": "Serię możesz później wznowić: otwórz dowolny jej wpis i ustaw „Kończy się” na „Nigdy”.",
+    "confirm": "Zakończ serię"
   }
 }

@@ -42,9 +42,17 @@
   "edit": {
     "title": "Edit entry",
     "loading": "Loading entry…",
-    "seriesHint": "Changes apply to the whole series",
+    "seriesHint": "Changes apply to the upcoming entries of the series",
     "eventHint": "Change the event details",
-    "reminderHint": "Change the reminder details"
+    "reminderHint": "Change the reminder details",
+    "viewTitle": "Entry details",
+    "pastHint": "This entry has already taken place, so it can't be edited. To plan it again, add a new entry.",
+    "deletedHint": "This entry was deleted from the calendar. It stays only in the history and can't be edited.",
+    "endsSeriesHint": "Turning off repetition ends the series: the last entry will be on {{date}}. Earlier ones stay in the history.",
+    "endedHint": "This series ended on {{date}}. To resume it, set “Ends” to “Never” or to a later date.",
+    "fromNowHint": "Changes will apply to future entries. Those that have already taken place stay as they were.",
+    "extraTodayHint": "If today's entry has already taken place, another one will appear today at {{time}}.",
+    "skippedTodayHint": "If the series has an entry today at {{time}}, it will disappear, and the new time applies from tomorrow, since it has already passed today."
   },
   "form": {
     "title": "Title",
@@ -96,6 +104,18 @@
         "label": "End the series",
         "hint": "This and all following occurrences will be deleted. Earlier ones stay in the history."
       }
+    },
+    "past": {
+      "occurrence": "This entry has already taken place: it will disappear from the calendar and the history. Other entries stay as they are.",
+      "series": "The series will end on {{date}}: later entries will disappear from the calendar. This entry and earlier ones stay in the history.",
+      "done": "This entry was done. Deleting it loses the information that it was done.",
+      "endSeries": "End series"
     }
+  },
+  "endSeries": {
+    "title": "End the series?",
+    "text": "The last entry of the series will be on {{date}}. Later ones will disappear from the calendar, earlier ones stay in the history.",
+    "resume": "You can resume the series later: open any of its entries and set “Ends” to “Never”.",
+    "confirm": "End series"
   }
 }

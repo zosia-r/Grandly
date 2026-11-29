@@ -159,7 +159,7 @@ h2.title{position:absolute;left:80px;top:62px;font-size:80px;font-weight:800;let
 .band.in .hl.h1{transition-delay:1.1s}.band.in .hl.h2{transition-delay:1.6s}.band.in .hl.h3{transition-delay:2.1s}
 
 /* ---------- S4 connection ---------- */
-.person{position:absolute;border-radius:30px;background:#fff;box-shadow:0 30px 70px -34px rgba(70,40,120,.35);overflow:hidden}
+.person{position:absolute}
 .person img{position:absolute}
 .link{position:absolute;text-align:center}
 .lk-title{font-size:38px;font-weight:800;letter-spacing:-.01em}
@@ -263,10 +263,6 @@ svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-event
 .logo-wrap img{width:100%;height:100%;clip-path:circle(0% at 50% 62%);transition:clip-path 1.6s var(--ease2) .3s}
 .logo-wrap.in img{clip-path:circle(75% at 50% 62%);animation:beat 2.6s ease-in-out 2.2s infinite}
 @keyframes beat{0%,48%,100%{transform:scale(1)}8%{transform:scale(1.05)}16%{transform:scale(1)}24%{transform:scale(1.035)}}
-.hearts{position:absolute;left:1060px;top:260px;width:760px;height:760px;pointer-events:none}
-.hearts svg{position:absolute;bottom:0;fill:var(--purple);opacity:0}
-.slide.active .hearts svg{animation:rise linear infinite}
-@keyframes rise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}15%{opacity:.35}100%{transform:translateY(-640px) scale(1.1) rotate(18deg);opacity:0}}
 .team h4{font-size:38px;font-weight:800;margin-bottom:8px}
 .team p{font-size:36px;font-weight:500;line-height:1.4;color:var(--muted2)}
 
@@ -348,56 +344,56 @@ html.embed body{pointer-events:none}
 
   <!-- ===================== 3. PROBLEMS ===================== -->
   <section class="slide" data-title="Trzy bariery" data-time="28" data-pg
-    data-notes="Trzy bariery: późne wykrycie — zmiany poznawcze zauważa się, gdy są już zaawansowane; brak dostępności — smartfony są za trudne; brak zdalnej pomocy — rodzina nie może poprawić kalendarza ani przypomnień. [klik] Wniosek: brakuje jednego systemu, który łączy to wszystko.">
+    data-notes="Trzy bariery: [klik] późne wykrycie — zmiany poznawcze zauważa się, gdy są już zaawansowane; [klik] brak dostępności — smartfony są za trudne; [klik] brak zdalnej pomocy — rodzina nie może poprawić kalendarza ani przypomnień. [klik] Wniosek: brakuje jednego systemu, który łączy to wszystko.">
     <h2 class="title r" data-a="left">Gdzie jest problem?</h2>
 
-    <div class="card pcard r" style="left:80px;top:232px;width:560px;height:440px;--d:150">
+    <div class="card pcard r" style="left:80px;top:232px;width:560px;height:440px;--d:0">
       <span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v3.5M11 14.2v.1"/></svg></span>
       <h3>Późne wykrycie</h3>
       <p>Zmiany poznawcze zauważa się dopiero, gdy są już zaawansowane.</p>
     </div>
-    <div class="card pcard r" style="left:680px;top:232px;width:560px;height:440px;--d:380">
+    <div class="card pcard r" data-s="1" style="left:680px;top:232px;width:560px;height:440px;--d:0">
       <span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><circle cx="9.5" cy="7.5" r=".6"/><circle cx="12" cy="7.5" r=".6"/><circle cx="14.5" cy="7.5" r=".6"/></svg></span>
       <h3>Brak dostępności</h3>
       <p>Smartfony nie są dla każdego: małe przyciski, gesty, ukryte ustawienia.</p>
     </div>
-    <div class="card pcard r" style="left:1280px;top:232px;width:560px;height:440px;--d:610">
+    <div class="card pcard r" data-s="2" style="left:1280px;top:232px;width:560px;height:440px;--d:0">
       <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></span>
       <h3>Brak zdalnej pomocy</h3>
       <p>Babcia coś źle kliknie, a rodzina nie może zdalnie poprawić jej kalendarza ani przypomnień.</p>
     </div>
 
-    <div class="band r" data-s="1" data-a="wipe" style="left:80px;top:712px;width:1760px;height:234px">
+    <div class="band r" data-s="3" data-a="wipe" style="left:80px;top:712px;width:1760px;height:234px">
       <p>Brakuje jednego systemu łączącego <span class="hl h1">bezpieczny interfejs dla seniora</span>, <span class="hl h2">zdalną opiekę</span> i <span class="hl h3">śledzenie zmian poznawczych</span></p>
     </div>
   </section>
 
   <!-- ===================== 4. CONNECTION ===================== -->
   <section class="slide" data-title="Połączenie seniora z opiekunem" data-time="28" data-pg
-    data-notes="Grandly łączy seniora z opiekunem. [klik] Przypomnienia i wydarzenia tworzą obie strony, senior je odhacza, opiekun to widzi. [klik] W drugą stronę płyną alerty i potwierdzenia: SOS, pominięte leki — opiekun dostaje powiadomienie push.">
+    data-notes="Grandly łączy seniora z opiekunem. Przypomnienia i wydarzenia tworzą obie strony, senior je odhacza, opiekun to widzi. [klik] W drugą stronę płyną alerty i potwierdzenia: SOS, pominięte leki — opiekun dostaje powiadomienie push.">
     <h2 class="title r" data-a="left">Połączenie seniora z opiekunem</h2>
 
     <div class="person r" data-a="left" style="left:80px;top:320px;width:540px;height:670px;--d:200">
       <img src="assets/senior.png" alt="" style="left:27px;top:30px;width:486px;height:620px">
-      <span class="ping" style="left:419px;top:180px;animation-delay:.2s"></span>
+      <span class="ping" style="left:438px;top:174px;animation-delay:.2s"></span>
     </div>
     <div class="person r" data-a="right" style="left:1380px;top:205px;width:430px;height:785px;--d:350">
       <img src="assets/opiekun.png" alt="" style="left:33px;top:30px;width:364px;height:740px">
     </div>
 
-    <div class="link r" data-s="1" data-a="fade" style="left:679px;top:350px;width:570px">
+    <div class="link r" data-a="fade" style="left:679px;top:350px;width:570px;--d:350">
       <div class="lk-title">Przypomnienia i wydarzenia</div>
       <div class="lk-line both"><span class="bead"></span></div>
       <div class="lk-sub">Tworzone przez obie strony · odhaczane przez seniora · widoczne dla opiekuna</div>
     </div>
 
-    <div class="link r" data-s="2" data-a="fade" style="left:679px;top:752px;width:570px">
+    <div class="link r" data-s="1" data-a="fade" style="left:679px;top:752px;width:570px">
       <div class="lk-title">Alerty i potwierdzenia</div>
       <div class="lk-line l2r"><span class="bead alert"></span></div>
       <div class="lk-sub" style="white-space:nowrap;padding:0">SOS · pominięte leki · powiadomienie push</div>
     </div>
-    <div class="r" data-s="2" data-a="fade" style="position:absolute;left:0;top:0">
-      <span class="ping red" style="left:1450px;top:410px;animation-delay:2.8s"></span>
+    <div class="r" data-s="1" data-a="fade" style="position:absolute;left:0;top:0">
+      <span class="ping red" style="left:1474px;top:383px;animation-delay:2.8s"></span>
     </div>
   </section>
 
@@ -510,7 +506,6 @@ html.embed body{pointer-events:none}
     data-notes="Dziękujemy za uwagę! Zapraszamy do pytań.">
     <h2 class="thx split" data-a="blur" data-d0="80" data-dd="55">Dziękujemy</h2>
     <div class="uline r" data-a="none"></div>
-    <div class="hearts" id="hearts"></div>
     <div class="logo-wrap r" data-a="zoom" style="--d:300"><img src="assets/logo.png" alt="Logo Grandly"></div>
     <div class="team r" style="left:110px;top:728px;position:absolute;--d:900">
       <h4>Zespół</h4>
@@ -583,19 +578,6 @@ document.querySelectorAll('.ticks').forEach(t => {
     d.style.left = (k / n * 100) + '%'; bar.appendChild(d);
   }
 });
-(() => {
-  const h = document.getElementById('hearts');
-  for (let k = 0; k < 14; k++) {
-    const s = 14 + Math.random() * 26;
-    const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('width', s); el.setAttribute('height', s);
-    el.innerHTML = '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.3 5.3 3.2 1.7-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/>';
-    el.style.left = (8 + Math.random() * 84) + '%';
-    el.style.animationDuration = (5 + Math.random() * 5) + 's';
-    el.style.animationDelay = (-Math.random() * 8) + 's';
-    h.appendChild(el);
-  }
-})();
 
 const maxSteps = slides.map(s => Math.max(+(s.dataset.steps || 0), ...[...s.querySelectorAll('[data-s]')].map(e => +e.dataset.s)));
 const meta = slides.map((s, i) => ({ title: s.dataset.title, notes: s.dataset.notes || '', time: +(s.dataset.time || 30), steps: maxSteps[i] }));

@@ -1,13 +1,20 @@
-// Helpers of the time field (TimeInput)
+// Helpers of the time field (TimeInput): an hour list and a minute list
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// All times of the day every `stepMinutes`, as 'HH:MM'
-export const timeOptions = (stepMinutes: number): string[] =>
-  Array.from({ length: Math.floor((24 * 60) / stepMinutes) }, (_, i) => {
-    const minutes = i * stepMinutes;
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-  });
+// Step of the minute list; any minute can still be typed in
+export const MINUTE_STEP = 5;
+
+export const HOUR_OPTIONS: string[] = Array.from({ length: 24 }, (_, h) => pad(h));
+
+export const MINUTE_OPTIONS: string[] = Array.from({ length: 60 / MINUTE_STEP }, (_, i) => pad(i * MINUTE_STEP));
+
+// One part of the time typed in: '9' -> '09'; null when it is not a number from 0 to `max`
+export const normalizeTimePart = (raw: string, max: number): string | null => {
+  const s = raw.trim();
+  if (!/^\d{1,2}$/.test(s) || Number(s) > max) return null;
+  return pad(Number(s));
+};
 
 // Accepts '9', '930', '0930', '9:30', '9.30' and returns 'HH:MM', or null when it is not a valid time
 export const normalizeTime = (raw: string): string | null => {

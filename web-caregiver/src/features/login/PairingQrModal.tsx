@@ -135,9 +135,8 @@ export const PairingQrModal = ({
   const isExpiringSoon = remainingMs <= EXPIRING_SOON_MS;
   const progress = pairing.status === 'ready' && pairing.ttlMs > 0 ? remainingMs / pairing.ttlMs : 0;
 
-  // No close on backdrop click
   return (
-    <Modal onClose={onClose} closeOnBackdrop={false} labelledBy="pairing-title" maxWidth="max-w-[440px]" contentClassName="">
+    <Modal onClose={onClose} labelledBy="pairing-title" maxWidth="max-w-[440px]" contentClassName="">
       {pairing.status === 'paired' ? (
         <div className="relative px-7 pt-7 pb-7 sm:px-8 sm:pt-8 text-center">
           {/* Soft green glow behind the title */}
@@ -243,6 +242,10 @@ export const PairingQrModal = ({
               )}
             </p>
           </div>
+
+          <p className="mx-auto mt-6 max-w-sm rounded-xl bg-[#F7F5FB] px-4 py-3 text-[13px] leading-relaxed text-slate-600">
+            <Trans t={t} i18nKey="pairing.later" components={{ panel: <span className="font-semibold text-[#3A1A5C]" /> }} />
+          </p>
         </div>
       )}
     </Modal>

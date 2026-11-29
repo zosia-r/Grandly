@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTime, timeOptions } from '../../src/validation/time';
+import { HOUR_OPTIONS, MINUTE_OPTIONS, normalizeTime, normalizeTimePart } from '../../src/validation/time';
 
 describe('normalizeTime', () => {
   it.each([
@@ -20,10 +20,27 @@ describe('normalizeTime', () => {
   });
 });
 
-describe('timeOptions', () => {
-  it('lists the whole day at the given step', () => {
-    expect(timeOptions(30)).toHaveLength(48);
-    expect(timeOptions(15).slice(0, 3)).toEqual(['00:00', '00:15', '00:30']);
-    expect(timeOptions(15).at(-1)).toBe('23:45');
+describe('normalizeTimePart', () => {
+  it.each([
+    ['9', 23, '09'],
+    ['09', 23, '09'],
+    [' 23 ', 23, '23'],
+    ['7', 59, '07'],
+    ['59', 59, '59'],
+  ])('reads %j (max %d) as %s', (raw, max, expected) => {
+    expect(normalizeTimePart(raw, max)).toBe(expected);
+  });
+
+  it.each([['24', 23], ['60', 59], ['', 23], ['1a', 23], ['123', 59], ['-1', 23]])('rejects %j (max %d)', (raw, max) => {
+    expect(normalizeTimePart(raw, max)).toBeNull();
+  });
+});
+
+describe('options', () => {
+  it('lists every hour and the minutes every 5', () => {
+    expect(HOUR_OPTIONS).toHaveLength(24);
+    expect(HOUR_OPTIONS.at(-1)).toBe('23');
+    expect(MINUTE_OPTIONS.slice(0, 3)).toEqual(['00', '05', '10']);
+    expect(MINUTE_OPTIONS.at(-1)).toBe('55');
   });
 });

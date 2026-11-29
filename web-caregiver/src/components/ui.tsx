@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTone, type Tone } from './tone';
-import { normalizeTime, timeOptions } from '../validation/time';
+import { HOUR_OPTIONS, MINUTE_OPTIONS, normalizeTime, normalizeTimePart } from '../validation/time';
 
 // ============================================================
 // BASE LAYOUT
@@ -180,9 +180,9 @@ export type IconOption<T extends string> = Option<T> & { icon: React.ReactNode }
 export const inputClass =
   'w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 transition-colors hover:border-gray-300 focus:outline-none focus:border-[#8873AD] focus:ring-2 focus:ring-[#8873AD]/20';
 
-export const invalidClass = '!border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/60';
+export const invalidClass = '!border-[#6B4D8C] ring-2 ring-[#6B4D8C]/20 bg-[#F7F5FB]';
 
-export const errorTextClass = 'text-xs font-medium text-rose-600';
+export const errorTextClass = 'text-xs font-medium text-[#6B4D8C]';
 
 const LIST_MAX_HEIGHT = 240;
 
@@ -242,27 +242,30 @@ const useCloseOnScroll = (open: boolean, listRef: React.RefObject<HTMLElement | 
   }, [open, listRef, close]);
 };
 
-// Time field: the first click opens a list of times, a second click lets you type the time.
-// value in 'HH:MM' format, '' when empty
-export const TimeInput = ({
+// One part of the time field (hours or minutes): the first click opens the list,
+// a second click (or typing straight away) lets you type the number
+const TimePartInput = ({
   value,
+  options,
+  max,
   onChange,
-  invalid = false,
-  disabled = false,
-  stepMinutes = 15,
+  onPaste,
+  invalid,
+  disabled,
   placeholder,
-  ...aria
+  label,
 }: {
   value: string;
+  options: string[];
+  max: number;
   onChange: (value: string) => void;
-  invalid?: boolean;
-  disabled?: boolean;
-  stepMinutes?: number;
-  placeholder?: string;
-  'aria-label'?: string;
-  'aria-labelledby'?: string;
+  // Text that is a whole time, e.g. '9:30' typed into the hours; true when it was used
+  onPaste?: (raw: string) => boolean;
+  invalid: boolean;
+  disabled: boolean;
+  placeholder: string;
+  label: string;
 }) => {
-  const { t } = useTranslation();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -275,13 +278,12 @@ export const TimeInput = ({
   const listRef = useRef<HTMLDivElement>(null);
   const ulRef = useRef<HTMLUListElement>(null);
 
-  const allOptions = useMemo(() => timeOptions(stepMinutes), [stepMinutes]);
   const query = editing ? text.trim() : '';
-  const options = useMemo(() => {
-    if (!query) return allOptions;
-    const filtered = allOptions.filter((o) => o.startsWith(query) || o.replace(/^0/, '').startsWith(query));
-    return filtered.length > 0 ? filtered : allOptions;
-  }, [allOptions, query]);
+  const shown = useMemo(() => {
+    if (!query) return options;
+    const filtered = options.filter((o) => o.startsWith(query) || o.replace(/^0/, '').startsWith(query));
+    return filtered.length > 0 ? filtered : options;
+  }, [options, query]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -290,13 +292,13 @@ export const TimeInput = ({
   useDismiss([ref, listRef], open, close);
   useCloseOnScroll(open, listRef, close);
 
-  // Scroll the list to the selected time, or the nearest later one
+  // Scroll the list to the selected value, or the nearest later one
   useEffect(() => {
     if (!open || editing || !ulRef.current) return;
-    const target = allOptions.find((o) => o >= value) ?? allOptions[0];
+    const target = options.find((o) => o >= value) ?? options[0];
     const item = ulRef.current.querySelector<HTMLElement>(`[data-value="${target}"]`);
     if (item) ulRef.current.scrollTop = item.offsetTop - ulRef.current.clientHeight / 2 + item.offsetHeight / 2;
-  }, [open, editing, allOptions, value]);
+  }, [open, editing, options, value]);
 
   const openList = () => {
     if (ref.current) setPosition(listPosition(ref.current));
@@ -307,10 +309,12 @@ export const TimeInput = ({
     if (!editing) return;
     setEditing(false);
     if (!text.trim()) return;
-    const normalized = normalizeTime(text);
+    const normalized = normalizeTimePart(text, max);
     if (normalized) {
       setTypoError(false);
       onChange(normalized);
+    } else if (onPaste?.(text)) {
+      setTypoError(false);
     } else {
       setTypoError(true);
     }
@@ -343,14 +347,14 @@ export const TimeInput = ({
         return;
       }
       const step = e.key === 'ArrowDown' ? 1 : -1;
-      const start = highlight >= 0 ? highlight : Math.max(0, options.findIndex((o) => o >= value));
-      const next = Math.min(options.length - 1, Math.max(0, highlight < 0 ? start : start + step));
+      const start = highlight >= 0 ? highlight : Math.max(0, shown.findIndex((o) => o >= value));
+      const next = Math.min(shown.length - 1, Math.max(0, highlight < 0 ? start : start + step));
       setHighlight(next);
-      ulRef.current?.querySelector<HTMLElement>(`[data-value="${options[next]}"]`)?.scrollIntoView({ block: 'nearest' });
+      ulRef.current?.querySelector<HTMLElement>(`[data-value="${shown[next]}"]`)?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (open && highlight >= 0) {
-        choose(options[highlight]);
+        choose(shown[highlight]);
       } else if (editing) {
         commitText();
         close();
@@ -374,7 +378,7 @@ export const TimeInput = ({
   const showInvalid = invalid || typoError;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0 flex-1">
       <input
         ref={inputRef}
         type="text"
@@ -384,12 +388,11 @@ export const TimeInput = ({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-invalid={showInvalid || undefined}
-        aria-label={aria['aria-label']}
-        aria-labelledby={aria['aria-labelledby']}
+        aria-label={label}
         readOnly={!editing}
         disabled={disabled}
-        maxLength={5}
-        placeholder={placeholder ?? t('timePlaceholder')}
+        maxLength={onPaste ? 5 : 2}
+        placeholder={placeholder}
         value={editing ? text : value}
         onClick={handleClick}
         onChange={(e) => {
@@ -401,7 +404,7 @@ export const TimeInput = ({
           commitText();
           close();
         }}
-        className={`${inputClass} pr-10 tabular-nums disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`${inputClass} pr-9 tabular-nums disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${
           editing ? 'cursor-text' : 'cursor-pointer'
         } ${open ? '!border-[#8873AD]' : ''} ${showInvalid && !open ? invalidClass : ''}`}
       />
@@ -415,13 +418,11 @@ export const TimeInput = ({
         <div
           ref={listRef}
           style={position}
-          // Keeps focus in the input, so clicking the list does not end typing early
           onMouseDown={(e) => e.preventDefault()}
           className="fixed z-[60] overflow-hidden bg-white border border-[#E3DEF0] rounded-xl shadow-lg"
         >
-          {!editing && <p className="px-3 pt-2 text-[11px] text-gray-400">{t('timeTypeHint')}</p>}
-          <ul ref={ulRef} id={listId} role="listbox" className="relative max-h-60 overflow-y-auto p-1.5">
-            {options.map((o, i) => {
+          <ul ref={ulRef} id={listId} role="listbox" aria-label={label} className="relative max-h-60 overflow-y-auto p-1.5">
+            {shown.map((o, i) => {
               const active = o === value;
               return (
                 <li key={o} data-value={o}>
@@ -445,6 +446,64 @@ export const TimeInput = ({
         </div>,
         document.body
       )}
+    </div>
+  );
+};
+
+export const TimeInput = ({
+  value,
+  onChange,
+  invalid = false,
+  disabled = false,
+  ...aria
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+  disabled?: boolean;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+}) => {
+  const { t } = useTranslation();
+  const [hour, minute] = value ? value.split(':') : ['', ''];
+  const [pendingMinute, setPendingMinute] = useState('');
+  const shownMinute = value ? minute : pendingMinute;
+
+  const setHour = (h: string) => {
+    setPendingMinute('');
+    onChange(`${h}:${shownMinute || '00'}`);
+  };
+  const setMinute = (m: string) => (hour ? onChange(`${hour}:${m}`) : setPendingMinute(m));
+  const pasteTime = (raw: string) => {
+    const normalized = normalizeTime(raw);
+    if (normalized) onChange(normalized);
+    return normalized !== null;
+  };
+
+  return (
+    <div role="group" aria-label={aria['aria-label']} aria-labelledby={aria['aria-labelledby']} className="flex items-center gap-1.5">
+      <TimePartInput
+        value={disabled ? '' : hour}
+        options={HOUR_OPTIONS}
+        max={23}
+        onChange={setHour}
+        onPaste={pasteTime}
+        invalid={invalid}
+        disabled={disabled}
+        placeholder={t('hourPlaceholder')}
+        label={t('hour')}
+      />
+      <span aria-hidden className={`text-base font-semibold ${disabled ? 'text-gray-300' : 'text-gray-500'}`}>:</span>
+      <TimePartInput
+        value={disabled ? '' : shownMinute}
+        options={MINUTE_OPTIONS}
+        max={59}
+        onChange={setMinute}
+        invalid={invalid}
+        disabled={disabled}
+        placeholder={t('minutePlaceholder')}
+        label={t('minute')}
+      />
     </div>
   );
 };
@@ -479,7 +538,6 @@ export const SegmentedControl = <T extends string>({
   </div>
 );
 
-// size 'sm': one row with the icon on the left and the label centered, for short options in narrow forms
 export const OptionCardGroup = <T extends string>({
   value,
   onChange,

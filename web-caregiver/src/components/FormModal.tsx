@@ -5,7 +5,7 @@ import { errorTextClass, Modal, PrimaryButton } from './ui';
 const inputClass = (hasError: boolean) =>
   `h-11 w-full rounded-xl border bg-[#FAF9FC] px-3.5 text-[15px] text-[#2A1045] placeholder:text-slate-400 outline-none transition-[border-color,background-color,box-shadow] duration-150 focus:bg-white focus:ring-4 ${
     hasError
-      ? 'border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 focus:border-rose-500 focus:ring-rose-500/20'
+      ? 'border-[#6B4D8C] bg-[#F7F5FB] ring-2 ring-[#6B4D8C]/20 focus:border-[#6B4D8C] focus:ring-[#6B4D8C]/20'
       : 'border-[#E3DEF0] hover:border-[#D2C8E6] focus:border-[#8873AD] focus:ring-[#8873AD]/15'
   }`;
 
@@ -22,9 +22,23 @@ export const ModalTextButton = ({ children, onClick }: { children: ReactNode; on
   </button>
 );
 
-export const ModalFooter = ({ children, className = 'mt-8' }: { children: ReactNode; className?: string }) => (
-  <div className={`${className} flex flex-col-reverse gap-2 border-t border-[#EFEBF6] px-7 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8`}>
-    {children}
+// `message`: e.g. a save error, shown below the divider right above the buttons
+export const ModalFooter = ({
+  children,
+  message,
+  className = 'mt-8',
+}: {
+  children: ReactNode;
+  message?: string | null;
+  className?: string;
+}) => (
+  <div className={`${className} border-t border-[#EFEBF6] px-7 py-4 sm:px-8`}>
+    {message && (
+      <p role="alert" className="mb-3 text-right text-[13px] font-medium text-[#6B4D8C]">
+        {message}
+      </p>
+    )}
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">{children}</div>
   </div>
 );
 
@@ -78,7 +92,7 @@ export const FormModal = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Modal onClose={onClose} closeOnBackdrop={false} labelledBy={titleId} maxWidth="max-w-[440px]" contentClassName="">
+    <Modal onClose={onClose} labelledBy={titleId} maxWidth="max-w-[440px]" contentClassName="">
       <form onSubmit={onSubmit} noValidate>
         <div className="px-7 pt-7 sm:px-8 sm:pt-8">
           <h2 id={titleId} className={modalTitleClass}>
@@ -86,15 +100,9 @@ export const FormModal = ({
           </h2>
 
           {children}
-
-          {submitError && (
-            <p role="alert" className="mt-5 rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-              {submitError}
-            </p>
-          )}
         </div>
 
-        <ModalFooter>
+        <ModalFooter message={submitError}>
           <ModalTextButton onClick={onClose}>{cancelLabel ?? t('cancel')}</ModalTextButton>
           <PrimaryButton type="submit" disabled={isSubmitting} className="h-11 px-6">
             {isSubmitting ? submittingLabel : submitLabel}

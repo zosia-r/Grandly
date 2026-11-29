@@ -9,7 +9,6 @@ interface CalendarContextValue {
   getDailyPlan: (dateKey: string) => CalendarDayResponse;
   addEntry: (input: NewEntryInput) => Promise<void>;
   updateEntry: (reminder: Reminder, input: NewEntryInput) => Promise<void>;
-  // fromDate: first day the series no longer has (default: the item's day)
   deleteEntry: (reminder: Reminder, item: DailyPlanItem, scope: DeleteScope, fromDate?: string) => Promise<void>;
   setVisibleMonth: (date: Date) => void;
   loading: boolean;

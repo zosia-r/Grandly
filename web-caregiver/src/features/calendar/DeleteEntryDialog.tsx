@@ -22,12 +22,8 @@ export const DeleteEntryDialog = ({
 }: {
   title: string;
   isRecurring: boolean;
-  // The entry has already taken place: deleting it removes only this entry, from the history too.
-  // seriesLastDay (formatted): a series can also be ended, its last day being this one
   past?: { seriesLastDay?: string };
-  // The entry was done: deleting it loses that
   isDone?: boolean;
-  // Rejecting keeps the dialog open with an error message
   onConfirm: (scope: DeleteScope) => Promise<void>;
   onClose: () => void;
 }) => {
@@ -41,10 +37,8 @@ export const DeleteEntryDialog = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // A past entry of a series that has ended can only be removed itself
   const showScopes = isRecurring && (!past || past.seriesLastDay !== undefined);
   const endsSeries = showScopes && scope === 'SERIES';
-  // Only removing the entry itself loses its "done"; ending or deleting the whole reminder keeps the history
   const removesOnlyThis = past ? !endsSeries : isRecurring && scope === 'OCCURRENCE';
   const hint = !past
     ? isRecurring

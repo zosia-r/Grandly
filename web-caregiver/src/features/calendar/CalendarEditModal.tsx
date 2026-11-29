@@ -66,22 +66,16 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
   const initialValues = reminderToEntryValues(reminder, item.categoryCode);
   const isRecurring = reminder.rrule !== null;
   const isAllDay = categories.find((c) => c.code === item.categoryCode)?.all_day ?? item.allDay ?? false;
-  // A one-time entry that has already happened is history, as is anything deleted: shown, not edited
   const isDeleted = !reminder.is_active;
   const isPast = !isRecurring && isOneTimeOver({ ...initialValues, isAllDay, timeZone, now });
   const lockedNotice = isDeleted ? t('edit.deletedHint') : isPast ? t('edit.pastHint') : undefined;
-  // The clicked entry of a series has already taken place: the form says it stays as it was
   const isPastOccurrence =
     isRecurring && isOneTimeOver({ date: item.date, time: item.scheduledTime, isAllDay, timeZone, now });
-  // From a past entry of a series, deleting ends the series from the first day that can still
-  // change (today or tomorrow): the entries that have taken place stay in the history
   const seriesEndsFrom = isPastOccurrence
     ? seriesChangesStart({ initialTime: initialValues.time, time: initialValues.time, isAllDay, timeZone, now })
     : null;
   const until = seriesUntil(reminder.rrule);
   const hasEnded = until !== null && seriesEndsFrom !== null && until < seriesEndsFrom;
-  // A past entry is removed by itself (cancelled), from the history too. A deleted reminder's
-  // entries cannot be changed any more
   const canDelete = !isDeleted;
   const lastDay = seriesEndsFrom ? addDaysToKey(seriesEndsFrom, -1) : null;
 
@@ -128,7 +122,6 @@ export const CalendarEditModal = ({ item, onClose }: { item: DailyPlanItem; onCl
           isDone={item.isCompleted}
           onConfirm={async (scope) => {
             if (isPast || isPastOccurrence) {
-              // Only the entry itself, or the rest of the series from the first day that can still change
               if (scope === 'SERIES' && seriesEndsFrom) await deleteEntry(reminder, item, 'SERIES', seriesEndsFrom);
               else await deleteEntry(reminder, item, 'OCCURRENCE');
             } else {

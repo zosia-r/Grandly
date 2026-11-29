@@ -128,17 +128,18 @@ export const DeleteConfirmDialog = ({
           </label>
         )}
 
-        {submitError && (
-          <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-            {submitError}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-3 pt-5 border-t border-gray-100">
-          <SecondaryButton variant="gray" onClick={onClose}>{t('cancel')}</SecondaryButton>
-          <DangerButton type="submit" disabled={!isConfirmed || isSubmitting}>
-            {isSubmitting ? t('deleting') : submitLabel}
-          </DangerButton>
+        <div className="flex flex-col gap-3 pt-5 border-t border-gray-100">
+          {submitError && (
+            <p role="alert" className="text-right text-[13px] font-medium text-[#6B4D8C]">
+              {submitError}
+            </p>
+          )}
+          <div className="flex justify-end gap-3">
+            <SecondaryButton variant="gray" onClick={onClose}>{t('cancel')}</SecondaryButton>
+            <DangerButton type="submit" disabled={!isConfirmed || isSubmitting}>
+              {isSubmitting ? t('deleting') : submitLabel}
+            </DangerButton>
+          </div>
         </div>
       </form>
     </Modal>

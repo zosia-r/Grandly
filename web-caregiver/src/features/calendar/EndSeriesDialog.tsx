@@ -2,7 +2,6 @@ import { CalendarOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Modal, PrimaryButton, SecondaryButton } from '../../components/ui';
 
-// Asked before saving a running series with repetition switched off: it ends the series
 export const EndSeriesDialog = ({
   title,
   lastDay,
@@ -10,7 +9,6 @@ export const EndSeriesDialog = ({
   onClose,
 }: {
   title: string;
-  // Formatted last day of the series
   lastDay: string;
   onConfirm: () => void;
   onClose: () => void;

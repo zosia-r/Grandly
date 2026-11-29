@@ -105,7 +105,6 @@ export const validateRecurrence = ({
   date: string;
   timeZone: string;
   now?: number;
-  // An edited series that has already ended keeps its end date
   allowPastUntil?: boolean;
 }): RecurrenceErrors => {
   const errors: RecurrenceErrors = {};
@@ -132,5 +131,4 @@ export const validateRecurrence = ({
   return errors;
 };
 
-// Current instant; a function so that forms can read it in event handlers
 export const currentTime = (): number => Date.now();

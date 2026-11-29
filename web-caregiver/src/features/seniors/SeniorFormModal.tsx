@@ -227,13 +227,8 @@ export const SeniorFormModal = ({
         </div>
 
         <Collapse open={hasWakeUpAlert}>
-          <div className="mt-4 w-36">
-            <TimeInput
-              value={wakeUpTime}
-              onChange={setWakeUpTime}
-              stepMinutes={30}
-              aria-labelledby="wake-up-alert-label"
-            />
+          <div className="mt-4 w-48">
+            <TimeInput value={wakeUpTime} onChange={setWakeUpTime} aria-labelledby="wake-up-alert-label" />
           </div>
         </Collapse>
       </div>

@@ -119,16 +119,11 @@ interface CalendarEntryModalProps {
   heading: string;
   subheading: string;
   initialValues: EntryFormValues;
-  // 'edit' allows keeping a start date that has already passed, e.g. a series started last month
   mode: 'create' | 'edit';
-  // Rejecting keeps the form open with an error message
   onSubmit: (input: NewEntryInput) => Promise<void> | void;
   onClose: () => void;
-  // Shown on the left of the footer, e.g. a delete button
   footerStart?: ReactNode;
-  // Why the entry cannot be edited (it has already happened or was deleted): the form is read-only
   lockedNotice?: string;
-  // The series was opened from an entry that has already taken place: says what the changes cover
   fromPastOccurrence?: boolean;
 }
 
@@ -165,8 +160,7 @@ export const CalendarEntryModal = ({
 
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  // Bumped on every rejected save: shakes the button and moves to the first error
+  const [submitError, setSubmitError] = useState<string | null>(null); 
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [isEndSeriesOpen, setIsEndSeriesOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -203,15 +197,11 @@ export const CalendarEntryModal = ({
   const today = todayKey(timeZone, now);
   const isLocked = lockedNotice !== undefined;
 
-  // A series that has begun: its changes apply from now on, the entries already past stay.
-  // changesStart is the first day that can still change, for the last day of an ended series
   const changesStart =
     mode === 'edit' && initialValues.isRecurring && initialValues.date <= today
       ? seriesChangesStart({ initialTime: initialValues.time, time, isAllDay, timeZone, now })
       : null;
-  // Switching repetition off for it ends the series instead of moving it all to its first day
   const endsSeries = changesStart !== null && !isRecurring && initialValues.date < changesStart;
-  // A series that has already ended; it is resumed by changing its end
   const initialUntil = seriesUntil(initialValues.rrule);
   const endedOn = mode === 'edit' && initialUntil !== null && initialUntil < today ? initialUntil : null;
   const keepsEnd = endedOn !== null && end === 'UNTIL' && until === initialUntil;
@@ -224,7 +214,6 @@ export const CalendarEntryModal = ({
   } else if (changesStart && endsSeries) {
     notice = { icon: <Info size={15} />, text: t('edit.endsSeriesHint', { date: formatDayKey(addDaysToKey(changesStart, -1)) }) };
   } else if (changesStart && fromPastOccurrence) {
-    // What today looks like after a change of the time, if the series has an entry today
     const nowTime = timeInZone(new Date(now).toISOString(), timeZone);
     const timeChanged = !isAllDay && time !== '' && time !== initialValues.time;
     const oldPassed = initialValues.time <= nowTime;
@@ -265,13 +254,11 @@ export const CalendarEntryModal = ({
       if (isRecurring) {
         rrule = buildRrule({ frequency, interval: intervalNumber ?? 1, byDay, end, until, count: countNumber ?? 1 });
       } else if (endsSeries && initialValues.rrule) {
-        // The last day is the one before the changes start; a series that has ended already stays as it was
         rrule = endedOn ? initialValues.rrule : endRruleBefore(initialValues.rrule, changesStart!);
       }
       await onSubmit({
         kind,
         title: sanitizeText(title),
-        // The form no longer edits the description: an existing one is kept as it was
         description: sanitizeMultilineText(initialValues.description),
         date,
         time: isAllDay ? ALL_DAY_TIME : time,
@@ -298,7 +285,6 @@ export const CalendarEntryModal = ({
       setFailedAttempts((n) => n + 1);
       return;
     }
-    // Ending a running series is asked about first, with what happens to its entries
     if (endsSeries && !endedOn) {
       setIsEndSeriesOpen(true);
       return;
@@ -326,7 +312,6 @@ export const CalendarEntryModal = ({
 
         {notice && <Notice icon={notice.icon}>{notice.text}</Notice>}
 
-        {/* A locked entry is only shown: every control inside is disabled */}
         <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
         <div className="mx-auto w-full max-w-sm">
           <SegmentedControl value={kind} onChange={setKind} options={kindOptions} />
@@ -349,7 +334,6 @@ export const CalendarEntryModal = ({
               disabled={isAllDay}
               aria-label={t('form.time')}
             />
-            {/* Set by the category: the backend has no all-day flag per entry */}
             {isAllDay && <span className="text-xs text-slate-500">{t('allDay')}</span>}
           </FormField>
         </div>
@@ -470,7 +454,6 @@ export const CalendarEntryModal = ({
         </div>
         </fieldset>
 
-        {/* Below the divider, right above the buttons */}
         <div className="mt-4 flex flex-col gap-4 border-t border-gray-100 pt-6">
         {(showErrorSummary || submitError) && (
           <div className="flex flex-col gap-1 text-right">
@@ -528,7 +511,6 @@ export const CalendarAddModal = ({ initialDate, onClose }: { initialDate: string
   const { addEntry } = useCalendar();
   const { selectedSenior } = useSeniors();
   const today = todayKey(selectedSenior?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-  // A day in the past is selected in the calendar: a new entry starts today instead
   return (
     <CalendarEntryModal
       heading={t('add.title')}

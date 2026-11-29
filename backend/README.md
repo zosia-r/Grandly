@@ -226,6 +226,20 @@ python -m app.db.seed_demo --replace                        # remove the account
 - It refuses to run when the account already has seniors, unless `--replace` is given. `--replace` deletes those seniors with all their data, and their paired phones have to be paired again.
 - The seniors are marked as paired (`paired_at` is set), but no phone is signed in for them. To use a real phone, pair it to a senior from the panel with a QR code.
 
+### Voice exercise results
+
+To show the voice report without recording anything, add results to the seniors an account already has (they stay as they are, with their pairing and reminders):
+
+```
+python -m app.db.seed_voice_demo                                  # the seniors of senior.zpi@gmail.com
+python -m app.db.seed_voice_demo --caregiver-email you@gmail.com  # of any other account
+python -m app.db.seed_voice_demo --replace                        # remove their voice sessions and consents first
+```
+
+- Each senior (by last name) gets the next scenario: **lower** (half a year of weekly sessions, the last weeks worse: overall index, category words and the picture lower than usual, letter words as usual, one failed session), **usual** (half a year as usual, one recording of bad quality), **calibrating** (three sessions).
+- Only finished sessions are added (DONE / FAILED) and the recordings have no audio, so a running voice-worker has nothing to pick up.
+- It refuses to run when the seniors already have voice sessions, unless `--replace` is given.
+
 ## Calling the API by hand (Swagger)
 
 Most endpoints need a Firebase ID token of a signed-in caregiver. The most reliable way to get one is to read the token the web panel stores:

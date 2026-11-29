@@ -41,7 +41,7 @@ async def load_senior(db, senior_id: str) -> dict | None:
 # ============================================================
 
 async def test_create_senior(client, db, caregiver):
-    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE"})
 
     assert response.status_code == 201
     body = response.json()
@@ -50,7 +50,7 @@ async def test_create_senior(client, db, caregiver):
     assert body["caregiver_id"] == caregiver["id"]
     assert body["timezone"] == "Europe/Warsaw"
     assert body["wake_up_alert_time"] is None
-    assert body["sex"] is None
+    assert body["sex"] == "FEMALE"
     assert "id" in body
 
     stored = await db.get(Senior, UUID(body["id"]))
@@ -60,7 +60,7 @@ async def test_create_senior(client, db, caregiver):
 async def test_create_senior_without_token_returns_401(client, db, make_caregiver):
     await make_caregiver()
 
-    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE"})
 
     assert response.status_code == 401
     assert await count_seniors(db) == 0
@@ -71,7 +71,7 @@ async def test_create_senior_without_caregiver_account_returns_403(client, db, s
     await make_caregiver(firebase_uid="someone-else")
     sign_in(uid="not-registered")
 
-    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE"})
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Caregiver not registered"
@@ -85,7 +85,7 @@ async def test_create_senior_is_added_to_the_signed_in_caregiver(
     second = await make_caregiver(firebase_uid="second-uid")
 
     sign_in(uid="second-uid")
-    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski"})
+    response = await client.post(URL, json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE"})
 
     assert response.status_code == 201
     assert response.json()["caregiver_id"] == second["id"]
@@ -107,7 +107,7 @@ async def test_create_senior_with_caregiver_id_in_body_returns_422(
 
     response = await client.post(
         URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "caregiver_id": caregiver_id},
+        json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", "caregiver_id": caregiver_id},
     )
 
     assert response.status_code == 422
@@ -117,7 +117,7 @@ async def test_create_senior_with_caregiver_id_in_body_returns_422(
 async def test_create_senior_with_wake_up_alert_time(client, caregiver):
     response = await client.post(
         URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "wake_up_alert_time": "10:00"},
+        json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", "wake_up_alert_time": "10:00"},
     )
 
     assert response.status_code == 201
@@ -133,6 +133,7 @@ async def test_create_senior_invalid_wake_up_alert_time_returns_422(
         json={
             "first_name": "Jan",
             "last_name": "Kowalski",
+            "sex": "FEMALE",
             "wake_up_alert_time": wake_up_alert_time,
         },
     )
@@ -143,7 +144,7 @@ async def test_create_senior_invalid_wake_up_alert_time_returns_422(
 async def test_create_senior_with_timezone(client, caregiver):
     response = await client.post(
         URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "timezone": "America/New_York"},
+        json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", "timezone": "America/New_York"},
     )
 
     assert response.status_code == 201
@@ -158,14 +159,14 @@ async def test_create_senior_with_timezone(client, caregiver):
 async def test_create_senior_invalid_timezone_returns_422(client, caregiver, timezone):
     response = await client.post(
         URL,
-        json={"first_name": "Jan", "last_name": "Kowalski", "timezone": timezone},
+        json={"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", "timezone": timezone},
     )
 
     assert response.status_code == 422
 
 
 async def test_create_senior_strips_names(client, caregiver):
-    response = await client.post(URL, json={"first_name": "  Jan ", "last_name": " Kowalski  "})
+    response = await client.post(URL, json={"first_name": "  Jan ", "last_name": " Kowalski  ", "sex": "FEMALE"})
 
     assert response.status_code == 201
     assert response.json()["first_name"] == "Jan"
@@ -175,13 +176,15 @@ async def test_create_senior_strips_names(client, caregiver):
 @pytest.mark.parametrize(
     "payload",
     [
-        {"first_name": "", "last_name": "Kowalski"},
-        {"first_name": "   ", "last_name": "Kowalski"},
-        {"first_name": "Jan", "last_name": ""},
-        {"first_name": "J" * 101, "last_name": "Kowalski"},
-        {"first_name": "Jan", "last_name": "K" * 101},
-        {"last_name": "Kowalski"},
-        {"first_name": "Jan"},
+        {"first_name": "", "last_name": "Kowalski", "sex": "FEMALE"},
+        {"first_name": "   ", "last_name": "Kowalski", "sex": "FEMALE"},
+        {"first_name": "Jan", "last_name": "", "sex": "FEMALE"},
+        {"first_name": "J" * 101, "last_name": "Kowalski", "sex": "FEMALE"},
+        {"first_name": "Jan", "last_name": "K" * 101, "sex": "FEMALE"},
+        {"last_name": "Kowalski", "sex": "FEMALE"},
+        {"first_name": "Jan", "sex": "FEMALE"},
+        {"first_name": "Jan", "last_name": "Kowalski"},
+        {"first_name": "Jan", "last_name": "Kowalski", "sex": None},
     ],
     ids=[
         "empty-first-name",
@@ -191,6 +194,8 @@ async def test_create_senior_strips_names(client, caregiver):
         "last-name-too-long",
         "missing-first-name",
         "missing-last-name",
+        "missing-sex",
+        "null-sex",
     ],
 )
 async def test_create_senior_invalid_payload_returns_422(client, db, caregiver, payload):
@@ -553,14 +558,13 @@ async def test_update_senior_sex(client, db, caregiver, make_senior):
     assert (await load_senior(db, senior["id"]))["sex"] == "FEMALE"
 
 
-async def test_update_senior_sex_to_null_removes_it(client, db, caregiver, make_senior):
-    senior = await make_senior(caregiver["id"], sex="FEMALE")
+async def test_update_senior_sex_to_null_returns_422(client, db, caregiver, make_senior):
+    senior = await make_senior(caregiver["id"], sex="MALE")
 
     response = await client.patch(f"{URL}{senior['id']}", json={"sex": None})
 
-    assert response.status_code == 200
-    assert response.json()["sex"] is None
-    assert (await load_senior(db, senior["id"]))["sex"] is None
+    assert response.status_code == 422
+    assert (await load_senior(db, senior["id"]))["sex"] == "MALE"
 
 
 async def test_update_senior_invalid_sex_returns_422(client, db, caregiver, make_senior):

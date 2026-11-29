@@ -40,7 +40,7 @@ class NormState(str, enum.Enum):
 
 @dataclass(frozen=True)
 class NormPoint:
-    """The norm at one value of a metric, in the metric's norm scale (see Metric)."""
+    """The norm at one value of a metric, in the metric's norm scale (see TaskMetric)."""
 
     value: float
     # Smoothed value up to and including this one

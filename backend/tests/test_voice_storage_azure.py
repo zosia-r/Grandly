@@ -3,6 +3,7 @@
 import io
 import wave
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -21,9 +22,13 @@ from app.services.voice_storage import (
 )
 
 
+WRITTEN = datetime(2027, 1, 1, tzinfo=timezone.utc)
+
+
 class FakeBlob:
-    def __init__(self, name: str):
+    def __init__(self, name: str, last_modified: datetime):
         self.name = name
+        self.last_modified = last_modified
 
 
 class FakeDownload:
@@ -40,6 +45,7 @@ class FakeContainer:
 
     def __init__(self):
         self.blobs: dict[str, bytes] = {}
+        self.modified: dict[str, datetime] = {}
         self.fail_with: Exception | None = None
 
     def _check(self):
@@ -51,6 +57,7 @@ class FakeContainer:
         if name in self.blobs and not overwrite:
             raise AssertionError("the backend must overwrite")
         self.blobs[name] = data.read()
+        self.modified[name] = datetime.now(timezone.utc)
 
     async def download_blob(self, name):
         self._check()
@@ -68,7 +75,7 @@ class FakeContainer:
         self._check()
         for name in list(self.blobs):
             if name.startswith(name_starts_with):
-                yield FakeBlob(name)
+                yield FakeBlob(name, self.modified.get(name, WRITTEN))
 
 
 @pytest.fixture
@@ -186,6 +193,22 @@ async def test_delete_senior_removes_only_the_seniors_blobs(container):
     await AzureVoiceStorage().delete_senior(senior_id)
 
     assert container.blobs == {theirs: b"y"}
+
+
+async def test_list_files_gives_every_blob_with_its_time(container):
+    names = [recording_path(uuid4(), uuid4()) for _ in range(2)]
+    container.blobs = {name: b"x" for name in names}
+
+    files = await AzureVoiceStorage().list_files()
+
+    assert sorted((f.path, f.modified_at) for f in files) == sorted((name, WRITTEN) for name in names)
+
+
+async def test_list_files_reports_an_azure_failure_as_storage_unavailable(container):
+    container.fail_with = ServiceRequestError("unreachable")
+
+    with pytest.raises(StorageUnavailable):
+        await AzureVoiceStorage().list_files()
 
 
 async def test_a_failed_delete_is_logged_not_raised(container, caplog):

@@ -143,18 +143,15 @@ services:
       AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
       AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
 
-      # Whisper precision: int16 (default) or int8 when memory is short
+      # Whisper precision: int16 (default here), int8, or auto (voice_worker/machine.py, as on the server)
       VOICE_ASR_COMPUTE_TYPE: ${VOICE_ASR_COMPUTE_TYPE:-int16}
 
     volumes:
       - voice_data:/data/voice
       # Whisper, the aligner and the embeddings (~4.5 GB)
       - voice_models:/cache/models
-
-    # The limits of the 8 GB VM (the rest is for the database, the API and the system).
-    # Loading Whisper int16 takes ~6.8 GB for a few seconds: that part goes to swap
-    mem_limit: 6g
-    memswap_limit: 8g
+    # No memory limit in development; the server's limit (7g) is in docker-compose.prod.yml. Loading Whisper
+    # int16 peaks at ~6.2 GB for a few seconds (measured on the VM)
 
 volumes:
   pgdata:

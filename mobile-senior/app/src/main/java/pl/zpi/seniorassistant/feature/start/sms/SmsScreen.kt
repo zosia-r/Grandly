@@ -38,6 +38,7 @@ fun SmsScreen(
     viewModel: CallViewModel = hiltViewModel()
 ) {
     val contacts by viewModel.contacts.collectAsState()
+    val isContactsLoading by viewModel.isContactsLoading.collectAsState()
     val pendingPhoneNumber by SmsNotificationRouter.pendingPhoneNumber.collectAsState()
 
     val context = LocalContext.current
@@ -47,6 +48,8 @@ fun SmsScreen(
     ) { permissions ->
         if (permissions[Manifest.permission.READ_CONTACTS] == true) {
             viewModel.fetchContacts()
+        } else {
+            viewModel.onContactsUnavailable()
         }
     }
 
@@ -61,7 +64,11 @@ fun SmsScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+        val hasContactsPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasContactsPermission) {
             viewModel.fetchContacts()
         }
 
@@ -71,6 +78,8 @@ fun SmsScreen(
                 val roleManager = context.getSystemService(RoleManager::class.java)
                 if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
                     defaultSmsAppLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS))
+                } else if (!hasContactsPermission) {
+                    viewModel.onContactsUnavailable()
                 }
             } else {
                 val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).apply {
@@ -127,7 +136,8 @@ fun SmsScreen(
             contacts = contacts,
             onContactClick = onContactClick,
             onDialpadClick = { onDialpadClick?.invoke() },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            isLoading = isContactsLoading
         )
     }
 }

@@ -136,6 +136,8 @@
 
     <!-- Photos -->
     <string name="photos_loading">PHOTOS LOADING..</string>
+    <string name="contacts_loading">Loading contacts</string>
+    <string name="reminders_loading">Loading reminders</string>
     <string name="photos_empty">NO PHOTOS</string>
     <string name="photos_permission_needed">NO PERMISSION TO PHOTOS</string>
     <string name="btn_photos_try_again">TRY AGAIN</string>

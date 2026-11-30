@@ -2,6 +2,7 @@ package pl.zpi.seniorassistant.feature.start
 
 import android.Manifest
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.mockk.every
@@ -17,17 +18,21 @@ import pl.zpi.seniorassistant.data.model.SeniorContact
 class CallScreenTest : ScreenTestBase() {
 
     private val contactsFlow = MutableStateFlow<List<SeniorContact>>(emptyList())
+    private val contactsLoadingFlow = MutableStateFlow(false)
     private val vm = mockk<CallViewModel>(relaxed = true) {
         every { contacts } returns contactsFlow
+        every { isContactsLoading } returns contactsLoadingFlow
     }
 
     private fun show(
         contacts: List<SeniorContact> = emptyList(),
+        loading: Boolean = false,
         onBack: () -> Unit = {},
         onDialpad: () -> Unit = {},
         onContact: (String, String, Long) -> Unit = { _, _, _ -> }
     ) {
         contactsFlow.value = contacts
+        contactsLoadingFlow.value = loading
         setScreen {
             CallScreen(
                 onBackClick = onBack,
@@ -47,6 +52,35 @@ class CallScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.section_other_contacts)).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.btn_enter_number)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_back)).assertIsDisplayed()
+    }
+
+    @Test
+    fun whileLoading_showsSpinnerInsteadOfEmptyMessage() {
+        show(loading = true)
+
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.empty_contacts)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.btn_enter_number)).assertIsDisplayed()
+    }
+
+    @Test
+    fun afterLoading_spinnerIsReplacedByContacts() {
+        show(loading = true)
+
+        contactsFlow.value = listOf(contact(1, "Anna Nowak"))
+        contactsLoadingFlow.value = false
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertDoesNotExist()
+        rule.onNodeWithText("Anna Nowak").assertIsDisplayed()
+    }
+
+    @Test
+    fun loadedWithoutContacts_hidesSpinnerAndShowsEmptyMessage() {
+        show(loading = false)
+
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.empty_contacts)).assertIsDisplayed()
     }
 
     @Test
@@ -74,6 +108,7 @@ class CallScreenTest : ScreenTestBase() {
 
         assertEquals(listOf(Manifest.permission.READ_CONTACTS), registry.permissionRequests)
         verify(exactly = 0) { vm.fetchContacts() }
+        verify(exactly = 1) { vm.onContactsUnavailable() }
     }
 
     @Test

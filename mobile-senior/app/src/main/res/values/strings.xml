@@ -155,6 +155,8 @@
 
     <!-- Photos -->
     <string name="photos_loading">ŁADOWANIE ZDJĘĆ...</string>
+    <string name="contacts_loading">Ładowanie kontaktów</string>
+    <string name="reminders_loading">Ładowanie przypomnień</string>
     <string name="photos_empty">BRAK ZDJĘĆ</string>
     <string name="photos_permission_needed">BRAK UPRAWNIEŃ DO ZDJĘĆ</string>
     <string name="btn_photos_try_again">SPRÓBUJ PONOWNIE</string>

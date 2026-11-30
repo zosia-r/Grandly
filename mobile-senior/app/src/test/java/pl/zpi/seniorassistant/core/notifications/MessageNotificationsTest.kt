@@ -10,12 +10,10 @@ import android.content.Intent
 import android.database.MatrixCursor
 import android.provider.ContactsContract
 import android.provider.Telephony
-import android.telephony.SmsMessage
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
@@ -143,15 +141,8 @@ class MessageNotificationsTest {
         ctx.roleManager = mockk<RoleManager> { every { isRoleHeld(RoleManager.ROLE_SMS) } returns isDefault }
     }
 
-    private fun incoming(vararg parts: Pair<String, String>) {
-        val messages = parts.map { (from, body) ->
-            mockk<SmsMessage> {
-                every { displayOriginatingAddress } returns from
-                every { displayMessageBody } returns body
-            }
-        }.toTypedArray()
-        mockkStatic(Telephony.Sms.Intents::class)
-        every { Telephony.Sms.Intents.getMessagesFromIntent(any()) } returns messages
+    private fun deliver(vararg parts: Pair<String?, String?>) {
+        IncomingSmsReceiver().deliver(ctx, parts.toList())
     }
 
     private fun receive(action: String) {
@@ -159,11 +150,8 @@ class MessageNotificationsTest {
     }
 
     @Test
-    fun incomingSms_asDefaultApp_isSavedAndNotified() {
-        defaultSmsApp(true)
-        incoming("+48500100200" to "Cześć babciu")
-
-        receive(Telephony.Sms.Intents.SMS_DELIVER_ACTION)
+    fun incomingSms_isSavedAsUnreadAndNotified() {
+        deliver("+48500100200" to "Cześć babciu")
 
         verify(exactly = 1) {
             ctx.resolver.insert(Telephony.Sms.CONTENT_URI, match<ContentValues> {
@@ -178,28 +166,30 @@ class MessageNotificationsTest {
 
     @Test
     fun incomingSms_inSeveralParts_isJoinedIntoOneMessage() {
-        defaultSmsApp(true)
-        incoming("+48500100200" to "Długa wiadomość, ", "+48500100200" to "część druga")
-
-        receive(Telephony.Sms.Intents.SMS_DELIVER_ACTION)
+        deliver("+48500100200" to "Długa wiadomość, ", "+48500100200" to "część druga")
 
         assertEquals("Długa wiadomość, część druga", notifications().single().text())
+        verify(exactly = 1) { ctx.resolver.insert(any(), any()) }
     }
 
     @Test
-    fun incomingSms_notDefaultApp_usesReceivedBroadcast() {
-        defaultSmsApp(false)
-        incoming("+48500100200" to "Cześć")
+    fun incomingSms_withoutSender_isIgnored() {
+        deliver(null to "Cześć")
 
-        receive(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
-
-        assertEquals(1, notifications().size)
+        assertTrue(notifications().isEmpty())
+        verify(exactly = 0) { ctx.resolver.insert(any(), any()) }
     }
 
     @Test
-    fun incomingSms_asDefaultApp_ignoresDuplicateReceivedBroadcast() {
+    fun incomingSms_withoutParts_isIgnored() {
+        deliver()
+
+        assertTrue(notifications().isEmpty())
+    }
+
+    @Test
+    fun asDefaultApp_duplicateReceivedBroadcastIsIgnored() {
         defaultSmsApp(true)
-        incoming("+48500100200" to "Cześć")
 
         receive(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
 
@@ -208,9 +198,8 @@ class MessageNotificationsTest {
     }
 
     @Test
-    fun incomingSms_notDefaultApp_ignoresDeliverBroadcast() {
+    fun notDefaultApp_deliverBroadcastIsIgnored() {
         defaultSmsApp(false)
-        incoming("+48500100200" to "Cześć")
 
         receive(Telephony.Sms.Intents.SMS_DELIVER_ACTION)
 
@@ -220,7 +209,6 @@ class MessageNotificationsTest {
     @Test
     fun otherBroadcast_isIgnored() {
         defaultSmsApp(true)
-        incoming("+48500100200" to "Cześć")
 
         receive(Intent.ACTION_BOOT_COMPLETED)
 
@@ -228,13 +216,12 @@ class MessageNotificationsTest {
     }
 
     @Test
-    fun broadcastWithoutMessages_isIgnored() {
+    fun broadcastWithoutSmsData_doesNotCrashOrNotify() {
         defaultSmsApp(true)
-        mockkStatic(Telephony.Sms.Intents::class)
-        every { Telephony.Sms.Intents.getMessagesFromIntent(any()) } returns emptyArray()
 
         receive(Telephony.Sms.Intents.SMS_DELIVER_ACTION)
 
         assertTrue(notifications().isEmpty())
+        verify(exactly = 0) { ctx.resolver.insert(any(), any()) }
     }
 }

@@ -82,6 +82,24 @@ class RemindersViewModelTest {
     }
 
     @Test
+    fun isLoading_untilDatabaseDeliversTheFirstList() = runTest(dispatcher) {
+        val database = kotlinx.coroutines.flow.MutableSharedFlow<List<ReminderEntity>>()
+        every { repository.getAllReminders() } returns database
+        val vm = RemindersViewModel(repository, clock)
+
+        val job = launch { vm.isLoading.collect() }
+        runCurrent()
+        assertTrue(vm.isLoading.value)
+
+        database.emit(emptyList())
+        runCurrent()
+        assertFalse(vm.isLoading.value)
+        assertTrue(vm.reminders.value.isEmpty())
+
+        job.cancel()
+    }
+
+    @Test
     fun remindersFlow_showsAllCategories_sortsByTime_dropsDone_andMarksTheFirstUpcomingAsNext() = runTest(dispatcher) {
         val entities = listOf(
             entity(1L, "Leki wieczor", "MEDICATION", "20:00"),

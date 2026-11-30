@@ -68,6 +68,32 @@ class CallViewModelTest {
     }
 
     @Test
+    fun contacts_areLoadingUntilFirstFetchFinishes() = runTest(dispatcher) {
+        val answer = CompletableDeferred<List<pl.zpi.seniorassistant.data.model.SeniorContact>>()
+        coEvery { contactsRepository.getContacts() } coAnswers { answer.await() }
+        val vm = viewModel()
+        assertTrue(vm.isContactsLoading.value)
+
+        vm.fetchContacts()
+        advanceUntilIdle()
+        assertTrue(vm.isContactsLoading.value)
+
+        answer.complete(emptyList())
+        advanceUntilIdle()
+        assertFalse(vm.isContactsLoading.value)
+    }
+
+    @Test
+    fun contactsUnavailable_stopsLoadingWithoutFetching() {
+        val vm = viewModel()
+
+        vm.onContactsUnavailable()
+
+        assertFalse(vm.isContactsLoading.value)
+        coVerify(exactly = 0) { contactsRepository.getContacts() }
+    }
+
+    @Test
     fun loadMessages_togglesLoadingAndPublishesMessages() = runTest(dispatcher) {
         val gate = CompletableDeferred<List<SmsMessage>>()
         val msgs = listOf(SmsMessage(1, "hej", 10L, false))

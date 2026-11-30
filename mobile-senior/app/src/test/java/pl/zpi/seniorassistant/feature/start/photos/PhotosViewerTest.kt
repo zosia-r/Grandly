@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
@@ -49,6 +50,16 @@ class PhotosViewerTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.btn_back)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_photos_send)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_photos_take)).assertIsDisplayed()
+    }
+
+    @Test
+    fun sendPhotoButton_isToTheRightOfTakePhoto() {
+        show()
+
+        val take = rule.onNodeWithText(str(R.string.btn_photos_take)).fetchSemanticsNode().boundsInRoot
+        val send = rule.onNodeWithText(str(R.string.btn_photos_send)).fetchSemanticsNode().boundsInRoot
+
+        assertTrue(send.left >= take.right)
     }
 
     @Test

@@ -49,12 +49,18 @@ class IncomingSmsReceiver : BroadcastReceiver() {
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
 
+        deliver(context, messages.map { it.displayOriginatingAddress to it.displayMessageBody })
+    }
+
+    internal fun deliver(context: Context, parts: List<Pair<String?, String?>>) {
+        if (parts.isEmpty()) return
+
         var senderNumber: String? = null
         val fullBody = StringBuilder()
 
-        for (sms in messages) {
-            senderNumber = sms.displayOriginatingAddress
-            fullBody.append(sms.displayMessageBody)
+        for ((sender, body) in parts) {
+            senderNumber = sender
+            fullBody.append(body)
         }
 
         val phone = senderNumber ?: return

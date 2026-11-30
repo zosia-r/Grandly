@@ -1,6 +1,12 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.mockk.every
@@ -44,6 +50,18 @@ class VoiceReminderCardTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.voice_reminder_title)).performClick()
 
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun dueReminder_isASingleClickableElementWithActionLabel() {
+        setScreen { VoiceReminderCard(onClick = {}, viewModel = viewModel(isDue = true)) }
+
+        rule.onAllNodes(hasClickAction()).assertCountEquals(1)
+        rule.onNode(hasClickAction()).assert(
+            SemanticsMatcher("has click label") {
+                it.config.getOrNull(SemanticsActions.OnClick)?.label == str(R.string.voice_reminder_action)
+            }
+        )
     }
 
     @Test

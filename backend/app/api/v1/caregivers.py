@@ -105,9 +105,9 @@ async def get_caregiver_photo_endpoint(
     principal: Caregiver | Senior = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    """The caregiver's photo as image/webp, for the caregiver and the phones of their seniors
-    (caregiver_photo_updated_at of the senior). Anyone else gets 404, as does a caregiver
-    without a photo. With the ETag in If-None-Match, 304 while the photo has not changed.
+    """The caregiver's photo as image/webp, for the caregiver and the phones of their seniors.
+    Anyone else gets 404, as does a caregiver without a photo. With the ETag in If-None-Match,
+    304 while the photo has not changed.
     """
     caregiver = await get_visible_caregiver(db, caregiver_id, principal)
     return await photo_response(PhotoOwner.CAREGIVER, caregiver, if_none_match)

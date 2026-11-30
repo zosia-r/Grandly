@@ -60,6 +60,3 @@ class Senior(Base):
 Senior.caregiver_phone = column_property(
     select(Caregiver.phone_number).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
 )
-Senior.caregiver_photo_updated_at = column_property(
-    select(Caregiver.photo_updated_at).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
-)

@@ -96,8 +96,6 @@ class SeniorResponse(BaseModel):
     caregiver_phone: str | None
     # When the photo last changed (GET /seniors/{id}/photo); None = no photo
     photo_updated_at: datetime | None
-    # The same for the caregiver's photo (GET /caregivers/{caregiver_id}/photo)
-    caregiver_photo_updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -140,7 +140,7 @@ Seniors and caregivers can have a profile photo:
 - `DELETE` on the same paths removes it (204 also when there is none).
 - `GET` on the same paths returns it as `image/webp`: a senior's photo to its caregiver and its phone, a caregiver's photo to the caregiver and the phones of their seniors. 404 when there is none.
 
-Every upload is decoded and saved again as a 256x256 WebP, cropped to the centre and turned upright, so no metadata of the original (e.g. a phone's GPS position) is kept. `photo_updated_at` in the senior and caregiver responses (and `caregiver_photo_updated_at` in the senior's) tells whether there is a photo and when it changed. `GET` answers with an `ETag` and `Cache-Control: private, no-cache`, so the browser keeps a copy and gets `304` while it is current.
+Every upload is decoded and saved again as a 256x256 WebP, cropped to the centre and turned upright, so no metadata of the original (e.g. a phone's GPS position) is kept. `photo_updated_at` in the senior and caregiver responses tells whether there is a photo and when it changed; the senior's phone loads its caregiver's photo directly, 404 meaning there is none. `GET` answers with an `ETag` and `Cache-Control: private, no-cache`, so the browser keeps a copy and gets `304` while it is current.
 
 The `<img>` tag cannot send the token, so the panel fetches the photo with `fetch` and shows it through `URL.createObjectURL`.
 

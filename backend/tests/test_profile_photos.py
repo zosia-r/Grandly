@@ -275,10 +275,8 @@ async def test_senior_phone_sees_its_caregivers_photo(client, caregiver, senior,
     await client.put(f"{CAREGIVERS}/{caregiver['id']}/photo", files=upload(image_file()))
     sign_in_senior(senior["id"])
 
-    senior_data = (await client.get(f"{SENIORS}/{senior['id']}")).json()
     response = await client.get(f"{CAREGIVERS}/{caregiver['id']}/photo")
 
-    assert senior_data["caregiver_photo_updated_at"] is not None
     assert response.status_code == 200
     assert response.headers["Content-Type"] == "image/webp"
 

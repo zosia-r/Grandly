@@ -1,6 +1,5 @@
 package pl.zpi.seniorassistant.feature.start.photos.greetingCard
 
-import androidx.compose.ui.test.and
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction

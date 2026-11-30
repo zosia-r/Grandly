@@ -59,6 +59,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -68,7 +71,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -361,6 +367,23 @@ private fun CardForm(
     onNotesChanged: (String) -> Unit,
     onCreateClick: () -> Unit
 ) {
+    val characterLabel = stringResource(R.string.greeting_card_character_label)
+    val textLabel = stringResource(R.string.greeting_card_text_label)
+    val notesLabel = stringResource(
+        if (category == GreetingCategory.OTHER) {
+            R.string.greeting_card_notes_label_required
+        } else {
+            R.string.greeting_card_notes_label
+        }
+    )
+    val missingField = when {
+        state.character.isBlank() -> characterLabel
+        state.text.isBlank() -> textLabel
+        category == GreetingCategory.OTHER && state.notes.isBlank() -> notesLabel
+        else -> null
+    }
+    var showMissingField by remember(category) { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -374,36 +397,31 @@ private fun CardForm(
         ) {
             CategoryBadge(category)
 
-            CardFormSection(title = stringResource(R.string.greeting_card_character_label)) {
+            CardFormSection(title = characterLabel) {
                 CardTextField(
                     value = state.character,
                     onValueChange = onCharacterChanged,
+                    label = characterLabel,
                     placeholder = stringResource(R.string.greeting_card_character_hint),
                     singleLine = true
                 )
             }
 
-            CardFormSection(title = stringResource(R.string.greeting_card_text_label)) {
+            CardFormSection(title = textLabel) {
                 CardTextField(
                     value = state.text,
                     onValueChange = onTextChanged,
+                    label = textLabel,
                     minLines = 2,
                     maxLines = 3
                 )
             }
 
-            CardFormSection(
-                title = stringResource(
-                    if (category == GreetingCategory.OTHER) {
-                        R.string.greeting_card_notes_label_required
-                    } else {
-                        R.string.greeting_card_notes_label
-                    }
-                )
-            ) {
+            CardFormSection(title = notesLabel) {
                 CardTextField(
                     value = state.notes,
                     onValueChange = onNotesChanged,
+                    label = notesLabel,
                     minLines = 3,
                     maxLines = 5
                 )
@@ -411,10 +429,20 @@ private fun CardForm(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+        if (showMissingField && missingField != null) {
+            FormErrorMessage(stringResource(R.string.greeting_card_missing_field, missingField))
+            Spacer(modifier = Modifier.height(12.dp))
+        }
         CardPrimaryButton(
             text = stringResource(R.string.greeting_card_create),
-            onClick = onCreateClick,
-            enabled = state.canSubmit
+            onClick = {
+                if (missingField != null) {
+                    showMissingField = true
+                } else {
+                    onCreateClick()
+                }
+            },
+            enabled = state.status != GreetingCardStatus.Generating
         )
     }
 }
@@ -443,6 +471,7 @@ private fun CardFormSection(
 private fun CardTextField(
     value: String,
     onValueChange: (String) -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     singleLine: Boolean = false,
@@ -454,7 +483,8 @@ private fun CardTextField(
         onValueChange = onValueChange,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp),
+            .heightIn(min = 72.dp)
+            .semantics { contentDescription = label },
         placeholder = { if (placeholder != null) Text(text = placeholder, fontSize = 22.sp) },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else minLines,
@@ -480,7 +510,7 @@ private fun CardPrimaryButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(84.dp),
+            .heightIn(min = 84.dp),
         shape = RoundedCornerShape(24.dp),
         colors = ButtonDefaults.elevatedButtonColors(
             containerColor = MaterialTheme.seniorColors.green.strong,
@@ -543,7 +573,8 @@ private fun GeneratingPane() {
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }

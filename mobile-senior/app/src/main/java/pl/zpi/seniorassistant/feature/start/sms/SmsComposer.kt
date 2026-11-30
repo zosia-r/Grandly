@@ -141,7 +141,7 @@ private fun SelectedImagePreview(uri: Uri, onRemoveClick: () -> Unit) {
             contentDescription = stringResource(R.string.mms_photo_spoken),
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(96.dp)
+                .size(112.dp)
                 .clip(RoundedCornerShape(16.dp))
         )
         FilledIconButton(
@@ -149,7 +149,7 @@ private fun SelectedImagePreview(uri: Uri, onRemoveClick: () -> Unit) {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(4.dp)
-                .size(36.dp),
+                .size(48.dp),
             shape = CircleShape,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surface,

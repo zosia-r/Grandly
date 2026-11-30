@@ -148,11 +148,17 @@ fun ContactPickerPane(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { requestSmsAccess() }) {
+                    Button(
+                        onClick = { requestSmsAccess() },
+                        modifier = Modifier.heightIn(min = 64.dp)
+                    ) {
                         Text(stringResource(R.string.btn_allow_sms), fontSize = 18.sp)
                     }
                 }
-                !hasPermission -> Button(onClick = { requestMissingPermissions() }) {
+                !hasPermission -> Button(
+                    onClick = { requestMissingPermissions() },
+                    modifier = Modifier.heightIn(min = 64.dp)
+                ) {
                     Text(stringResource(R.string.btn_allow_contacts), fontSize = 18.sp)
                 }
                 state.isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -184,7 +190,7 @@ fun ContactPickerPane(
             enabled = canSendSms && state.selectedNumbers.isNotEmpty() && !state.isSending,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp),
+                .heightIn(min = 80.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
                 containerColor = MaterialTheme.seniorColors.green.strong,

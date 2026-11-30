@@ -21,6 +21,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import pl.zpi.seniorassistant.core.designsystem.SeniorBottomBar
 import pl.zpi.seniorassistant.core.navigation.NavRoute
 import pl.zpi.seniorassistant.core.navigation.SeniorNavHost
+import pl.zpi.seniorassistant.core.notifications.ReminderNotificationRouter
 import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
 import pl.zpi.seniorassistant.data.repository.SeniorSession
 import pl.zpi.seniorassistant.ui.theme.SeniorAssistantTheme
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleSmsIntent(intent)
+        handleReminderIntent(intent)
         setContent {
             SeniorAssistantTheme {
                 MainLayout(firebaseAuth, session)
@@ -49,6 +51,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleSmsIntent(intent)
+        handleReminderIntent(intent)
+    }
+
+    private fun handleReminderIntent(intent: Intent?) {
+        ReminderNotificationRouter.consumeIntent(intent)?.let {
+            ReminderNotificationRouter.pendingReminder.value = it
+        }
     }
 
     private fun handleSmsIntent(intent: Intent?) {
@@ -114,6 +123,21 @@ fun MainLayout(firebaseAuth: FirebaseAuth, session: SeniorSession) {
                 }
             }
         }
+    }
+
+    val pendingReminder by ReminderNotificationRouter.pendingReminder.collectAsState()
+
+    LaunchedEffect(pendingReminder, currentRouteString) {
+        val target = pendingReminder ?: return@LaunchedEffect
+        if (currentRouteString == null || isAuthRoute(currentRouteString)) return@LaunchedEffect
+        ReminderNotificationRouter.pendingReminder.value = null
+
+        val routes = ReminderNotificationRouter.routesFor(target)
+        navController.navigate(routes.listRoute) {
+            popUpTo(NavRoute.Start.route) { inclusive = false }
+            launchSingleTop = true
+        }
+        navController.navigate(routes.detailRoute)
     }
 
     val currentNavRoute = when (currentRouteString) {

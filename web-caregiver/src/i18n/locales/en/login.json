@@ -85,6 +85,7 @@
     "error": {
       "title": "Could not generate a code",
       "text": "Check your internet connection and try again."
-    }
+    },
+    "photoNotSaved": "The senior was added, but the photo was not saved. {{reason}} You can add it later by editing the profile."
   }
 }

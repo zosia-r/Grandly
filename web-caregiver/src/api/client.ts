@@ -38,7 +38,7 @@ const send = async (path: string, init: RequestInit, forceTokenRefresh: boolean)
 };
 
 // Calls a protected backend endpoint with the Firebase ID token of the signed-in user
-export const apiFetch = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+export const apiRequest = async (path: string, init: RequestInit = {}): Promise<Response> => {
   let response = await send(path, init, false);
 
   // A token rejected despite being cached as valid (e.g. a clock difference): retry once with a fresh one
@@ -56,6 +56,11 @@ export const apiFetch = async <T>(path: string, init: RequestInit = {}): Promise
     throw new ApiError(response.status, detail);
   }
 
+  return response;
+};
+
+export const apiFetch = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+  const response = await apiRequest(path, init);
   if (response.status === 204) {
     return undefined as T;
   }

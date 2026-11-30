@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import (
@@ -25,11 +25,14 @@ from app.schemas.voice import VoiceReportResponse
 from app.schemas.wake_up import WakeUpResponse
 from app.services.occurrence_service import list_occurrences_for_senior
 from app.services.pairing_service import create_pairing_code
+from app.services.photo_service import photo_response, remove_photo, set_photo
+from app.services.photo_storage import PhotoOwner
 from app.services.reminder_service import list_reminders_for_senior
 from app.services.senior_service import (
     create_senior,
     delete_senior,
     get_accessible_senior,
+    get_own_senior,
     list_seniors,
     update_senior,
 )
@@ -162,6 +165,56 @@ async def get_senior_voice_report_endpoint(
     Only for the senior's caregiver; anyone else gets 404.
     """
     return await get_voice_report(db, senior_id, caregiver, date_from, date_to)
+
+
+@router.put("/{senior_id}/photo", response_model=SeniorResponse)
+async def set_senior_photo_endpoint(
+    senior_id: UUID,
+    file: UploadFile = File(...),
+    caregiver: Caregiver = Depends(get_current_caregiver),
+    db: AsyncSession = Depends(get_db),
+) -> SeniorResponse:
+    """Set the senior's photo (multipart, field `file`): JPEG, PNG or WebP, at most 10 MB.
+
+    Stored as a 256x256 WebP cropped to the centre, without the original's metadata.
+    Only for the senior's caregiver; anyone else gets 404. 422 for a file that is not
+    such an image, 503 when the storage is unavailable.
+    """
+    senior = await get_own_senior(db, senior_id, caregiver.id)
+    await set_photo(db, PhotoOwner.SENIOR, senior, file)
+    return senior
+
+
+@router.delete("/{senior_id}/photo", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_senior_photo_endpoint(
+    senior_id: UUID,
+    caregiver: Caregiver = Depends(get_current_caregiver),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Remove the senior's photo; 204 also when there is none. Only for the senior's caregiver."""
+    senior = await get_own_senior(db, senior_id, caregiver.id)
+    await remove_photo(db, PhotoOwner.SENIOR, senior)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{senior_id}/photo",
+    response_class=Response,
+    responses={200: {"content": {"image/webp": {}}, "description": "The photo"}},
+)
+async def get_senior_photo_endpoint(
+    senior_id: UUID,
+    if_none_match: str | None = Header(default=None),
+    principal: Caregiver | Senior = Depends(get_principal),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The senior's photo as image/webp, for the senior's caregiver and the senior's own phone.
+
+    404 when there is none (photo_updated_at is null). With the ETag in If-None-Match,
+    304 while the photo has not changed.
+    """
+    senior = await get_accessible_senior(db, senior_id, principal)
+    return await photo_response(PhotoOwner.SENIOR, senior, if_none_match)
 
 
 @router.get("/{senior_id}", response_model=SeniorResponse)

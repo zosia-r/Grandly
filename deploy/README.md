@@ -77,6 +77,7 @@ nano deploy/.env
 - `FIREBASE_CREDENTIALS_PATH` - `./secrets/<the key's file name>`.
 - `VAPID_*` - a **new pair for production**, generated on your computer with `python -m app.core.vapid_keys` (from the `backend` folder). Keep it: a new pair later means every browser has to turn notifications on again.
 - `VITE_FIREBASE_*` - the same values as in your `web-caregiver/.env`.
+- `PHOTO_STORAGE_BACKEND=azure` - profile photos in a private container of the same storage account as the voice recordings. Create it first: the storage account > Containers > + Container, name `profile-photos`, access level *Private*. Keep any lifecycle rule of the recordings limited to the `voice-recordings` container.
 
 `deploy/.env` is git-ignored; it holds the database password and the VAPID private key.
 

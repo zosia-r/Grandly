@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import (
@@ -84,5 +85,7 @@ class CaregiverResponse(BaseModel):
     last_name: str
     email: EmailStr
     phone_number: str | None
+    # When the photo last changed (GET /caregivers/{id}/photo); None = no photo
+    photo_updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)

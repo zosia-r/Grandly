@@ -44,6 +44,8 @@ class Senior(Base):
     # a NO_WAKE_UP alert. NULL = no alert
     wake_up_alert_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     paired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The profile photo itself is in the photo storage; NULL = no photo
+    photo_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     caregiver: Mapped[Caregiver] = relationship("Caregiver", back_populates="seniors")
     reminders: Mapped[list[Reminder]] = relationship("Reminder", back_populates="senior", cascade="all, delete-orphan")
@@ -57,4 +59,7 @@ class Senior(Base):
 # Not a column: the caregiver's phone, read together with the senior
 Senior.caregiver_phone = column_property(
     select(Caregiver.phone_number).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
+)
+Senior.caregiver_photo_updated_at = column_property(
+    select(Caregiver.photo_updated_at).where(Caregiver.id == Senior.caregiver_id).scalar_subquery()
 )

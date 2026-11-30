@@ -1,6 +1,7 @@
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from typing import AsyncGenerator
 from uuid import UUID, uuid4
@@ -320,6 +321,14 @@ def image_generator(monkeypatch) -> FakeImageGenerator:
     app.dependency_overrides[get_image_generator] = lambda: fake
     yield fake
     app.dependency_overrides.pop(get_image_generator, None)
+
+
+@pytest.fixture(autouse=True)
+def photo_storage(monkeypatch, tmp_path) -> Path:
+    """Keep every test's profile photos in a temporary folder, even with azure in .env."""
+    monkeypatch.setattr(settings, "PHOTO_STORAGE_BACKEND", "local")
+    monkeypatch.setattr(settings, "PHOTO_STORAGE_DIR", tmp_path / "photos")
+    return tmp_path / "photos"
 
 
 @pytest.fixture

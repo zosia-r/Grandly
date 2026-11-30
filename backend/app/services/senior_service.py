@@ -14,6 +14,7 @@ from app.core.security import senior_firebase_uid
 from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
+from app.services.photo_storage import PhotoOwner, delete_photos
 from app.services.voice_storage import delete_senior_recordings
 
 logger = logging.getLogger(__name__)
@@ -304,6 +305,7 @@ async def delete_senior(
         )
         raise
 
-    # The voice recordings are files, not rows; after the commit, so a failure here
-    # leaves only files without any data
+    # The voice recordings and the photo are files, not rows; after the commit, so a failure
+    # here leaves only files without any data
     await delete_senior_recordings(senior_id)
+    await delete_photos(PhotoOwner.SENIOR, [senior_id])

@@ -84,6 +84,7 @@ object ReminderScheduler {
 
         val intent = Intent(context, ReminderNotificationReceiver::class.java).apply {
             putExtra(ReminderNotificationReceiver.EXTRA_REMINDER_ID, alarm.code.toLong())
+            putExtra(ReminderNotificationReceiver.EXTRA_ENTITY_ID, alarm.reminder.id)
             putExtra(ReminderNotificationReceiver.EXTRA_TITLE, alarm.reminder.title)
             putExtra(ReminderNotificationReceiver.EXTRA_CATEGORY, alarm.reminder.categoryName)
             putExtra(ReminderNotificationReceiver.EXTRA_TIME_LABEL, alarm.reminder.timeLabel)

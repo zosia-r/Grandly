@@ -5,6 +5,12 @@ import java.time.DayOfWeek
 import io.mockk.verify
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -105,6 +111,37 @@ class CalendarScreenTest : ScreenTestBase() {
 
         rule.onNodeWithText("10:00").assertIsDisplayed()
         rule.onNodeWithText("LEKARZ").assertIsDisplayed()
+    }
+
+    @Test
+    fun calendarScreen_clickingTodaysEvent_opensTheEventNotTheDay() {
+        val today = LocalDate.now()
+        val dayClicks = mutableListOf<LocalDate>()
+        val eventClicks = mutableListOf<Long>()
+        show(
+            eventsMap = mapOf(today to listOf(CalendarEvent(7L, "Lekarz", "10:00", today))),
+            onDayClick = { dayClicks += it },
+            onEventClick = { eventClicks += it }
+        )
+
+        rule.onNodeWithText("LEKARZ").performClick()
+
+        assertEquals(listOf(7L), eventClicks)
+        assertEquals(emptyList<LocalDate>(), dayClicks)
+    }
+
+    @Test
+    fun calendarScreen_eventIsAnnouncedAsButtonWithOpenLabel() {
+        val today = LocalDate.now()
+        show(mapOf(today to listOf(CalendarEvent(7L, "Lekarz", "10:00", today))))
+
+        rule.onNodeWithText("LEKARZ")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(
+                SemanticsMatcher("has open event label") {
+                    it.config.getOrNull(SemanticsActions.OnClick)?.label == str(R.string.calendar_open_event)
+                }
+            )
     }
 
     @Test

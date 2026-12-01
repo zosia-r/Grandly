@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.core.designsystem.LoadingIndicator
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +46,7 @@ fun RemindersScreen(
     wakeUpViewModel: WakeUpViewModel = hiltViewModel()
 ) {
     val reminders by remindersViewModel.reminders.collectAsState()
+    val isLoading by remindersViewModel.isLoading.collectAsState()
     val isRefreshing by remindersViewModel.isRefreshing.collectAsState()
     val wakeUpPending by wakeUpViewModel.isPending.collectAsState()
     val wakeUpSending by wakeUpViewModel.isSending.collectAsState()
@@ -53,7 +55,8 @@ fun RemindersScreen(
         wakeUpViewModel.refresh()
     }
 
-    val showEmpty = reminders.isEmpty() && !wakeUpPending
+    val showLoading = isLoading && reminders.isEmpty()
+    val showEmpty = !isLoading && reminders.isEmpty() && !wakeUpPending
 
     Column(
         modifier = modifier
@@ -105,7 +108,14 @@ fun RemindersScreen(
                         )
                     }
                 }
-                if (showEmpty) {
+                if (showLoading) {
+                    item {
+                        LoadingIndicator(
+                            label = stringResource(R.string.reminders_loading),
+                            modifier = Modifier.fillParentMaxSize()
+                        )
+                    }
+                } else if (showEmpty) {
                     item {
                         Text(
                             text =   stringResource(R.string.reminders_empty_list),

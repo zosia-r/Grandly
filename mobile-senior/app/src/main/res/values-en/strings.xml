@@ -110,7 +110,7 @@
     <string name="open_reminder">Open reminder</string>
     <string name="read_mesage">Read message.</string>
     <string name="no_voice">There is no english voice on this phone. Install it in the phone settings.</string>
-    <string name="error_title_required">Enter a description to save.</string>
+    <string name="error_title_required">Enter a name to save.</string>
 
 
 
@@ -132,9 +132,12 @@
     <string name="section_select_date">Select date</string>
     <string name="btn_add_new_event">ADD NEW</string>
     <string name="label_all_day">All day</string>
+    <string name="calendar_open_event">Open event</string>
 
     <!-- Photos -->
     <string name="photos_loading">PHOTOS LOADING..</string>
+    <string name="contacts_loading">Loading contacts</string>
+    <string name="reminders_loading">Loading reminders</string>
     <string name="photos_empty">NO PHOTOS</string>
     <string name="photos_permission_needed">NO PERMISSION TO PHOTOS</string>
     <string name="btn_photos_try_again">TRY AGAIN</string>
@@ -239,7 +242,8 @@
     <string name="greeting_card_done_button">See in gallery</string>
     <string name="greeting_card_try_again">Try again</string>
     <string name="greeting_card_error_limit">You have used all pictures for today. Try again tomorrow.</string>
-    <string name="greeting_card_error_invalid">Check the entered data and try again.</string>
+    <string name="greeting_card_error_invalid">This picture cannot be created. Change what you entered in “Who should be in the picture?” and “Text on the picture”, and try again.</string>
+    <string name="greeting_card_missing_field">Fill in “%1$s” to create the picture.</string>
     <string name="greeting_card_error_server">The picture could not be created. Try again in a moment.</string>
     <string name="greeting_card_error_unknown">Something went wrong. Check your internet and try again.</string>
 

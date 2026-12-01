@@ -55,7 +55,7 @@ class RemindersViewModel @Inject constructor(
         }
     }
 
-    val reminders: StateFlow<List<ReminderItem>> = repository.getAllReminders()
+    private val loadedReminders: StateFlow<List<ReminderItem>?> = repository.getAllReminders()
         .combine(timer) { entities, now ->
             buildReminderItems(entities, now,
                 Instant.ofEpochMilli(now).atZone(clock.zone).toLocalDate().toString())
@@ -63,7 +63,23 @@ class RemindersViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
+    val reminders: StateFlow<List<ReminderItem>> = loadedReminders
+        .map { it.orEmpty() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val isLoading: StateFlow<Boolean> = loadedReminders
+        .map { it == null }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
         )
 
     fun addReminder(

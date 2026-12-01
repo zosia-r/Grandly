@@ -34,8 +34,15 @@ class ReminderNotificationReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
+        val entityId = intent.getLongExtra(EXTRA_ENTITY_ID, -1L)
+        val isEvent = category.uppercase() in setOf("DOCTOR", "BIRTHDAY", "EVENT")
+
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (entityId >= 0) {
+                putExtra(EXTRA_OPEN_ENTITY_ID, entityId)
+                putExtra(EXTRA_OPEN_IS_EVENT, isEvent)
+            }
         }
 
         val pendingIntent = PendingIntent.getActivity(
@@ -45,7 +52,6 @@ class ReminderNotificationReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val isEvent = category.uppercase() in setOf("DOCTOR", "BIRTHDAY", "EVENT")
         val headerText = if (isEvent) "Wydarzenie: $title" else "Przypomnienie: $title"
         val contentText = if (timeLabel.isNotBlank()) "Czas na: $title o $timeLabel" else "Czas na: $title"
 
@@ -67,5 +73,8 @@ class ReminderNotificationReceiver : BroadcastReceiver() {
         const val EXTRA_TITLE = "EXTRA_TITLE"
         const val EXTRA_CATEGORY = "EXTRA_CATEGORY"
         const val EXTRA_TIME_LABEL = "EXTRA_TIME_LABEL"
+        const val EXTRA_ENTITY_ID = "EXTRA_ENTITY_ID"
+        const val EXTRA_OPEN_ENTITY_ID = "EXTRA_OPEN_ENTITY_ID"
+        const val EXTRA_OPEN_IS_EVENT = "EXTRA_OPEN_IS_EVENT"
     }
 }

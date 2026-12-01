@@ -10,5 +10,10 @@
     "entry": "Could not load the entry. Please try again."
   },
   "wrongPassword": "Incorrect password. Please try again.",
-  "tooManyAttempts": "Too many attempts. Wait a moment and try again."
+  "tooManyAttempts": "Too many attempts. Wait a moment and try again.",
+  "photo": {
+    "unavailable": "Saving photos is temporarily unavailable. Please try again later.",
+    "notFound": "The profile was not found. Refresh the page.",
+    "save": "Could not save the photo. Please try again."
+  }
 }

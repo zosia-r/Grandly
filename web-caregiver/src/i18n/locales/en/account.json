@@ -14,7 +14,8 @@
   },
   "edit": {
     "title": "Edit account",
-    "phoneNumber": "Phone number (optional)"
+    "phoneNumber": "Phone number (optional)",
+    "photoNotSaved": "The other changes were saved, but not the photo. {{reason}}"
   },
   "delete": {
     "title": "Delete account?",

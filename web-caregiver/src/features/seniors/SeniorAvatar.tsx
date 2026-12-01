@@ -1,4 +1,5 @@
-import { isSafePhotoUrl } from './seniors-data';
+import { usePhotoUrl } from '../photos/usePhotoUrl';
+import { isSafePhotoUrl, type Senior } from './seniors-data';
 
 const SIZE_CLASS = {
   sm: 'h-8 w-8 text-xs',
@@ -34,3 +35,21 @@ export const SeniorAvatar = ({
       {`${firstName.trim()[0] ?? ''}${lastName.trim()[0] ?? ''}`.toUpperCase()}
     </div>
   );
+
+export const SeniorProfileAvatar = ({
+  senior,
+  size,
+  className,
+}: {
+  senior: Pick<Senior, 'id' | 'first_name' | 'last_name' | 'photo_updated_at'>;
+  size?: keyof typeof SIZE_CLASS;
+  className?: string;
+}) => (
+  <SeniorAvatar
+    firstName={senior.first_name}
+    lastName={senior.last_name}
+    photoUrl={usePhotoUrl('seniors', senior.id, senior.photo_updated_at)}
+    size={size}
+    className={className}
+  />
+);

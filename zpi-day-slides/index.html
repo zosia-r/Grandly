@@ -157,9 +157,9 @@ h2.title{position:absolute;left:80px;top:62px;font-size:80px;font-weight:800;let
 /* ---------- S3 problems ---------- */
 .pcard .ico{position:absolute;left:46px;top:44px;width:84px;height:84px}
 .pcard .ico svg{width:42px;height:42px}
-.pcard h3{position:absolute;left:50px;top:152px;font-size:46px;font-weight:800;letter-spacing:-.02em}
-.pcard p{position:absolute;left:50px;top:226px;width:470px;font-size:32px;font-weight:500;line-height:1.42;color:var(--muted2)}
-.band p{position:absolute;left:64px;top:56px;width:1630px;font-size:46px;font-weight:700;line-height:1.32}
+.pcard h3{position:absolute;left:50px;top:152px;width:480px;line-height:1.1;font-size:42px;font-weight:800;letter-spacing:-.02em}
+.pcard p{position:absolute;left:50px;top:270px;width:470px;font-size:28px;font-weight:500;line-height:1.42;color:var(--muted2)}
+.band p{position:absolute;left:64px;top:48px;width:1630px;font-size:46px;font-weight:700;line-height:1.32}
 .hl{background:linear-gradient(transparent 62%,rgba(205,183,245,.55) 62%) no-repeat 0 0/0% 100%;transition:background-size 1s var(--ease2)}
 .band.in .hl{background-size:100% 100%}
 .band.in .hl.h1{transition-delay:1.1s}.band.in .hl.h2{transition-delay:1.6s}.band.in .hl.h3{transition-delay:2.1s}
@@ -235,11 +235,15 @@ h2.title{position:absolute;left:80px;top:62px;font-size:80px;font-weight:800;let
 @keyframes wv{0%,100%{height:25%}50%{height:100%}}
 svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;overflow:visible}
 .pipe path{fill:none;stroke-linecap:round}
-.pipe .draw{stroke:var(--purple);stroke-width:4;stroke-dasharray:1;stroke-dashoffset:1;opacity:1;transform:none;transition:stroke-dashoffset .55s var(--ease2),opacity .3s;transition-delay:calc(var(--d,0) * 1ms)}
+.pipe .draw{stroke:#b9a3e0;stroke-width:3.5;stroke-dasharray:1;stroke-dashoffset:1;opacity:1;transform:none;transition:stroke-dashoffset .55s var(--ease2),opacity .3s;transition-delay:calc(var(--d,0) * 1ms)}
 .pipe .draw.in{stroke-dashoffset:0}
-.pipe .flow{stroke:#fff;stroke-width:4;stroke-dasharray:6 18;animation:flow .8s linear infinite;transform:none}
-@keyframes flow{to{stroke-dashoffset:-24}}
-.pipe .head{fill:var(--purple);transform:none}
+.drops{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+.drop{position:absolute;left:0;top:0;width:30px;height:13px;border-radius:50%;offset-rotate:auto;offset-distance:0%;opacity:0;
+  background:radial-gradient(ellipse at 78% 50%,#fff 0 14%,#7b5bb5 32%,rgba(93,61,147,.55) 62%,rgba(93,61,147,0) 100%);
+  filter:drop-shadow(0 0 6px rgba(123,91,181,.55))}
+.drops.in .drop{animation:dropmove 4.2s cubic-bezier(.45,0,.3,1) infinite,dropfade 4.2s ease-in-out infinite;animation-delay:calc(var(--k) * .8s + 3.6s)}
+@keyframes dropmove{0%{offset-distance:0%}30%,100%{offset-distance:100%}}
+@keyframes dropfade{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1)}24%{opacity:1;transform:scale(1)}30%,100%{opacity:0;transform:scale(.6)}}
 .band2 p{position:absolute;left:0;right:0;width:auto;text-align:center}
 .band2 .big{top:34px;font-size:39px;font-weight:800}
 .band2 .small{top:98px;font-size:24px;color:#e3d8f3}
@@ -340,26 +344,26 @@ svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-event
 
   <!-- ===================== 3. PROBLEMS ===================== -->
   <section class="slide" data-title="Trzy bariery" data-time="28" data-pg
-    data-notes="Trzy bariery: [klik] późne wykrycie — zmiany poznawcze zauważa się, gdy są już zaawansowane; [klik] brak dostępności — smartfony są za trudne; [klik] brak zdalnej pomocy — rodzina nie może poprawić kalendarza ani przypomnień. [klik] Wniosek: brakuje jednego systemu, który łączy to wszystko.">
-    <h2 class="title r" data-a="left">Gdzie jest problem?</h2>
+    data-notes="Trzy bariery: [klik] brak dostępności — smartfony są za trudne; [klik] brak bieżącej obserwacji — gdy senior mieszka sam, nikt na bieżąco nie zauważa niepokojących zmian w jego codziennym funkcjonowaniu; [klik] brak zdalnego wsparcia — w razie trudności z obsługą telefonu rodzina nie może zdalnie ustawić przypomnień ani planu dnia. [klik] Wniosek: brakuje jednego systemu, który łączy to wszystko.">
+    <h2 class="title r" data-a="left">Co oznacza mieszkanie w pojedynkę?</h2>
 
-    <div class="card pcard r" style="left:80px;top:232px;width:560px;height:440px;--d:0">
-      <span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v3.5M11 14.2v.1"/></svg></span>
-      <h3>Późne wykrycie</h3>
-      <p>Zmiany poznawcze zauważa się dopiero, gdy są już zaawansowane.</p>
-    </div>
-    <div class="card pcard r" data-s="1" style="left:680px;top:232px;width:560px;height:440px;--d:0">
+    <div class="card pcard r" style="left:80px;top:232px;width:560px;height:466px;--d:0">
       <span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><circle cx="9.5" cy="7.5" r=".6"/><circle cx="12" cy="7.5" r=".6"/><circle cx="14.5" cy="7.5" r=".6"/></svg></span>
       <h3>Brak dostępności</h3>
       <p>Smartfony nie są dla każdego: małe przyciski, gesty, ukryte ustawienia.</p>
     </div>
-    <div class="card pcard r" data-s="2" style="left:1280px;top:232px;width:560px;height:440px;--d:0">
+    <div class="card pcard r" data-s="1" style="left:680px;top:232px;width:560px;height:466px;--d:0">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></span>
+      <h3>Brak bieżącej obserwacji</h3>
+      <p>Gdy senior mieszka sam, nikt na bieżąco nie zauważa niepokojących zmian w jego codziennym funkcjonowaniu.</p>
+    </div>
+    <div class="card pcard r" data-s="2" style="left:1280px;top:232px;width:560px;height:466px;--d:0">
       <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></span>
-      <h3>Brak zdalnej pomocy</h3>
-      <p>Babcia coś źle kliknie, a rodzina nie może zdalnie poprawić jej kalendarza ani przypomnień.</p>
+      <h3>Brak zdalnego wsparcia</h3>
+      <p>W razie trudności z obsługą telefonu rodzina nie ma możliwości zdalnego ustawienia przypomnień czy planu dnia.</p>
     </div>
 
-    <div class="band r" data-s="3" data-a="wipe" style="left:80px;top:712px;width:1760px;height:234px">
+    <div class="band r" data-s="3" data-a="wipe" style="left:80px;top:732px;width:1760px;height:220px">
       <p>Brakuje jednego systemu łączącego <span class="hl h1">bezpieczny interfejs dla seniora</span>, <span class="hl h2">zdalną opiekę</span> i <span class="hl h3">śledzenie zmian poznawczych</span></p>
     </div>
   </section>
@@ -395,29 +399,28 @@ svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-event
 
   <!-- ===================== 5. DEMO ===================== -->
   <section class="slide s-demo" data-title="Demo" data-time="78" data-hook="demo" data-steps="1"
-    data-notes="[klik] uruchamia film (1:11). Spacja/K — pauza, J/L — ±5 s, 1–5 — skok do rozdziału. Rozdziały: 0:00 Senior w centrum · 0:08 Przypomnienia i opieka · 0:31 Moduł ML · 0:43 Tryb SOS · 0:59 Kartki od AI. Po filmie [klik] → Analiza głosu.">
+    data-notes="[klik] uruchamia film. Spacja/K — pauza, J/L — ±5 s. Kolejność: Senior w centrum · Tryb SOS · Przypomnienia i opieka · Kartki od AI · Ćwiczenia głosowe. Po filmie [klik] → Analiza głosu.">
     <div class="demo-side">
       <h2 class="demo-h split" data-a="blur" data-d0="50" data-dd="60">Demo</h2>
       <p class="demo-sub r" style="--d:400">aplikacja seniora i panel opiekuna</p>
       <div class="chaps">
-        <div class="chap r" data-t="0" data-a="left" style="--d:650"><b>01</b><i class="ct">0:00</i>Senior w centrum</div>
-        <div class="chap r" data-t="7.6" data-a="left" style="--d:750"><b>02</b><i class="ct">0:08</i>Przypomnienia i opieka</div>
-        <div class="chap r" data-t="31.2" data-a="left" style="--d:850"><b>03</b><i class="ct">0:31</i>Ćwiczenia głosowe</div>
-        <div class="chap r" data-t="42.8" data-a="left" style="--d:950"><b>04</b><i class="ct">0:43</i>Tryb SOS</div>
-        <div class="chap r" data-t="58.8" data-a="left" style="--d:1050"><b>05</b><i class="ct">0:59</i>Kartki od AI</div>
+        <div class="chap r" data-a="left" style="--d:650"><b>01</b>Senior w centrum</div>
+        <div class="chap r" data-a="left" style="--d:750"><b>02</b>Tryb SOS</div>
+        <div class="chap r" data-a="left" style="--d:850"><b>03</b>Przypomnienia i opieka</div>
+        <div class="chap r" data-a="left" style="--d:950"><b>04</b>Kartki od AI</div>
+        <div class="chap r" data-a="left" style="--d:1050"><b>05</b>Ćwiczenia głosowe</div>
       </div>
     </div>
     <div class="vframe r paused" data-a="zoom" id="vframe">
       <video id="video" src="assets/grandly-video.mp4" poster="assets/poster.jpg" preload="auto" muted playsinline></video>
       <div class="vplay"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
-      <div class="vdur">1:11</div>
       <div class="vbar"><i></i></div>
     </div>
   </section>
 
   <!-- ===================== 6. VOICE ===================== -->
   <section class="slide" data-title="Analiza głosu" data-time="28" data-pg
-    data-notes="Moduł ML: senior wykonuje 3 krótkie zadania mowy. Wyciągamy 3 grupy cech — tekst, tempo i pauzy, głos — skalujemy względem płci, trzy modele MLP, a meta-model łączy wyniki i trafiają one do aplikacji. [klik] Trenowaliśmy na zbiorze PROCESS-2: 400 mówców, 1200 nagrań.">
+    data-notes="Moduł ML: senior wykonuje 3 krótkie zadania mowy. Wyciągamy 3 grupy cech — tekst, tempo i pauzy, głos — trzy modele MLP, a meta-model łączy wyniki i trafiają one do aplikacji. [klik] Trenowaliśmy na zbiorze PROCESS-2: 400 mówców, 1200 nagrań.">
     <h2 class="title r" data-a="left">Analiza głosu</h2>
     <div class="pipe-card r" data-a="fade" style="--d:100"></div>
 
@@ -428,30 +431,27 @@ svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-event
     <div class="node r" data-a="pop" style="left:418px;top:452px;width:222px;height:66px;--d:1100">Tempo i pauzy</div>
     <div class="node r" data-a="pop" style="left:418px;top:556px;width:222px;height:66px;--d:1200">Głos</div>
 
-    <div class="node r" data-a="pop" style="left:722px;top:437px;width:206px;height:96px;--d:1750">Skalowanie<br>wg płci</div>
-    <div class="node r" data-a="pop" style="left:998px;top:448px;width:220px;height:74px;--d:2150">Modele (MLP)</div>
-    <div class="node r" data-a="pop" style="left:1288px;top:448px;width:200px;height:74px;--d:2550">Meta-model</div>
-    <div class="node dark r" data-a="pop" style="left:1558px;top:448px;width:186px;height:74px;--d:2950">
+    <div class="node r" data-a="pop" style="left:810px;top:448px;width:240px;height:74px;--d:1750">Modele (MLP)</div>
+    <div class="node r" data-a="pop" style="left:1194px;top:448px;width:220px;height:74px;--d:2150">Meta-model</div>
+    <div class="node dark r" data-a="pop" style="left:1558px;top:448px;width:186px;height:74px;--d:2550">
       <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Aplikacja</div>
 
     <svg class="pipe" viewBox="0 0 1920 1080">
       <path class="draw r" data-a="none" pathLength="1" style="--d:650" d="M338 485 L392 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 381 C690 381 672 485 716 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 485 L716 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 589 C690 589 672 485 716 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:1950" d="M928 485 L992 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:2350" d="M1218 485 L1282 485"/>
-      <path class="draw r" data-a="none" pathLength="1" style="--d:2750" d="M1488 485 L1552 485"/>
-      <g class="r" data-a="fade" style="--d:3300">
-        <path class="flow" d="M338 485 L392 485"/>
-        <path class="flow" d="M640 381 C690 381 672 485 716 485"/>
-        <path class="flow" d="M640 485 L716 485"/>
-        <path class="flow" d="M640 589 C690 589 672 485 716 485"/>
-        <path class="flow" d="M928 485 L992 485"/>
-        <path class="flow" d="M1218 485 L1282 485"/>
-        <path class="flow" d="M1488 485 L1552 485"/>
-      </g>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 381 C730 381 714 485 804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 485 L804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 589 C730 589 714 485 804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1950" d="M1050 485 L1188 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:2350" d="M1414 485 L1552 485"/>
     </svg>
+    <div class="drops r" data-a="fade" style="--d:3300">
+      <i class="drop" style="--k:0;offset-path:path('M338 485 L392 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 381 C730 381 714 485 804 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 485 L804 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 589 C730 589 714 485 804 485')"></i>
+      <i class="drop" style="--k:2;offset-path:path('M1050 485 L1188 485')"></i>
+      <i class="drop" style="--k:3;offset-path:path('M1414 485 L1552 485')"></i>
+    </div>
 
     <div class="band band2 r" data-s="1" data-a="wipe" style="left:80px;top:790px;width:1690px;height:164px">
       <p class="big">Zbiór PROCESS-2 · <span class="num" data-count="400" data-dur="1400">400</span> mówców · <span class="num" data-count="3" data-dur="900">3</span> zadania mowy · <span class="num" data-count="1200" data-dur="1800">1200</span> nagrań</p>
@@ -529,7 +529,6 @@ svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-event
     <tr><td><kbd>T</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd> / <kbd>S</kbd></td><td>pokaż timer / zeruj / pauza timera</td></tr>
     <tr><td><kbd>B</kbd> / <kbd>.</kbd></td><td>wygaś ekran</td></tr>
     <tr><td>Film: <kbd>Spacja</kbd>/<kbd>K</kbd>, <kbd>J</kbd>/<kbd>L</kbd></td><td>pauza · −5 s / +5 s</td></tr>
-    <tr><td>Film: <kbd>1</kbd>–<kbd>5</kbd></td><td>skok do rozdziału filmu</td></tr>
     <tr><td><kbd>H</kbd> / <kbd>Esc</kbd></td><td>ta pomoc</td></tr>
   </table>
 </div></div>

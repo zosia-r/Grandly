@@ -29,18 +29,16 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 
 `[KLIK]` → slajd 3
 
-### Slajd 3 · Gdzie jest problem? (0:38 – 1:10)
-*Widać tylko tytuł. Krótka pauza po każdym kliknięciu, wzrok na salę.*
-> W praktyce rodziny zderzają się z trzema barierami.
-
-`[KLIK]` → karta 1
-> Po pierwsze: późne wykrycie. Zmiany zauważa się, gdy są już zaawansowane.
+### Slajd 3 · Co oznacza mieszkanie w pojedynkę? (0:38 – 1:10)
+*Widać tytuł i pierwszą kartę. Krótka pauza po każdym kliknięciu, wzrok na salę.*
+> Co w praktyce oznacza mieszkanie w pojedynkę? Widzimy trzy bariery.
+> Po pierwsze: brak dostępności. Smartfony mają małe przyciski, gesty i ukryte ustawienia.
 
 `[KLIK]` → karta 2
-> Po drugie: brak dostępności. Smartfony mają małe przyciski, gesty i ukryte ustawienia.
+> Po drugie: brak bieżącej obserwacji. Gdy senior mieszka sam, nikt na co dzień nie zauważa niepokojących zmian w jego funkcjonowaniu.
 
 `[KLIK]` → karta 3
-> Po trzecie: brak zdalnej pomocy. Babcia coś źle kliknie, a rodzina z daleka nie może tego poprawić.
+> Po trzecie: brak zdalnego wsparcia. Kiedy obsługa telefonu sprawia trudność, rodzina nie może zdalnie ustawić przypomnień ani planu dnia.
 
 `[KLIK]` → pasek na dole
 > Brakuje jednego systemu, który to połączy. I właśnie to zbudowałyśmy.
@@ -60,23 +58,23 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 
 `[KLIK]` → slajd 5
 
-### Slajd 5 · Demo (1:25 – 2:40, film 1:11)
+### Slajd 5 · Demo (1:25 – 2:40)
 `[KLIK]` → start filmu. *Mów pod obraz. Jeśli rozdział zmieni się wcześniej, skróć zdanie i nie nadrabiaj.*
 
-**01 · Senior w centrum (0:00)**
+**01 · Senior w centrum**
 > To ekran seniora: duże przyciski, prosty język, tylko to, co potrzebne na dziś. Nie ma gestów ani ukrytych menu.
 
-**02 · Przypomnienia i opieka (0:08, najdłuższy, ok. 23 s)**
-> Tu opiekun w panelu webowym dodaje przypomnienie o leku. Po chwili pojawia się ono u seniora, a po odhaczeniu opiekun widzi potwierdzenie.
-
-**03 · Moduł ML, ćwiczenia głosowe (0:31)**
-> Senior regularnie wykonuje krótkie ćwiczenia głosowe, na przykład opisuje obrazek. Na tej podstawie śledzimy zmiany w mowie. Więcej opowie za chwilę [imię Osoby 3].
-
-**04 · Tryb SOS (0:43)**
+**02 · Tryb SOS**
 > W razie kłopotu jeden przycisk SOS od razu powiadamia opiekuna.
 
-**05 · Kartki od AI (0:59)**
-> Na koniec coś dla relacji: kartki generowane przez AI, którymi senior może się podzielić z bliskimi.
+**03 · Przypomnienia i opieka**
+> Tu opiekun w panelu webowym dodaje przypomnienie o leku. Po chwili pojawia się ono u seniora, a po odhaczeniu opiekun widzi potwierdzenie.
+
+**04 · Kartki od AI**
+> Coś dla relacji: kartki generowane przez AI, którymi senior może się podzielić z bliskimi.
+
+**05 · Moduł ML, ćwiczenia głosowe**
+> Na koniec ćwiczenia głosowe: senior regularnie wykonuje krótkie zadania, na przykład opisuje obrazek. Na tej podstawie śledzimy zmiany w mowie. Więcej opowie za chwilę [imię Osoby 3].
 
 *Po filmie:* `[KLIK]` → slajd 6 · *przekazanie głosu Osobie 3*
 
@@ -85,8 +83,8 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 ## OSOBA 3 — Technologia i domknięcie (2:40 – 3:50)
 
 ### Slajd 6 · Analiza głosu (2:40 – 3:05)
-*Schemat rysuje się sam, ok. 3 s. Mów od razu.*
-> Jak działa analiza mowy? Senior wykonuje trzy krótkie zadania głosowe. Z nagrań wyciągamy trzy grupy cech: co mówi, czyli tekst, jak mówi, czyli tempo i pauzy, oraz parametry samego głosu. Skalujemy je względem płci, trzy modele MLP oceniają każdą grupę, a meta-model łączy wyniki.
+*Schemat rysuje się sam, ok. 3,5 s, potem płynie przez niego kropla. Mów od razu.*
+> Jak działa analiza mowy? Senior wykonuje trzy krótkie zadania głosowe. Z nagrań wyciągamy trzy grupy cech: co mówi, czyli tekst, jak mówi, czyli tempo i pauzy, oraz parametry samego głosu. Trzy modele MLP oceniają każdą grupę, a meta-model łączy wyniki.
 
 `[KLIK]` → pasek PROCESS-2
 > Model wytrenowałyśmy na zbiorze PROCESS-2: czterystu mówców i tysiąc dwieście nagrań.
@@ -113,7 +111,7 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 
 ## Gdyby zabrakło czasu, skróć w tej kolejności
 1. Slajd 2: przy karcie „1 na 4” powiedz tylko „to co czwarte gospodarstwo z seniorem”.
-2. Demo: przy rozdziale 05 powiedz tylko „…i kartki od AI dla bliskich”.
+2. Demo: przy rozdziale 04 powiedz tylko „…i kartki od AI dla bliskich”.
 3. Slajd 7: połącz Prywatność i Jeden system w jedno zdanie.
 
 ---

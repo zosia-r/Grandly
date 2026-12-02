@@ -13,21 +13,19 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 ## OSOBA 1 — Problem (0:00 – 1:10)
 
 ### Slajd 1 · Grandly (0:00 – 0:12)
-> Czy wiecie, że zmiany w mózgu związane z chorobą Alzheimera mogą zaczynać się nawet dwadzieścia
- lat przed pierwszymi objawami? Jesteśmy zespołem Grandly i chcemy, żeby ten czas przestał
-  być stracony.
+> Czy wiecie, ilu seniorów w Polsce mieszka zupełnie samych? Jesteśmy zespołem Grandly
+ i chcemy, żeby nikt z nich nie był zdany tylko na siebie.
 
 `[KLIK]` → slajd 2
 
-### Slajd 2 · Problemy z diagnozą (0:12 – 0:38)
-*Widać kartę „~20 lat”.*
-> Przez te dwie dekady na zewnątrz nie widać prawie nic. Dlatego warto szukać subtelnych sygnałów
- wcześniej, zanim problemy z pamięcią staną się oczywiste.
+### Slajd 2 · Seniorzy mieszkają sami (0:12 – 0:38)
+*Widać kartę „~1,3 mln”.*
+> Według GUS blisko 1,3 miliona gospodarstw domowych w Polsce tworzy
+ wyłącznie jedna osoba po sześćdziesiątym piątym roku życia.
 
-`[KLIK]` → karta „~3,5 roku”
-> A nawet gdy objawy już się pojawią, do diagnozy mija średnio trzy i pół roku.
- W Polsce wiele osób nie dostaje jej wcale: Najwyższa Izba Kontroli sprawdziła dokumentację dwustu
-  trzydziestu pacjentów po 75. roku zycia i żaden nie miał wstępnej oceny geriatrycznej.
+`[KLIK]` → karta „1 na 4” (cztery ludziki, jeden się zabarwia)
+> To co czwarte gospodarstwo, w którym mieszka senior. Na co dzień nikt obok nie zauważy
+ pierwszych zmian w pamięci i nikt nie pomoże, gdy telefon okaże się za trudny.
 
 `[KLIK]` → slajd 3
 
@@ -42,7 +40,7 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 > Po drugie: brak dostępności. Smartfony mają małe przyciski, gesty i ukryte ustawienia.
 
 `[KLIK]` → karta 3
-> Po trzecie: brak zdalnej pomocy. Co trzecia osoba po siedemdziesiątce piątce mieszka sama. Babcia coś źle kliknie, a rodzina z daleka nie może tego poprawić.
+> Po trzecie: brak zdalnej pomocy. Babcia coś źle kliknie, a rodzina z daleka nie może tego poprawić.
 
 `[KLIK]` → pasek na dole
 > Brakuje jednego systemu, który to połączy. I właśnie to zbudowałyśmy.
@@ -114,7 +112,7 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 ---
 
 ## Gdyby zabrakło czasu, skróć w tej kolejności
-1. Slajd 2: wytnij zdanie o kontroli NIK (zostaw samo „trzy i pół roku”).
+1. Slajd 2: przy karcie „1 na 4” powiedz tylko „to co czwarte gospodarstwo z seniorem”.
 2. Demo: przy rozdziale 05 powiedz tylko „…i kartki od AI dla bliskich”.
 3. Slajd 7: połącz Prywatność i Jeden system w jedno zdanie.
 
@@ -124,8 +122,8 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 
 | Liczba w scenariuszu | Źródło | Co dokładnie mówi |
 |---|---|---|
-| 230 pacjentów 75+, żaden bez wstępnej oceny geriatrycznej | [NIK, kontrola opieki nad osobami starszymi z chorobami neurodegeneracyjnymi](https://www.nik.gov.pl/aktualnosci/osoby-starsze-z-chorobami-neurodegeneracyjnymi-wciaz-bez-kompleksowej-opieki.html) (lata 2022–2024) | Kontrola dokumentacji w 3 placówkach POZ. Lekarze rzadko oceniali funkcje poznawcze pacjentów 60+ i nie używali standaryzowanych testów. To próba z kontroli, a nie odsetek dla całej Polski. |
-| Co trzecia osoba 75+ mieszka sama | [CBOS, „Sytuacja społeczno-ekonomiczna seniorów” (2019)](https://www.cbos.pl/SPISKOM.POL/2019/K_129_19.PDF) | Ok. 1/5 osób 60+ mieszka samotnie: 15% w grupie 60–64 i ponad dwa razy więcej wśród 75+. „Co trzecia” to ostrożne zaokrąglenie w dół. |
+| ~1,3 mln (dokładnie 1 285,6 tys.) gospodarstw jednoosobowych tworzonych wyłącznie przez osobę 65+ | [GUS, „Starzenie się ludności Polski w świetle wyników NSP 2021”](https://stat.gov.pl/files/gfx/portalinformacyjny/pl/defaultaktualnosci/6536/3/1/1/starzenie_sie_ludnosci_polski_nsp_2021.pdf) | Dane z Narodowego Spisu Powszechnego 2021. |
+| „1 na 4”: co czwarte gospodarstwo z osobą 65+ to jednoosobowe gospodarstwo 65+ | [GUS, „Starzenie się ludności Polski w świetle wyników NSP 2021”](https://stat.gov.pl/files/gfx/portalinformacyjny/pl/defaultaktualnosci/6536/3/1/1/starzenie_sie_ludnosci_polski_nsp_2021.pdf) | 1 285,6 tys. / 5 148,8 tys. gospodarstw z co najmniej jedną osobą 65+ ≈ 24,97%. |
 
 **Czego nie używamy:**
 - **„Ponad połowa / 60% osób z demencją bez diagnozy”:** nie ma rzetelnego źródła dla Polski. Krąży w sieci bez wskazania raportu.

@@ -34,61 +34,64 @@ export const isPending = (session: VoiceReportSession) => session.status === 'QU
 
 export const findSummary = (report: VoiceReport, key: VoiceMetricKey) => report.summary.find((s) => s.key === key);
 
-// The valid values of an indicator in the listed sessions, oldest first, as shown
-// (the speech share is 0–1 in the API and shown in %)
-const metricValues = (sessions: VoiceReportSession[], key: TaskMetricKey) =>
-  sessions.flatMap((s) =>
-    s.tasks.flatMap((task) =>
-      task.metrics
-        .filter((m) => m.key === key)
-        .map((m) => ({ value: key === SPEECH_SHARE_KEY ? Math.round(m.value * 100) : m.value, max: m.max }))
-    )
-  );
+const toShown = (key: VoiceMetricKey, value: number) =>
+  Math.round(key === SPEECH_SHARE_KEY ? value * 100 : value);
+
+export interface ShownMetric {
+  value: number;
+  max: number | null;
+  high: number | null;
+}
+
+const latestOf = (sessions: VoiceReportSession[], key: TaskMetricKey): ShownMetric | null => {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    for (const task of sessions[i].tasks) {
+      const m = task.metrics.find((x) => x.key === key);
+      if (m) return { value: toShown(key, m.value), max: m.max, high: m.high === null ? null : toShown(key, m.high) };
+    }
+  }
+  return null;
+};
 
 export interface ChartPoint {
   date: string;
   // null = no valid overall index for the session: a gap in the line, not a zero
   score: number | null;
-  trend: number | null;
   // The senior's usual level (the personal norm); null while calibrating
   usual: number | null;
+  band: [number, number] | null;
 }
 
-// The overall index with a least-squares trend line over the session index
-export const toChartPoints = (sessions: VoiceReportSession[]): ChartPoint[] => {
-  const ys = sessions.map((s) => (s.overall ? Math.round(s.overall.value) : null));
-  const valid = ys.flatMap((y, x) => (y === null ? [] : [{ x, y }]));
-  const n = valid.length;
-  const meanX = valid.reduce((a, p) => a + p.x, 0) / (n || 1);
-  const meanY = valid.reduce((a, p) => a + p.y, 0) / (n || 1);
-  const sxx = valid.reduce((a, p) => a + (p.x - meanX) ** 2, 0);
-  const slope = sxx ? valid.reduce((a, p) => a + (p.x - meanX) * (p.y - meanY), 0) / sxx : 0;
-  return sessions.map((s, x) => ({
-    date: s.completed_at,
-    score: ys[x],
-    trend: n ? Math.round((meanY + slope * (x - meanX)) * 10) / 10 : null,
-    usual: s.overall?.usual != null ? Math.round(s.overall.usual) : null,
-  }));
-};
+export const toChartPoints = (sessions: VoiceReportSession[]): ChartPoint[] =>
+  sessions.map((s) => {
+    const o = s.overall;
+    return {
+      date: s.completed_at,
+      score: o ? Math.round(o.value) : null,
+      usual: o?.usual != null ? Math.round(o.usual) : null,
+      band: o?.low != null && o?.high != null ? [Math.round(o.low), Math.round(o.high)] : null,
+    };
+  });
 
-// Latest values against the first ones of the period
-export const summarizeSessions = (sessions: VoiceReportSession[]) => {
-  const points = toChartPoints(sessions);
-  const scores = points.flatMap((p) => (p.score === null ? [] : [p.score]));
+export const summarizeReport = (report: VoiceReport | null) => {
+  const sessions = report?.sessions ?? [];
+  const scored = sessions.filter((s) => s.overall);
+  const latestOverall = scored.at(-1)?.overall ?? null;
   return {
-    points,
-    last: sessions[sessions.length - 1],
-    latestScore: scores[scores.length - 1] ?? null,
-    scoreChange: scores.length ? scores[scores.length - 1] - scores[0] : 0,
-    latestMetric: (key: TaskMetricKey) => metricValues(sessions, key).at(-1) ?? null,
-    metricChange: (key: TaskMetricKey) => {
-      const values = metricValues(sessions, key);
-      return values.length ? values[values.length - 1].value - values[0].value : 0;
-    },
+    sessions,
+    points: toChartPoints(sessions),
+    last: sessions.at(-1),
+    latestScore: latestOverall ? Math.round(latestOverall.value) : null,
+    usualScore: latestOverall?.usual != null ? Math.round(latestOverall.usual) : null,
+    latestOverall: latestOverall
+      ? { value: Math.round(latestOverall.value), high: latestOverall.high === null ? null : Math.round(latestOverall.high) }
+      : null,
+    latestMetric: (key: TaskMetricKey) => latestOf(sessions, key),
+    summaryOf: (key: VoiceMetricKey) => (report ? findSummary(report, key) : undefined),
   };
 };
 
-export const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
-export const trendArrow = (value: number) => (value > 0 ? '↑' : value < 0 ? '↓' : '→');
+export const consentProblem = (report: VoiceReport | null) =>
+  report && report.consent !== 'ACTIVE' ? report.consent : null;
 
 export const formatShortDate = (iso: string) => formatDate(new Date(iso), { day: 'numeric', month: 'short' });

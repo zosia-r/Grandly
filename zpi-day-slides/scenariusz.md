@@ -1,16 +1,16 @@
 # Grandly — scenariusz prezentacji (cel: ~4:00, limit 5:00)
 
 **Podział:**
-- **Osoba 1:** biznes i problem, slajdy 1–3, ok. 1:10
-- **Osoba 2:** produkt i demo, slajdy 4–5, ok. 1:35
-- **Osoba 3:** technologia i domknięcie, slajdy 6–8, ok. 1:05
+- **Ala B:** biznes i problem, slajdy 1–3, ok. 1:05
+- **Ala R:** produkt i demo, slajdy 4–5, ok. 1:35
+- **Zosia:** technologia i domknięcie, slajdy 6–8, ok. 1:30
 
 Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i przekazanie głosu.
 `[KLIK]` oznacza jedno kliknięcie w prezentacji.
 
 ---
 
-## OSOBA 1 — Problem (0:00 – 1:10)
+## Ala B — Problem (0:00 – 1:05)
 
 ### Slajd 1 · Grandly (0:00 – 0:12)
 > Czy wiecie, ilu seniorów w Polsce mieszka zupełnie samych? Jesteśmy zespołem Grandly
@@ -29,7 +29,7 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 
 `[KLIK]` → slajd 3
 
-### Slajd 3 · Co oznacza mieszkanie w pojedynkę? (0:38 – 1:10)
+### Slajd 3 · Co oznacza mieszkanie w pojedynkę? (0:38 – 1:05)
 *Widać tytuł i pierwszą kartę. Krótka pauza po każdym kliknięciu, wzrok na salę.*
 > Co w praktyce oznacza mieszkanie w pojedynkę? Widzimy trzy bariery.
 > Po pierwsze: brak dostępności. Smartfony mają małe przyciski, gesty i ukryte ustawienia.
@@ -43,11 +43,11 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 `[KLIK]` → pasek na dole
 > Brakuje jednego systemu, który to połączy. I właśnie to zbudowałyśmy.
 
-`[KLIK]` → slajd 4 · *przekazanie głosu Osobie 2*
+`[KLIK]` → slajd 4 · *przekazanie głosu Ali R*
 
 ---
 
-## OSOBA 2 — Produkt i demo (1:05 – 2:40)
+## Ala R — Produkt i demo (1:05 – 2:40)
 
 ### Slajd 4 · Połączenie seniora z opiekunem (1:05 – 1:25)
 *Senior, opiekun i górna strzałka pojawiają się same.*
@@ -76,36 +76,40 @@ Tempo to ok. 130 słów na minutę. Każdy blok ma ~5 s zapasu na przejście i p
 **05 · Moduł ML, ćwiczenia głosowe**
 > Na koniec ćwiczenia głosowe: senior regularnie wykonuje krótkie zadania, na przykład opisuje obrazek. Na tej podstawie śledzimy zmiany w mowie. Więcej opowie za chwilę [imię Osoby 3].
 
-*Po filmie:* `[KLIK]` → slajd 6 · *przekazanie głosu Osobie 3*
+*Po filmie:* `[KLIK]` → slajd 6 · *przekazanie głosu Zosi*
 
 ---
 
-## OSOBA 3 — Technologia i domknięcie (2:40 – 3:50)
+## Zosia — Technologia i domknięcie (2:40 – 4:10)
 
-### Slajd 6 · Analiza głosu (2:40 – 3:05)
+### Slajd 6 · Analiza głosu (2:40 – 3:15)
 *Schemat rysuje się sam, ok. 3,5 s, potem płynie przez niego kropla. Mów od razu.*
-> Jak działa analiza mowy? Senior wykonuje trzy krótkie zadania głosowe. Z nagrań wyciągamy trzy grupy cech: co mówi, czyli tekst, jak mówi, czyli tempo i pauzy, oraz parametry samego głosu. Trzy modele MLP oceniają każdą grupę, a meta-model łączy wyniki.
+> Zmiany w mowie bywają jednym z pierwszych sygnałów problemów z pamięcią. Właśnie dlatego Grandly analizuje mowę. Raz w tygodniu senior wykonuje w aplikacji trzy krótkie zadania głosowe.
+> Z nagrań wyciągamy trzy grupy cech: CO senior mówi, JAK mówi i jak brzmi jego głos.
+> Każdą grupę cech ocenia osobny model, a meta-model łączy te oceny w jeden wynik, który pokazuje, czy w mowie seniora pojawiają się zmiany typowe dla wczesnych problemów z pamięcią.
 
 `[KLIK]` → pasek PROCESS-2
-> Model wytrenowałyśmy na zbiorze PROCESS-2: czterystu mówców i tysiąc dwieście nagrań.
+> Model wytrenowałyśmy na zbiorze PROCESS-2, składającym się z tysiąca dwustu nagrań z tymi samymi zadaniami, które senior wykonuje w aplikacji.
 
 `[KLIK]` → slajd 7
 
-### Slajd 7 · Wyniki (3:05 – 3:35)
-> Model osiąga 0,81 AUC. Ważne zastrzeżenie: Grandly nie diagnozuje Alzheimera. Śledzi trend w mowie względem osobistego punktu odniesienia seniora i sygnalizuje, kiedy warto porozmawiać z lekarzem.
+### Slajd 7 · Wyniki (3:15 – 3:55)
+> Jakie wyniki udało nam się osiągnąć? 
+> Nasz model z prawdopodobieństwem 81% jest w stanie odróżnić osobę zdrową od osoby z wczesnymi problemami z pamięcią.
+> Każdy jednak mówi inaczej, dlatego porównujemy seniora z nim samym. Gdy wyniki zaczną się z czasem pogarszać, opiekun zobaczy to w panelu i będzie mógł zareagować.
 
 `[KLIK]` → Prywatność
-> Nagrania usuwamy zaraz po analizie, a zgodę można wycofać w każdej chwili.
+> Dbamy także o prywatność seniorów. Analiza działa tylko za zgodą seniora, a nagrania usuwamy zaraz po jej zakończeniu.
 
 `[KLIK]` → Jeden system
-> Całość to jeden system: aplikacja na Androida działająca offline, panel webowy opiekuna z powiadomieniami push i backend w FastAPI.
+> Grandly to jeden spójny system. Senior ma aplikację mobilną, opiekun panel webowy, a wszystko to łączy nasz serwer.
 
 `[KLIK]` → slajd 8
 
-### Slajd 8 · Dziękujemy (3:35 – 3:50)
-> Grandly daje seniorom niezależność, a rodzinom spokój. Dziękujemy!
+### Slajd 8 · Dziękujemy (3:55 – 4:10)
+> Tak w skrócie wygląda Grandly: to system, który seniorom daje niezależność, a ich rodzinom spokój. Serdecznie zapraszamy do naszego stanowiska podczas sesji plakatowej. Dziękujemy!
 
-*Wszystkie trzy osoby razem z przodu. Całość ok. 3:55, zapas do limitu 5:00 to ok. 1 minuta.*
+*Wszystkie trzy osoby razem z przodu. Całość ok. 4:10, zapas do limitu 5:00 to ok. 50 s.*
 
 ---
 

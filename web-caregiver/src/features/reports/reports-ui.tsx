@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import { Card, IconTile } from '../../components/ui';
 import { type Tone, getTone } from '../../components/tone';
 import type { NormStatus } from './useNormStatus';
+import { useDismiss } from '../../hooks/useDismiss';
 
 // ============================================================
 // KARTA METRYKI
@@ -51,23 +52,39 @@ export const MetricCard = ({
   );
 };
 
-export const InfoHint = ({ text }: { text: string }) => (
-  <span className="relative inline-flex group">
-    <button
-      type="button"
-      aria-label={text}
-      className="inline-flex text-gray-400 hover:text-gray-600 focus-visible:text-gray-600 focus:outline-none rounded-full"
-    >
-      <Info size={14} />
-    </button>
-    <span
-      role="tooltip"
-      className="pointer-events-none absolute bottom-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mb-2 w-56 rounded-lg bg-gray-800 px-3 py-2 text-xs font-normal leading-snug text-white shadow-lg opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible z-20"
-    >
-      {text}
+// The "i" next to an indicator. Hover shows the text on a computer; on a phone, where there is no
+// hover and a tap does not focus a button, a tap opens it and a tap elsewhere closes it
+export const InfoHint = ({ text }: { text: string }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const tooltipId = useId();
+  useDismiss(ref, open, setOpen);
+
+  return (
+    <span ref={ref} className="relative inline-flex group">
+      <button
+        type="button"
+        aria-label={text}
+        aria-expanded={open}
+        aria-describedby={open ? tooltipId : undefined}
+        onClick={() => setOpen((o) => !o)}
+        // A larger tap target than the 14 px icon, without moving the layout
+        className="-m-1.5 inline-flex p-1.5 text-gray-400 hover:text-gray-600 focus-visible:text-gray-600 focus:outline-none rounded-full cursor-pointer"
+      >
+        <Info size={14} />
+      </button>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none absolute bottom-full right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 mb-2 w-56 rounded-lg bg-gray-800 px-3 py-2 text-xs font-normal leading-snug text-white shadow-lg transition-opacity group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible z-20 ${
+          open ? 'opacity-100 visible' : 'opacity-0 invisible'
+        }`}
+      >
+        {text}
+      </span>
     </span>
-  </span>
-);
+  );
+};
 
 // ============================================================
 // BANER / CALLOUT — komunikat ML

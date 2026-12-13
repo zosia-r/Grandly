@@ -45,8 +45,9 @@ export const DatePicker = ({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`${inputClass} flex items-center justify-between gap-3 text-left ${open ? '!border-[#8873AD]' : ''} ${
-          invalid && !open ? invalidClass : ''
+        aria-invalid={invalid || undefined}
+        className={`${inputClass} flex items-center justify-between gap-3 text-left ${
+          invalid ? invalidClass : open ? '!border-[#8873AD]' : ''
         }`}
       >
         <span className={value ? '' : 'text-gray-400'}>{value ? formatDisplayDate(parseDateKey(value)) : t('form.datePlaceholder')}</span>
@@ -57,6 +58,9 @@ export const DatePicker = ({
         <div className={`custom-calendar-wrapper date-picker-popover absolute left-0 z-20 ${placement === 'top' ? 'bottom-full mb-2' : 'mt-2'} w-[260px] max-w-[85vw] bg-white border border-[#E3DEF0] rounded-xl shadow-lg p-2`}>
           <ReactCalendar
             locale={locale}
+            // A value before minDate (the start of a series made earlier) would open the calendar on
+            // that old month: it opens on the first day that can be chosen instead
+            defaultActiveStartDate={value && minDate && value < minDate ? parseDateKey(minDate) : undefined}
             value={value ? parseDateKey(value) : null}
             minDate={minDate ? parseDateKey(minDate) : undefined}
             maxDate={maxDate ? parseDateKey(maxDate) : undefined}

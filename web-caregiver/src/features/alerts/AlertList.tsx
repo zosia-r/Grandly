@@ -2,12 +2,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconTile } from '../../components/ui';
 import { getTone, type Tone } from '../../components/tone';
-import { alertAccentTone, alertCategoryLabel, alertIcon, alertTitle, formatAlertTime, type AlertItem } from './alerts-data';
+import { alertAccentTone, alertCategoryLabel, alertIcon, alertTitle, formatAlertDateTime, formatAlertTime, type AlertItem } from './alerts-data';
 import { useAlerts } from './alerts-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { AlertDetailsModal } from './AlertDetailsModal';
 
-const AlertListRow = ({ alert, timeZone, onClick }: { alert: AlertItem; timeZone: string; onClick: () => void }) => {
+const AlertListRow = ({
+  alert,
+  timeZone,
+  withDate,
+  onClick,
+}: {
+  alert: AlertItem;
+  timeZone: string;
+  withDate: boolean;
+  onClick: () => void;
+}) => {
   // Re-renders the texts on a language change
   useTranslation();
   const accent = alertAccentTone(alert.severity);
@@ -30,12 +40,15 @@ const AlertListRow = ({ alert, timeZone, onClick }: { alert: AlertItem; timeZone
         <span className="block text-sm mt-0.5 text-gray-700 font-medium">{alertTitle(alert)}</span>
       </span>
 
-      <span className="text-xs text-gray-400 italic flex-shrink-0">{formatAlertTime(alert.timestamp, timeZone)}</span>
+      <span className="text-xs text-gray-400 italic flex-shrink-0 text-right">
+        {withDate ? formatAlertDateTime(alert.timestamp, timeZone) : formatAlertTime(alert.timestamp, timeZone)}
+      </span>
     </button>
   );
 };
 
-export const AlertList = ({ alerts }: { alerts: AlertItem[] }) => {
+// withDate: the list is not grouped by day (the dashboard), so each row says which day it is from
+export const AlertList = ({ alerts, withDate = false }: { alerts: AlertItem[]; withDate?: boolean }) => {
   const { alerts: allAlerts, markAsRead } = useAlerts();
   const timeZone = useSeniors().selectedSenior?.timezone ?? 'UTC';
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -51,7 +64,7 @@ export const AlertList = ({ alerts }: { alerts: AlertItem[] }) => {
     <>
       <div className="flex flex-col gap-3">
         {alerts.map((alert) => (
-          <AlertListRow key={alert.id} alert={alert} timeZone={timeZone} onClick={() => openAlert(alert)} />
+          <AlertListRow key={alert.id} alert={alert} timeZone={timeZone} withDate={withDate} onClick={() => openAlert(alert)} />
         ))}
       </div>
 

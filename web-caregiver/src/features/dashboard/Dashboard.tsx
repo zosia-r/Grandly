@@ -136,7 +136,7 @@ export const Dashboard = () => {
             )
           )}
           <div className="max-h-[400px] overflow-y-auto p-1 -m-1">
-            <AlertList alerts={alertsPreview.visible} />
+            <AlertList alerts={alertsPreview.visible} withDate />
           </div>
           {remainingUnread > 0 && (
             <ShowAllLink to={ROUTES.alerts} count={remainingUnread} />

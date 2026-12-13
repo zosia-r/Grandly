@@ -3,6 +3,7 @@ import { CalendarOff, CalendarX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Modal, OptionCardGroup, PrimaryButton, SecondaryButton, type IconOption } from '../../components/ui';
 import { describeApiError } from '../../api/errors';
+import { SubmitErrorNotice } from '../../components/form-feedback';
 import type { DeleteScope } from './calendar-data';
 
 type SeriesScope = Exclude<DeleteScope, 'ALL'>;
@@ -66,11 +67,7 @@ export const DeleteEntryDialog = ({
           <p className="text-sm text-center text-gray-600">{t('common:cannotUndo')}</p>
         )}
 
-        {submitError && (
-          <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-            {submitError}
-          </p>
-        )}
+        <SubmitErrorNotice message={submitError} />
 
         <div className="flex justify-end gap-3 pt-5 border-t border-gray-100">
           <SecondaryButton onClick={onClose}>{t('common:cancel')}</SecondaryButton>

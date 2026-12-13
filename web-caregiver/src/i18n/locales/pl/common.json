@@ -33,5 +33,9 @@
     "change": "Zmień zdjęcie",
     "remove": "Usuń zdjęcie",
     "checking": "Sprawdzanie zdjęcia…"
+  },
+  "timePicker": {
+    "hours": "Godzina",
+    "minutes": "Minuty"
   }
 }

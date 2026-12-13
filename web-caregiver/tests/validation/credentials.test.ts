@@ -8,11 +8,37 @@ import {
 } from '../../src/validation/credentials';
 
 describe('validateEmail', () => {
-  it.each(['anna@example.com', ' anna.nowak+test@sub.example.pl ', 'ANNA@EXAMPLE.COM'])('accepts %j', (email) => {
+  it.each([
+    'anna@example.com',
+    ' anna.nowak+test@sub.example.pl ',
+    'ANNA@EXAMPLE.COM',
+    `${'a'.repeat(64)}@example.com`,
+    'o\'brien@example.co.uk',
+    'anna@zażółć.pl',
+  ])('accepts %j', (email) => {
     expect(validateEmail(email)).toBeUndefined();
   });
 
-  it.each(['', '   ', 'anna', 'anna@', '@example.com', 'anna@example', 'an na@example.com', `${'a'.repeat(250)}@x.pl`])(
+  it.each([
+    '',
+    '   ',
+    'anna',
+    'anna@',
+    '@example.com',
+    'anna@example',
+    'an na@example.com',
+    `${'a'.repeat(250)}@x.pl`,
+    'te..st@example.com',
+    '.test@example.com',
+    'test.@example.com',
+    'test@example.com.',
+    'test@-example.com',
+    'test@example-.com',
+    'test@exa..mple.com',
+    '<script>alert(1)</script>@x.com',
+    'a@b@example.com',
+    `${'a'.repeat(65)}@example.com`,
+  ])(
     'rejects %j',
     (email) => {
       expect(validateEmail(email)).toBeDefined();

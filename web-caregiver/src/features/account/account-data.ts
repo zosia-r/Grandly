@@ -1,19 +1,16 @@
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
 import { validatePersonNames } from '../seniors/seniors-data';
 import { i18n } from '../../i18n';
+import { validatePhoneNumber } from '../../validation/phone';
 
 export const CAREGIVER_NAME_MAX_LENGTH = 100;
 
 export type CaregiverFieldErrors = Partial<Record<'first_name' | 'last_name' | 'phone_number', string>>;
 
-export const normalizePhoneNumber = (value: string): string => value.replace(/[\s\-.()]/g, '');
-const PHONE_NUMBER_PATTERN = /^\+?\d{7,15}$/;
-
 export const validateCaregiverForm = (data: CaregiverFormData): CaregiverFieldErrors => {
   const errors: CaregiverFieldErrors = validatePersonNames(data);
-  if (data.phone_number && !PHONE_NUMBER_PATTERN.test(normalizePhoneNumber(data.phone_number))) {
-    errors.phone_number = i18n.t('validation:phoneNumber');
-  }
+  const phoneError = data.phone_number ? validatePhoneNumber(data.phone_number) : undefined;
+  if (phoneError) errors.phone_number = phoneError;
   return errors;
 };
 

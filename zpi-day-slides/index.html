@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grandly</title>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(assets/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(assets/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --purple:#5d3d93; --purple2:#7b5bb5; --ink:#221538; --muted:#7a6a99; --muted2:#6b5a8c;
+  --lav:#e6dcf5; --lav2:#f1ebf9; --lavb:#c9b8e8; --cream:#f8f5f1; --logo:#532161;
+  --green:#2f9e5b; --red:#e0483e;
+  --ease:cubic-bezier(.22,1,.36,1); --ease2:cubic-bezier(.65,0,.35,1); --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#ece6f2;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.idle{cursor:none}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--cream);transform-origin:50% 50%;user-select:none}
+
+/* ---------- animated background ---------- */
+.bg{position:absolute;inset:0;background:linear-gradient(125deg,#f1ebfa 0%,#f7f3f3 40%,#faf7f2 100%)}
+.blob{position:absolute;border-radius:50%;transition:transform 2s var(--ease),opacity 2s var(--ease)}
+.blob i{position:absolute;inset:0;border-radius:50%;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:1100px;height:1100px;left:-420px;top:-520px}
+.b1 i{background:radial-gradient(circle,rgba(206,186,242,.85) 0%,rgba(206,186,242,0) 68%)}
+.b2{width:900px;height:900px;right:-380px;bottom:-460px}
+.b2 i{background:radial-gradient(circle,rgba(233,222,250,.9) 0%,rgba(233,222,250,0) 66%);animation-duration:23s;animation-delay:-6s}
+.b3{width:700px;height:700px;left:40%;top:55%}
+.b3 i{background:radial-gradient(circle,rgba(255,236,222,.8) 0%,rgba(255,236,222,0) 66%);animation-duration:27s;animation-delay:-11s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,40px) scale(1.08)}100%{transform:translate(-40px,70px) scale(.95)}}
+#stage[data-i="0"] .b1{transform:translate(0,0) scale(1.1)}
+#stage[data-i="0"] .b2{transform:translate(-200px,-100px)}
+#stage[data-i="1"] .b1{transform:translate(300px,-80px) scale(.9)}
+#stage[data-i="1"] .b3{transform:translate(-400px,-200px)}
+#stage[data-i="2"] .b1{transform:translate(900px,-60px) scale(.8)}
+#stage[data-i="2"] .b2{transform:translate(-900px,-120px)}
+#stage[data-i="3"] .b1{transform:translate(500px,250px) scale(1)}
+#stage[data-i="3"] .b3{transform:translate(200px,-500px) scale(1.2)}
+#stage[data-i="4"] .b1{transform:translate(120px,180px) scale(1.25)}
+#stage[data-i="4"] .b2{transform:translate(-300px,-300px) scale(1.2)}
+#stage[data-i="5"] .b1{transform:translate(1100px,120px) scale(.9)}
+#stage[data-i="5"] .b3{transform:translate(-600px,-80px)}
+#stage[data-i="6"] .b1{transform:translate(1400px,300px) scale(.9)}
+#stage[data-i="6"] .b2{transform:translate(-1100px,-300px)}
+#stage[data-i="7"] .b1{transform:translate(1300px,500px) scale(1.15)}
+#stage[data-i="7"] .b3{transform:translate(-900px,-500px) scale(1.2)}
+
+/* ---------- slides & reveal engine ---------- */
+.slide{position:absolute;inset:0;visibility:hidden;z-index:1}
+.slide.active{visibility:visible;z-index:3}
+.slide.leaving{z-index:2}
+.abs{position:absolute}
+.r{opacity:0;transform:translateY(50px);transition:opacity .8s var(--ease),transform 1s var(--ease),filter .9s var(--ease),clip-path 1s var(--ease2);transition-delay:calc(var(--d,0) * 1ms);will-change:opacity,transform}
+.r[data-a="down"]{transform:translateY(-50px)}
+.r[data-a="left"]{transform:translateX(-90px)}
+.r[data-a="right"]{transform:translateX(110px)}
+.r[data-a="zoom"]{transform:scale(.86)}
+.r[data-a="pop"]{transform:scale(.6);transition-timing-function:var(--ease),var(--spring),var(--ease),var(--ease)}
+.r[data-a="blur"]{transform:translateY(30px) scale(1.04);filter:blur(16px)}
+.r[data-a="fade"],.r[data-a="none"]{transform:none}
+.r[data-a="wipe"]{transform:none;opacity:1;clip-path:inset(0 100% 0 0 round 28px)}
+.r.in{opacity:1;transform:none;filter:none}
+.r[data-a="wipe"].in{clip-path:inset(0 0 0 0 round 28px)}
+.r:not(.in){transition-delay:0s;transition-duration:.45s}
+.slide.leaving .r.in{opacity:0;transform:translateY(-26px);filter:blur(5px);transition:opacity .42s ease,transform .55s ease,filter .42s ease;transition-delay:0s}
+.slide.leaving.back .r.in{transform:translateY(26px)}
+.noanim .r,.noanim .r *{transition:none!important}
+.ch{display:inline-block;white-space:pre}
+
+/* ---------- shared look ---------- */
+h2.title{position:absolute;left:80px;top:62px;font-size:80px;font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--ink)}
+.card{position:absolute;border-radius:30px;background:rgba(255,255,255,.58);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 24px 60px -28px rgba(70,40,120,.28)}
+.card.solid{background:#fff;border-color:#efe9f6}
+.band{position:absolute;border-radius:28px;background:var(--purple);color:#fff;box-shadow:0 30px 70px -30px rgba(93,61,147,.7);overflow:hidden}
+.band::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-100%)}
+.band.in::after{animation:sheen 1.6s var(--ease2) .7s 1 both}
+@keyframes sheen{to{transform:translateX(100%)}}
+.pg{position:absolute;left:1700px;top:1004px;width:140px;text-align:right;font-size:26px;font-weight:700;color:var(--purple)}
+.src{font-size:28px;color:var(--muted)}
+.ico{display:inline-grid;place-items:center;border-radius:50%;background:var(--lav)}
+.ico svg{fill:none;stroke:var(--purple);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- S1 title ---------- */
+.hero{position:absolute;left:96px;top:212px;font-size:200px;font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--purple)}
+.tag{position:absolute;left:117px;top:497px;width:760px;font-size:50px;font-weight:700;line-height:1.28;letter-spacing:-.01em}
+.authors{position:absolute;left:119px;top:837px;font-size:33px;line-height:1.35;color:var(--muted)}
+.hand-wrap{position:absolute;left:1162px;top:138px;width:758px;height:942px}
+.floaty{position:absolute;inset:0;animation:floaty 6s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(6px) rotate(0)}50%{transform:translateY(22px) rotate(.6deg)}}
+.hand-wrap img.hand{position:absolute;inset:0;width:758px;height:942px}
+.screen{position:absolute;left:180px;top:54px;width:308px;height:634px;transform:rotate(6.8deg);border-radius:34px;overflow:hidden;background:#fbfafc;font-size:16px}
+.splash{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;opacity:0}
+.splash img{width:170px}
+.splash b{font-size:34px;font-weight:800;color:var(--purple);letter-spacing:-.02em}
+.app{position:absolute;inset:0;padding:40px 20px 20px;opacity:0;display:flex;flex-direction:column;gap:14px}
+.hand-wrap.in .splash{animation:splash .9s var(--ease) .5s both}
+.hand-wrap.in .app{animation:appin .9s var(--ease) 2.6s both}
+@keyframes splash{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+@keyframes appin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.app .hello{font-size:22px;color:var(--muted2);line-height:1.2}
+.app .hello b{display:block;font-size:34px;color:var(--ink);font-weight:800}
+.app .rem{display:flex;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--lav);border-radius:20px;padding:14px 16px;box-shadow:0 8px 20px -12px rgba(70,40,120,.3)}
+.app .rem small{display:block;font-size:15px;color:var(--muted);font-weight:600}
+.app .rem span{font-size:22px;font-weight:800}
+.app .chk{width:40px;height:40px;border-radius:12px;border:3px solid var(--lavb);display:grid;place-items:center;background:#fff}
+.app .chk svg{width:24px;height:24px;stroke:#fff;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30}
+.hand-wrap.in .app .chk{animation:chkbg .4s ease 4.1s both}
+.hand-wrap.in .app .chk svg{animation:chkdraw .5s ease 4.25s both}
+@keyframes chkbg{to{background:var(--green);border-color:var(--green)}}
+@keyframes chkdraw{to{stroke-dashoffset:0}}
+.app .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.app .tile{background:var(--lav2);border-radius:18px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:700;color:var(--ink)}
+.app .tile svg{width:30px;height:30px;fill:none;stroke:var(--purple);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.app .tile.g{background:#e3f4ea}.app .tile.g svg{stroke:var(--green)}
+.app .sos{margin-top:auto;height:64px;border-radius:20px;background:var(--red);color:#fff;font-weight:900;font-size:26px;letter-spacing:.08em;display:grid;place-items:center;box-shadow:0 10px 24px -10px rgba(224,72,62,.7)}
+.toast{position:absolute;left:12px;right:12px;top:12px;background:var(--ink);color:#fff;border-radius:16px;padding:10px 14px;font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center;transform:translateY(-120%);opacity:0}
+.toast i{width:10px;height:10px;border-radius:50%;background:#7be3a3;flex:none}
+.hand-wrap.in .toast{animation:toast 3.6s var(--ease) 4.8s both}
+@keyframes toast{0%{transform:translateY(-120%);opacity:0}12%{transform:none;opacity:1}85%{transform:none;opacity:1}100%{transform:translateY(-120%);opacity:0}}
+.chip{position:relative;display:flex;align-items:center;gap:14px;padding:16px 22px 16px 16px;background:rgba(255,255,255,.92);border-radius:22px;box-shadow:0 22px 50px -22px rgba(60,30,110,.45),0 0 0 1px rgba(93,61,147,.06);font-size:22px;font-weight:700;white-space:nowrap}
+.chip small{display:block;font-size:16px;font-weight:600;color:var(--muted)}
+.chip .ico{width:48px;height:48px}
+.chip .ico svg{width:26px;height:26px}
+.chip .ico.ok{background:#e3f4ea}.chip .ico.ok svg{stroke:var(--green);stroke-width:2.6}
+.bob{animation:bob 5s ease-in-out infinite}
+.bob2{animation-duration:6.2s;animation-delay:-2s}
+.bob3{animation-duration:5.6s;animation-delay:-4s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* ---------- S2 stats ---------- */
+.stat{position:absolute;left:66px;top:18px;display:flex;align-items:baseline;gap:26px;color:var(--purple);font-weight:800;letter-spacing:-.04em}
+.stat .num{font-size:226px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .unit{font-size:87px;letter-spacing:-.02em}
+.stat-sm{top:40px;gap:18px}.stat-sm .num{font-size:150px}.stat-sm .unit{font-size:72px}
+.tl{position:absolute;left:80px;right:80px;top:330px}
+.tl-bar{position:relative;height:12px;border-radius:6px;background:var(--lav)}
+.tl-fill{position:absolute;inset:0;border-radius:6px;background:linear-gradient(90deg,var(--purple2),var(--purple));transform-origin:left;transform:scaleX(0);transition:transform 2s var(--ease2)}
+.r.in .tl-fill{transform:scaleX(var(--w,1));transition-delay:calc(var(--d,0) * 1ms + 500ms)}
+.tl-tick{position:absolute;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;opacity:.9}
+.tl-end{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:5px solid var(--purple);transform:scale(0);transition:transform .5s var(--spring)}
+.tl-end.e0{left:0}.tl-end.e1{left:100%}
+.r.in .tl-end.e0{transform:scale(1);transition-delay:calc(var(--d,0) * 1ms + 400ms)}
+.r.in .tl-end.e1{transform:scale(1);transition-delay:calc(var(--d,0) * 1ms + 2400ms)}
+.r.in .tl-end.e1{animation:ping 2s ease-out calc(var(--d,0) * 1ms + 2900ms) infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(93,61,147,.45)}70%,100%{box-shadow:0 0 0 22px rgba(93,61,147,0)}}
+.tl-lab{display:flex;justify-content:space-between;margin-top:18px;font-size:24px;font-weight:600;color:var(--muted)}
+.ppl{position:absolute;left:80px;top:286px;display:flex;gap:46px}
+.pp{display:block;width:96px;height:144px;opacity:0;transform:translateY(24px) scale(.8);transition:opacity .5s var(--ease),transform .6s var(--spring);transition-delay:calc(var(--d,0) * 1ms + 400ms + var(--k) * 160ms)}
+.pp svg{width:100%;height:100%;fill:var(--lav);transition:fill .7s var(--ease) 1.5s}
+.r.in .pp{opacity:1;transform:none}
+.r.in .pp.on svg{fill:var(--purple)}
+.desc{position:absolute;left:80px;width:690px;font-size:43px;font-weight:700;line-height:1.28;letter-spacing:-.01em}
+.card .src{position:absolute;left:80px;bottom:46px}
+
+/* ---------- S3 problems ---------- */
+.pcard .ico{position:absolute;left:46px;top:44px;width:84px;height:84px}
+.pcard .ico svg{width:42px;height:42px}
+.pcard h3{position:absolute;left:50px;top:152px;width:480px;line-height:1.1;font-size:42px;font-weight:800;letter-spacing:-.02em}
+.pcard p{position:absolute;left:50px;top:270px;width:470px;font-size:28px;font-weight:500;line-height:1.42;color:var(--muted2)}
+.band p{position:absolute;left:64px;top:48px;width:1630px;font-size:46px;font-weight:700;line-height:1.32}
+.hl{background:linear-gradient(transparent 62%,rgba(205,183,245,.55) 62%) no-repeat 0 0/0% 100%;transition:background-size 1s var(--ease2)}
+.band.in .hl{background-size:100% 100%}
+.band.in .hl.h1{transition-delay:1.1s}.band.in .hl.h2{transition-delay:1.6s}.band.in .hl.h3{transition-delay:2.1s}
+
+/* ---------- S4 connection ---------- */
+.person{position:absolute}
+.person img{position:absolute}
+.link{position:absolute;text-align:center}
+.lk-title{font-size:38px;font-weight:800;letter-spacing:-.01em}
+.lk-line{position:relative;height:8px;margin:20px 12px 22px;border-radius:4px;background:var(--purple);transform:scaleX(0);transition:transform 1s var(--ease2) .25s}
+.lk-line.l2r{transform-origin:left}
+.r.in .lk-line{transform:scaleX(1)}
+.lk-line::before,.lk-line::after{content:"";position:absolute;top:50%;width:0;height:0;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-top:-13px}
+.lk-line::after{right:-20px;border-left:24px solid var(--purple)}
+.lk-line.both::before{left:-20px;border-right:24px solid var(--purple)}
+.lk-sub{font-size:27px;line-height:1.5;color:var(--muted2);padding:0 20px}
+.bead{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:5px solid var(--purple);opacity:0}
+.r.in .bead{animation:bead 2.4s var(--ease2) infinite}
+.r.in .bead.rev{animation-name:beadrev}
+.r.in .bead:nth-child(2){animation-delay:1.2s}
+.r.in .bead.rev{animation-delay:.6s}.r.in .bead.rev:nth-child(4){animation-delay:1.8s}
+.r.in .bead.alert{animation:bead 2s var(--ease2) 1.2s infinite;background:#ffd9d6;border-color:var(--red)}
+@keyframes bead{0%{transform:translateX(0);opacity:0}12%{opacity:1}82%{opacity:1}100%{transform:translateX(522px);opacity:0}}
+@keyframes beadrev{0%{transform:translateX(522px);opacity:0}12%{opacity:1}82%{opacity:1}100%{transform:translateX(0);opacity:0}}
+.ping{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid var(--purple);opacity:0;pointer-events:none}
+.r.in .ping{animation:ring 2s ease-out infinite}
+.ping.red{border-color:var(--red)}
+@keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.wiggle{transform-origin:50% 10%}
+.tagpill{position:absolute;padding:12px 20px;border-radius:999px;background:var(--ink);color:#fff;font-size:22px;font-weight:700;white-space:nowrap;box-shadow:0 18px 40px -18px rgba(34,21,56,.6)}
+.tagpill.red{background:var(--red)}
+.tagpill.green{background:var(--green)}
+
+/* ---------- S5 demo ---------- */
+.demo-h{position:absolute;left:150px;top:226px;font-size:184px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.demo-sub{position:absolute;left:156px;top:440px;font-size:42px;font-weight:700;color:var(--muted2)}
+.chaps{position:absolute;left:156px;top:560px;display:flex;flex-direction:column;gap:14px}
+.chap{display:flex;align-items:center;gap:18px;font-size:30px;font-weight:700}
+.chap b{display:inline-grid;place-items:center;width:58px;height:44px;border-radius:12px;background:var(--lav);color:var(--purple);font-size:22px;font-weight:800}
+.chap .ct{order:9;font-style:normal;font-size:22px;font-weight:600;color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
+.chap em{font-style:normal;font-weight:500;color:var(--muted);font-size:24px;margin-left:4px}
+.vframe{position:absolute;left:990px;top:300px;width:840px;height:473px;border-radius:30px;overflow:hidden;background:#efe8f7;z-index:5;
+  box-shadow:0 50px 100px -40px rgba(60,30,110,.5),0 0 0 10px rgba(255,255,255,.75);
+  transition:opacity .8s var(--ease),transform 1s var(--ease),left .95s var(--ease2),top .95s var(--ease2),width .95s var(--ease2),height .95s var(--ease2),border-radius .95s var(--ease2),box-shadow .95s var(--ease2)}
+.vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vframe.full{left:0;top:0;width:1920px;height:1080px;border-radius:0;box-shadow:0 0 0 0 rgba(255,255,255,0)}
+.vplay{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 20px 50px -14px rgba(60,30,110,.55);transition:opacity .4s,transform .5s var(--ease)}
+.vplay::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(255,255,255,.9);animation:ring 2.2s ease-out infinite}
+.vplay svg{width:52px;height:52px;margin-left:8px;fill:var(--purple)}
+.vframe.full .vplay{opacity:0;transform:scale(.6)}
+.vframe.full.paused .vplay{opacity:1;transform:none}
+.vbar{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(93,61,147,.18);opacity:0;transition:opacity .5s}
+.vframe.full .vbar{opacity:1}
+.vbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--purple)}
+.vbar s{position:absolute;top:-4px;width:3px;height:16px;background:rgba(255,255,255,.9);border-radius:2px}
+.vdur{position:absolute;right:22px;bottom:20px;padding:8px 14px;border-radius:12px;background:rgba(34,21,56,.75);color:#fff;font-size:20px;font-weight:700;transition:opacity .4s}
+.vframe.full .vdur{opacity:0}
+#stage.video-full .demo-side .r.in{opacity:0;transform:translateX(-60px);transition-delay:0s}
+#stage.video-full .pg,#stage.video-full ~ #progress{opacity:0}
+
+/* ---------- S6 pipeline ---------- */
+.pipe-card{position:absolute;left:80px;top:262px;width:1690px;height:440px;border-radius:30px;background:rgba(241,235,249,.85);border:2px solid #e6dcf5}
+.node{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:16px;background:#e6dcf5;border:2px solid var(--lavb);font-size:25px;font-weight:700;text-align:center;line-height:1.2;color:var(--ink)}
+.node.white{background:#fff;border:3px solid var(--purple)}
+.node.dark{background:var(--purple);border-color:var(--purple);color:#fff}
+.node.dark.in{animation:glow 2.4s ease-in-out 1.6s infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(93,61,147,.0)}50%{box-shadow:0 0 0 14px rgba(93,61,147,.16),0 18px 40px -12px rgba(93,61,147,.6)}}
+.grp{position:absolute;border-radius:22px;background:rgba(255,255,255,.55);border:2px dashed var(--lavb)}
+.grp-t{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:22px;font-weight:800;color:var(--purple);letter-spacing:.02em}
+.wave{display:flex;align-items:center;gap:4px;height:34px}
+.wave i{width:5px;border-radius:3px;background:var(--purple);height:30%;animation:wv 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:-.2s}.wave i:nth-child(3){animation-delay:-.45s}.wave i:nth-child(4){animation-delay:-.7s}.wave i:nth-child(5){animation-delay:-.1s}
+@keyframes wv{0%,100%{height:25%}50%{height:100%}}
+svg.pipe{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;overflow:visible}
+.pipe path{fill:none;stroke-linecap:round}
+.pipe .draw{stroke:#b9a3e0;stroke-width:3.5;stroke-dasharray:1;stroke-dashoffset:1;opacity:1;transform:none;transition:stroke-dashoffset .55s var(--ease2),opacity .3s;transition-delay:calc(var(--d,0) * 1ms)}
+.pipe .draw.in{stroke-dashoffset:0}
+.drops{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+.drop{position:absolute;left:0;top:0;width:30px;height:13px;border-radius:50%;offset-rotate:auto;offset-distance:0%;opacity:0;
+  background:radial-gradient(ellipse at 78% 50%,#fff 0 14%,#7b5bb5 32%,rgba(93,61,147,.55) 62%,rgba(93,61,147,0) 100%);
+  filter:drop-shadow(0 0 6px rgba(123,91,181,.55))}
+.drops.in .drop{animation:dropmove 4.2s cubic-bezier(.45,0,.3,1) infinite,dropfade 4.2s ease-in-out infinite;animation-delay:calc(var(--k) * .8s + 3.6s)}
+@keyframes dropmove{0%{offset-distance:0%}30%,100%{offset-distance:100%}}
+@keyframes dropfade{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1)}24%{opacity:1;transform:scale(1)}30%,100%{opacity:0;transform:scale(.6)}}
+.band2 p{position:absolute;left:0;right:0;width:auto;text-align:center}
+.band2 .big{top:34px;font-size:39px;font-weight:800}
+.band2 .small{top:98px;font-size:24px;color:#e3d8f3}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- S7 results ---------- */
+.rcard h3{position:absolute;left:43px;top:24px;font-size:44px;font-weight:800;letter-spacing:-.02em}
+.auc{position:absolute;left:40px;top:82px;font-size:113px;font-weight:800;letter-spacing:-.04em;color:var(--purple);line-height:1.2}
+.gauge{position:absolute;left:600px;top:34px}
+.gauge .g-fill{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s var(--ease2) .6s}
+.r.in .gauge .g-fill{stroke-dashoffset:.2}
+.gauge .needle{transform-box:view-box;transform-origin:130px 128px;transform:rotate(-90deg);transition:transform 1.8s var(--spring) .6s}
+.r.in .gauge .needle{transform:rotate(54deg)}
+.gauge text{font:600 17px Inter,sans-serif;fill:var(--muted)}
+.blist{position:absolute;left:43px;top:96px;list-style:none;display:flex;flex-direction:column;gap:12px}
+.blist li{display:flex;align-items:center;gap:16px;font-size:29px;color:var(--muted2);font-weight:500;opacity:0;transform:translateX(-20px);transition:opacity .6s var(--ease),transform .7s var(--ease)}
+.blist li .ico{width:38px;height:38px;flex:none}
+.blist li .ico svg{width:22px;height:22px;stroke-width:2.4}
+.r.in .blist li{opacity:1;transform:none}
+.r.in .blist li:nth-child(1){transition-delay:.35s}.r.in .blist li:nth-child(2){transition-delay:.55s}.r.in .blist li:nth-child(3){transition-delay:.75s}
+.blist.tight{top:88px;gap:8px}
+
+/* ---------- S8 thanks ---------- */
+.thx{position:absolute;left:92px;top:170px;font-size:162px;font-weight:800;letter-spacing:-.035em;color:var(--purple);line-height:1.2}
+.uline.r{position:absolute;left:119px;top:376px;width:253px;height:6px;border-radius:3px;background:#3b2c66;transform-origin:left;transform:scaleX(0);opacity:1;transition:transform 1s var(--ease2)}
+.uline.r.in{transform:scaleX(1);transition-delay:1.1s}
+.logo-wrap{position:absolute;left:1121px;top:363px;width:621px;height:609px}
+.logo-wrap img{width:100%;height:100%;clip-path:circle(0% at 50% 62%);transition:clip-path 1.6s var(--ease2) .3s}
+.logo-wrap.in img{clip-path:circle(75% at 50% 62%);animation:beat 2.6s ease-in-out 2.2s infinite}
+@keyframes beat{0%,48%,100%{transform:scale(1)}8%{transform:scale(1.05)}16%{transform:scale(1)}24%{transform:scale(1.035)}}
+.team h4{font-size:38px;font-weight:800;margin-bottom:8px}
+.team p{font-size:36px;font-weight:500;line-height:1.4;color:var(--muted2)}
+
+/* ---------- chrome: progress / hud / help ---------- */
+#progress{position:fixed;left:0;bottom:0;height:5px;width:100%;background:transparent;z-index:20;transition:opacity .5s;pointer-events:none}
+#progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#9d7fd6,var(--purple));transition:width .8s var(--ease);border-radius:0 3px 3px 0}
+#hud{position:fixed;left:18px;bottom:18px;z-index:30;display:none;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(34,21,56,.86);color:#fff;font:600 16px Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#hud.on{display:flex}
+#hud .bar{width:140px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+#hud .bar i{display:block;height:100%;width:0;background:#b79cf0}
+#hud.over .bar i{background:#ff7a6e}
+#help{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(34,21,56,.55);backdrop-filter:blur(6px)}
+#help.on{display:grid}
+#help .box{background:#fff;border-radius:24px;padding:36px 44px;min-width:560px;box-shadow:0 40px 90px -30px rgba(0,0,0,.5)}
+#help h3{font-size:26px;margin-bottom:18px;color:var(--purple)}
+#help table{border-collapse:collapse;font-size:18px}
+#help td{padding:7px 14px 7px 0;color:var(--muted2)}
+#help kbd{display:inline-block;min-width:30px;padding:4px 9px;border-radius:8px;background:var(--lav2);border:1px solid var(--lav);font:700 15px Inter,sans-serif;color:var(--ink);text-align:center;margin-right:4px}
+#black{position:fixed;inset:0;z-index:50;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}
+#black.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.blob i,.floaty,.bob{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg">
+    <div class="blob b1"><i></i></div>
+    <div class="blob b2"><i></i></div>
+    <div class="blob b3"><i></i></div>
+  </div>
+
+  <!-- ===================== 1. TITLE ===================== -->
+  <section class="slide" data-title="Grandly" data-time="12"
+    data-notes="Grandly — aplikacja, która daje seniorom niezależność, a ich rodzinom spokój. Krótko się przedstawiamy i przechodzimy do problemu.">
+    <h1 class="hero split" data-a="blur" data-d0="100" data-dd="55">Grandly</h1>
+    <p class="tag r" style="--d:650">Niezależność dla seniorów,<br>spokój dla rodzin.</p>
+    <p class="authors r" data-a="fade" style="--d:1000">Alicja Bonar, Anna Kępowicz,<br>Alicja Rembisz, Zofia Różańska</p>
+
+    <div class="hand-wrap r" data-a="right" style="--d:250">
+      <div class="floaty">
+        <img class="hand" src="assets/hand.png" alt="">
+        <div class="screen">
+          <div class="splash"><img src="assets/logo.png" alt=""><b>Grandly</b></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================== 2. SENIORS ALONE ===================== -->
+  <section class="slide" data-title="Seniorzy mieszkają sami" data-time="28" data-pg
+    data-notes="W Polsce ok. 1,3 mln gospodarstw domowych (dokładnie 1 285,6 tys.) tworzy wyłącznie jedna osoba 65+. [klik] To co czwarte gospodarstwo, w którym mieszka senior (1 285,6 tys. z 5 148,8 tys.). Nikt na co dzień nie zauważy zmian ani nie pomoże przy telefonie.">
+    <h2 class="title r" data-a="left">Seniorzy mieszkają sami</h2>
+
+    <div class="card r" style="left:80px;top:220px;width:860px;height:746px;--d:200">
+      <div class="stat"><span class="num" data-count="1.3" data-dec="1" data-pre="~" data-dur="1600">~1,3</span><span class="unit">mln</span></div>
+      <p class="desc" style="top:395px">gospodarstw domowych tworzy wyłącznie jedna osoba&nbsp;65+</p>
+      <p class="src">Źródło: GUS, NSP 2021 „Starzenie się ludności Polski”</p>
+    </div>
+
+    <div class="card r" data-s="1" style="left:980px;top:220px;width:860px;height:746px;--d:0">
+      <div class="stat"><span class="num" data-count="1" data-dur="600">1</span><span class="unit">na 4</span></div>
+      <div class="ppl"><i class="pp on" style="--k:0"><svg viewBox="0 0 64 96"><circle cx="32" cy="18" r="15"/><path d="M6 92V60a26 26 0 0 1 52 0v32z"/></svg></i><i class="pp" style="--k:1"><svg viewBox="0 0 64 96"><circle cx="32" cy="18" r="15"/><path d="M6 92V60a26 26 0 0 1 52 0v32z"/></svg></i><i class="pp" style="--k:2"><svg viewBox="0 0 64 96"><circle cx="32" cy="18" r="15"/><path d="M6 92V60a26 26 0 0 1 52 0v32z"/></svg></i><i class="pp" style="--k:3"><svg viewBox="0 0 64 96"><circle cx="32" cy="18" r="15"/><path d="M6 92V60a26 26 0 0 1 52 0v32z"/></svg></i></div>
+      <p class="desc" style="top:470px">gospodarstwa z osobą 65+ to senior mieszkający zupełnie sam</p>
+      <p class="src">Źródło: GUS, NSP 2021 „Starzenie się ludności Polski”</p>
+    </div>
+  </section>
+
+  <!-- ===================== 3. PROBLEMS ===================== -->
+  <section class="slide" data-title="Trzy bariery" data-time="28" data-pg
+    data-notes="Trzy bariery: [klik] brak dostępności — smartfony są za trudne; [klik] brak bieżącej obserwacji — gdy senior mieszka sam, nikt na bieżąco nie zauważa niepokojących zmian w jego codziennym funkcjonowaniu; [klik] brak zdalnego wsparcia — w razie trudności z obsługą telefonu rodzina nie może zdalnie ustawić przypomnień ani planu dnia. [klik] Wniosek: brakuje jednego systemu, który łączy to wszystko.">
+    <h2 class="title r" data-a="left">Co oznacza mieszkanie w pojedynkę?</h2>
+
+    <div class="card pcard r" style="left:80px;top:232px;width:560px;height:466px;--d:0">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><circle cx="9.5" cy="7.5" r=".6"/><circle cx="12" cy="7.5" r=".6"/><circle cx="14.5" cy="7.5" r=".6"/></svg></span>
+      <h3>Brak dostępności</h3>
+      <p>Smartfony nie są dla każdego: małe przyciski, gesty, ukryte ustawienia.</p>
+    </div>
+    <div class="card pcard r" data-s="1" style="left:680px;top:232px;width:560px;height:466px;--d:0">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></span>
+      <h3>Brak bieżącej obserwacji</h3>
+      <p>Gdy senior mieszka sam, nikt na bieżąco nie zauważa niepokojących zmian w jego codziennym funkcjonowaniu.</p>
+    </div>
+    <div class="card pcard r" data-s="2" style="left:1280px;top:232px;width:560px;height:466px;--d:0">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></span>
+      <h3>Brak zdalnego wsparcia</h3>
+      <p>W razie trudności z obsługą telefonu rodzina nie ma możliwości zdalnego ustawienia przypomnień czy planu dnia.</p>
+    </div>
+
+    <div class="band r" data-s="3" data-a="wipe" style="left:80px;top:732px;width:1760px;height:220px">
+      <p>Brakuje jednego systemu łączącego <span class="hl h1">bezpieczny interfejs dla seniora</span>, <span class="hl h2">zdalną opiekę</span> i <span class="hl h3">śledzenie zmian poznawczych</span></p>
+    </div>
+  </section>
+
+  <!-- ===================== 4. CONNECTION ===================== -->
+  <section class="slide" data-title="Połączenie seniora z opiekunem" data-time="28" data-pg
+    data-notes="Grandly łączy seniora z opiekunem. Przypomnienia i wydarzenia tworzą obie strony, senior je odhacza, opiekun to widzi. [klik] W drugą stronę płyną alerty i potwierdzenia: SOS, pominięte leki — opiekun dostaje powiadomienie push.">
+    <h2 class="title r" data-a="left">Połączenie seniora z opiekunem</h2>
+
+    <div class="person r" data-a="left" style="left:80px;top:320px;width:540px;height:670px;--d:200">
+      <img src="assets/senior.png" alt="" style="left:27px;top:30px;width:486px;height:620px">
+      <span class="ping" style="left:438px;top:174px;animation-delay:.2s"></span>
+    </div>
+    <div class="person r" data-a="right" style="left:1380px;top:205px;width:430px;height:785px;--d:350">
+      <img src="assets/opiekun.png" alt="" style="left:33px;top:30px;width:364px;height:740px">
+    </div>
+
+    <div class="link r" data-a="fade" style="left:679px;top:350px;width:570px;--d:350">
+      <div class="lk-title">Przypomnienia i wydarzenia</div>
+      <div class="lk-line both"><span class="bead"></span></div>
+      <div class="lk-sub">Tworzone przez obie strony · odhaczane przez seniora · widoczne dla opiekuna</div>
+    </div>
+
+    <div class="link r" data-s="1" data-a="fade" style="left:679px;top:752px;width:570px">
+      <div class="lk-title">Alerty i potwierdzenia</div>
+      <div class="lk-line l2r"><span class="bead alert"></span></div>
+      <div class="lk-sub" style="white-space:nowrap;padding:0">SOS · pominięte leki · powiadomienie push</div>
+    </div>
+    <div class="r" data-s="1" data-a="fade" style="position:absolute;left:0;top:0">
+      <span class="ping red" style="left:1474px;top:383px;animation-delay:2.8s"></span>
+    </div>
+  </section>
+
+  <!-- ===================== 5. DEMO ===================== -->
+  <section class="slide s-demo" data-title="Demo" data-time="78" data-hook="demo" data-steps="1"
+    data-notes="[klik] uruchamia film. Spacja/K — pauza, J/L — ±5 s. Kolejność: Senior w centrum · Tryb SOS · Przypomnienia i opieka · Kartki od AI · Ćwiczenia głosowe. Po filmie [klik] → Analiza głosu.">
+    <div class="demo-side">
+      <h2 class="demo-h split" data-a="blur" data-d0="50" data-dd="60">Demo</h2>
+      <p class="demo-sub r" style="--d:400">aplikacja seniora i panel opiekuna</p>
+      <div class="chaps">
+        <div class="chap r" data-a="left" style="--d:650"><b>01</b>Senior w centrum</div>
+        <div class="chap r" data-a="left" style="--d:750"><b>02</b>Tryb SOS</div>
+        <div class="chap r" data-a="left" style="--d:850"><b>03</b>Przypomnienia i opieka</div>
+        <div class="chap r" data-a="left" style="--d:950"><b>04</b>Kartki od AI</div>
+        <div class="chap r" data-a="left" style="--d:1050"><b>05</b>Ćwiczenia głosowe</div>
+      </div>
+    </div>
+    <div class="vframe r paused" data-a="zoom" id="vframe">
+      <video id="video" src="assets/grandly-video.mp4" poster="assets/poster.jpg" preload="auto" muted playsinline></video>
+      <div class="vplay"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+      <div class="vbar"><i></i></div>
+    </div>
+  </section>
+
+  <!-- ===================== 6. VOICE ===================== -->
+  <section class="slide" data-title="Analiza głosu" data-time="28" data-pg
+    data-notes="Moduł ML: senior wykonuje 3 krótkie zadania mowy. Wyciągamy 3 grupy cech — tekst, tempo i pauzy, głos — trzy modele MLP, a meta-model łączy wyniki i trafiają one do aplikacji. [klik] Trenowaliśmy na zbiorze PROCESS-2: 400 mówców, 1200 nagrań.">
+    <h2 class="title r" data-a="left">Analiza głosu</h2>
+    <div class="pipe-card r" data-a="fade" style="--d:100"></div>
+
+    <div class="node white r" data-a="pop" style="left:118px;top:448px;width:220px;height:74px;--d:300"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>3 testy</div>
+
+    <div class="grp r" data-a="zoom" style="left:398px;top:288px;width:262px;height:394px;--d:850"><div class="grp-t">3 CECHY</div></div>
+    <div class="node r" data-a="pop" style="left:418px;top:348px;width:222px;height:66px;--d:1000">Tekst</div>
+    <div class="node r" data-a="pop" style="left:418px;top:452px;width:222px;height:66px;--d:1100">Tempo i pauzy</div>
+    <div class="node r" data-a="pop" style="left:418px;top:556px;width:222px;height:66px;--d:1200">Głos</div>
+
+    <div class="node r" data-a="pop" style="left:810px;top:448px;width:240px;height:74px;--d:1750">Modele (MLP)</div>
+    <div class="node r" data-a="pop" style="left:1194px;top:448px;width:220px;height:74px;--d:2150">Meta-model</div>
+    <div class="node dark r" data-a="pop" style="left:1558px;top:448px;width:186px;height:74px;--d:2550">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Aplikacja</div>
+
+    <svg class="pipe" viewBox="0 0 1920 1080">
+      <path class="draw r" data-a="none" pathLength="1" style="--d:650" d="M338 485 L392 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 381 C730 381 714 485 804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 485 L804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1400" d="M640 589 C730 589 714 485 804 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:1950" d="M1050 485 L1188 485"/>
+      <path class="draw r" data-a="none" pathLength="1" style="--d:2350" d="M1414 485 L1552 485"/>
+    </svg>
+    <div class="drops r" data-a="fade" style="--d:3300">
+      <i class="drop" style="--k:0;offset-path:path('M338 485 L392 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 381 C730 381 714 485 804 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 485 L804 485')"></i>
+      <i class="drop" style="--k:1;offset-path:path('M640 589 C730 589 714 485 804 485')"></i>
+      <i class="drop" style="--k:2;offset-path:path('M1050 485 L1188 485')"></i>
+      <i class="drop" style="--k:3;offset-path:path('M1414 485 L1552 485')"></i>
+    </div>
+
+    <div class="band band2 r" data-s="1" data-a="wipe" style="left:80px;top:790px;width:1690px;height:164px">
+      <p class="big">Zbiór PROCESS-2 · <span class="num" data-count="400" data-dur="1400">400</span> mówców · <span class="num" data-count="3" data-dur="900">3</span> zadania mowy · <span class="num" data-count="1200" data-dur="1800">1200</span> nagrań</p>
+      <p class="small">Źródło: PROCESS-2 - A Benchmark Speech Corpus for Early Cognitive Impairment Detection, arXiv:2605.14888</p>
+    </div>
+  </section>
+
+  <!-- ===================== 7. RESULTS ===================== -->
+  <section class="slide" data-title="Wyniki" data-time="26" data-pg
+    data-notes="Model głosowy osiąga 0,81 AUC (0,5 to zgadywanie, 1,0 to ideał). [klik] Prywatność: nagrania usuwane po analizie, zgodę można wycofać w każdej chwili. [klik] Całość to jeden system: aplikacja Android dla seniora działająca offline, panel webowy opiekuna z alertami push i backend w FastAPI.">
+    <h2 class="title r" data-a="left">Wyniki</h2>
+
+    <div class="card rcard r" style="left:80px;top:200px;width:898px;height:243px;--d:200">
+      <h3>Model głosowy</h3>
+      <div class="auc"><span class="num" data-count="0.81" data-dec="2" data-dur="1800">0,81</span> AUC</div>
+      <svg class="gauge" width="260" height="170" viewBox="0 0 260 170">
+        <path d="M22 128 A108 108 0 0 1 238 128" stroke="#e6dcf5" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <path class="g-fill" pathLength="1" d="M22 128 A108 108 0 0 1 238 128" stroke="#5d3d93" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <g class="needle"><line x1="130" y1="128" x2="130" y2="46" stroke="#221538" stroke-width="6" stroke-linecap="round"/><circle cx="130" cy="128" r="11" fill="#221538"/></g>
+        <text x="22" y="162" text-anchor="middle">0,5</text><text x="238" y="162" text-anchor="middle">1,0</text>
+      </svg>
+    </div>
+
+    <div class="card rcard r" data-s="1" style="left:80px;top:462px;width:898px;height:243px">
+      <h3>Prywatność danych</h3>
+      <ul class="blist">
+        <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg></span>Nagrania usuwane po analizie</li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span>Zgodę można wycofać w każdej chwili</li>
+      </ul>
+    </div>
+
+    <div class="card rcard r" data-s="2" style="left:80px;top:723px;width:898px;height:243px">
+      <h3>Jeden system</h3>
+      <ul class="blist tight">
+        <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>Aplikacja Android dla seniora · działa offline</li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>Panel webowy opiekuna · alerty push</li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg></span>Backend w FastAPI</li>
+      </ul>
+    </div>
+
+    <div class="person r" data-a="right" style="left:1100px;top:200px;width:740px;height:766px;--d:350">
+      <img src="assets/senior.png" alt="" style="left:127px;top:71px;width:486px;height:620px">
+    </div>
+  </section>
+
+  <!-- ===================== 8. THANKS ===================== -->
+  <section class="slide" data-title="Dziękujemy" data-time="12"
+    data-notes="Dziękujemy za uwagę! Zapraszamy do pytań.">
+    <h2 class="thx split" data-a="blur" data-d0="80" data-dd="55">Dziękujemy</h2>
+    <div class="uline r" data-a="none"></div>
+    <div class="logo-wrap r" data-a="zoom" style="--d:300"><img src="assets/logo.png" alt="Logo Grandly"></div>
+    <div class="team r" style="left:110px;top:728px;position:absolute;--d:900">
+      <h4>Zespół</h4>
+      <p>Alicja Bonar · Anna Kępowicz<br>Alicja Rembisz · Zofia Różańska</p>
+    </div>
+    <div class="team r" style="left:110px;top:905px;position:absolute;--d:1100">
+      <h4>Opiekun</h4>
+      <p>mgr inż. Katarzyna Białas</p>
+    </div>
+  </section>
+</div>
+
+<div id="progress"><i></i></div>
+<div id="hud"><span id="hud-t">0:00</span><span class="bar"><i></i></span><span id="hud-s">1/8</span></div>
+<div id="help"><div class="box">
+  <h3>Sterowanie</h3>
+  <table>
+    <tr><td><kbd>→</kbd><kbd>Spacja</kbd><kbd>PgDn</kbd> / klik</td><td>następny krok</td></tr>
+    <tr><td><kbd>←</kbd><kbd>PgUp</kbd> / prawy klik</td><td>poprzedni krok</td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>cały slajd dalej / wstecz</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>8</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>skok do slajdu</td></tr>
+    <tr><td><kbd>F</kbd></td><td>pełny ekran</td></tr>
+    <tr><td><kbd>P</kbd></td><td>uruchom film demo (na filmie: pauza / wznów)</td></tr>
+    <tr><td><kbd>R</kbd></td><td>film demo od początku</td></tr>
+    <tr><td><kbd>T</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd> / <kbd>S</kbd></td><td>pokaż timer / zeruj / pauza timera</td></tr>
+    <tr><td><kbd>B</kbd> / <kbd>.</kbd></td><td>wygaś ekran</td></tr>
+    <tr><td>Film: <kbd>Spacja</kbd>/<kbd>K</kbd>, <kbd>J</kbd>/<kbd>L</kbd></td><td>pauza · −5 s / +5 s</td></tr>
+    <tr><td><kbd>H</kbd> / <kbd>Esc</kbd></td><td>ta pomoc</td></tr>
+  </table>
+</div></div>
+<div id="black"></div>
+
+<script>
+(() => {
+'use strict';
+const TOTAL_MS = 4 * 60 * 1000;
+
+
+const stage = document.getElementById('stage');
+const slides = [...stage.querySelectorAll('.slide')];
+const N = slides.length;
+
+/* ---------- prep: split text, page numbers, ticks, hearts ---------- */
+document.querySelectorAll('.split').forEach(el => {
+  const base = +(el.dataset.d0 || 0), dd = +(el.dataset.dd || 45), a = el.dataset.a || 'up', s = el.dataset.s;
+  const txt = el.textContent.trim(); el.textContent = ''; el.setAttribute('aria-label', txt);
+  [...txt].forEach((c, i) => {
+    const sp = document.createElement('span');
+    sp.className = 'r ch'; sp.dataset.a = a; if (s) sp.dataset.s = s;
+    sp.style.setProperty('--d', base + i * dd);
+    sp.textContent = c; el.appendChild(sp);
+  });
+});
+slides.forEach((s, i) => {
+  if (s.hasAttribute('data-pg')) {
+    const pg = document.createElement('div');
+    pg.className = 'pg r'; pg.dataset.a = 'fade'; pg.style.setProperty('--d', 700);
+    pg.textContent = `${i + 1} / ${N}`; s.appendChild(pg);
+  }
+});
+document.querySelectorAll('.ticks').forEach(t => {
+  const n = parseFloat(t.dataset.ticks), bar = t.parentElement;
+  for (let k = 1; k < n; k++) {
+    const d = document.createElement('i'); d.className = 'tl-tick';
+    d.style.left = (k / n * 100) + '%'; bar.appendChild(d);
+  }
+});
+
+const maxSteps = slides.map(s => Math.max(+(s.dataset.steps || 0), ...[...s.querySelectorAll('[data-s]')].map(e => +e.dataset.s)));
+
+/* ---------- scaling ---------- */
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${k})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- count-up ---------- */
+const fmt = (el, v) => {
+  const dec = +(el.dataset.dec || 0);
+  let t = v.toFixed(dec).replace('.', ',');
+  if (el.dataset.sep) t = t.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (el.dataset.pre || '') + t + (el.dataset.suf || '');
+};
+function countUp(el, delay) {
+  cancelAnimationFrame(el._raf);
+  const to = parseFloat(el.dataset.count), dur = +(el.dataset.dur || 1400);
+  el.textContent = fmt(el, 0);
+  const t0 = performance.now() + delay;
+  const tick = now => {
+    let p = Math.min(1, Math.max(0, (now - t0) / dur));
+    p = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(el, to * p);
+    if (p < 1) el._raf = requestAnimationFrame(tick);
+  };
+  el._raf = requestAnimationFrame(tick);
+}
+function countsIn(e, instant) {
+  const list = e.matches('[data-count]') ? [e] : [...e.querySelectorAll('[data-count]')];
+  if (!list.length) return;
+  const d = parseFloat(getComputedStyle(e).getPropertyValue('--d')) || 0;
+  list.forEach(c => instant ? (cancelAnimationFrame(c._raf), c.textContent = fmt(c, parseFloat(c.dataset.count))) : countUp(c, d + 250));
+}
+
+/* ---------- engine ---------- */
+let cur = -1, step = 0, enterT = 0;
+function setIn(sl, st, instant) {
+  sl.querySelectorAll('.r').forEach(e => {
+    const want = +(e.dataset.s || 0) <= st, has = e.classList.contains('in');
+    if (want && !has) { e.classList.add('in'); countsIn(e, instant); }
+    else if (!want && has) e.classList.remove('in');
+  });
+}
+function resetSlide(sl) {
+  sl.classList.add('noanim');
+  sl.querySelectorAll('.r.in').forEach(e => e.classList.remove('in'));
+  void sl.offsetWidth;
+  sl.classList.remove('noanim');
+}
+function go(i, st = 0) {
+  i = Math.max(0, Math.min(N - 1, i));
+  st = Math.max(0, Math.min(maxSteps[i], st));
+  if (i === cur) {
+    if (st === step) return;
+    const prev = step; step = st;
+    setIn(slides[i], st, false);
+    hook(i, 'step', st, prev);
+  } else {
+    const old = slides[cur], back = i < cur;
+    if (old) {
+      hook(cur, 'leave');
+      old.classList.add('leaving'); old.classList.toggle('back', back);
+      clearTimeout(old._t);
+      old._t = setTimeout(() => { old.classList.remove('active', 'leaving', 'back'); resetSlide(old); hook(slides.indexOf(old), 'hidden'); }, 700);
+    }
+    const nw = slides[i];
+    clearTimeout(nw._t); nw.classList.remove('leaving', 'back');
+    resetSlide(nw); nw.classList.add('active');
+    cur = i; step = st; stage.dataset.i = i;
+    clearTimeout(enterT);
+    enterT = setTimeout(() => { if (cur !== i) return; setIn(nw, step, false); hook(i, 'enter', step); }, old ? 260 : 60);
+  }
+  try { history.replaceState(null, '', '#' + (cur + 1) + (step ? '.' + step : '')); } catch (e) {}
+  ui();
+}
+function next() { tStart(); if (step < maxSteps[cur]) go(cur, step + 1); else if (cur < N - 1) go(cur + 1, 0); }
+function prev() { if (step > 0) go(cur, step - 1); else if (cur > 0) go(cur - 1, maxSteps[cur - 1]); }
+
+/* ---------- hooks (video) ---------- */
+const vframe = document.getElementById('vframe'), video = document.getElementById('video');
+const vbar = vframe.querySelector('.vbar i');
+const CHAPTERS = [...document.querySelectorAll('.chap[data-t]')].map(c => ({ t: +c.dataset.t, name: c.childNodes[2].textContent.trim() }));
+function placeChapters() {
+  const d = video.duration || 71;
+  CHAPTERS.slice(1).forEach(({ t }) => { const s = document.createElement('s'); s.style.left = (t / d * 100) + '%'; vframe.querySelector('.vbar').appendChild(s); });
+}
+video.addEventListener('loadedmetadata', placeChapters, { once: true });
+let vRaf = 0;
+function vLoop() { vbar.style.width = (video.currentTime / (video.duration || 1) * 100) + '%'; vRaf = requestAnimationFrame(vLoop); }
+video.addEventListener('play', () => { vframe.classList.remove('paused'); cancelAnimationFrame(vRaf); vLoop(); });
+video.addEventListener('pause', () => { vframe.classList.add('paused'); cancelAnimationFrame(vRaf); });
+video.addEventListener('ended', () => { vframe.classList.add('paused'); vbar.style.width = '100%'; });
+function videoFull(on, autoplay = true) {
+  vframe.classList.toggle('full', on);
+  stage.classList.toggle('video-full', on);
+  document.getElementById('progress').style.opacity = on ? 0 : '';
+  if (on && autoplay) { if (video.ended) videoRewind(); setTimeout(() => { if (vframe.classList.contains('full')) video.play().catch(() => {}); }, 450); }
+  else if (!on) video.pause();
+}
+function videoRewind() {
+  // some local servers don't support seeking (no HTTP Range) - then reload the file from the start
+  video.currentTime = 0;
+  if (video.currentTime > 0.5 || video.ended) video.load();
+}
+function videoToggle() { if (video.paused) video.play().catch(() => {}); else video.pause(); }
+const HOOKS = {
+  demo: {
+    enter: (st) => { if (st >= 1) videoFull(true, !video.ended); },
+    step: (st) => videoFull(st >= 1),
+    leave: () => { video.pause(); stage.classList.remove('video-full'); document.getElementById('progress').style.opacity = ''; },
+    hidden: () => { if (cur !== slides.findIndex(s => s.dataset.hook === 'demo')) vframe.classList.remove('full'); }
+  }
+};
+function hook(i, name, ...a) {
+  const h = HOOKS[slides[i] && slides[i].dataset.hook];
+  if (h && h[name]) h[name](...a);
+}
+const demoIdx = slides.findIndex(s => s.dataset.hook === 'demo');
+const onVideo = () => cur === demoIdx && step >= 1;
+
+/* ---------- timer ---------- */
+let tAcc = 0, tRun = 0, slideT0 = 0;
+const elapsed = () => tAcc + (tRun ? performance.now() - tRun : 0);
+function tStart() { if (!tRun && tAcc === 0) tRun = performance.now(); }
+function tToggle() { if (tRun) { tAcc += performance.now() - tRun; tRun = 0; } else tRun = performance.now(); }
+function tReset() { tAcc = 0; tRun = 0; slideT0 = 0; }
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let lastCur = -1;
+
+/* ---------- ui ---------- */
+const hud = document.getElementById('hud');
+function ui() {
+  if (cur !== lastCur) { slideT0 = elapsed(); lastCur = cur; }
+  const f = (cur + (step + 1) / (maxSteps[cur] + 1)) / N;
+  document.querySelector('#progress i').style.width = (f * 100) + '%';
+  document.getElementById('hud-s').textContent = (cur + 1) + '/' + N;
+}
+setInterval(() => {
+  const e = elapsed();
+  document.getElementById('hud-t').textContent = mmss(e) + ' / 4:00';
+  hud.querySelector('.bar i').style.width = Math.min(100, e / TOTAL_MS * 100) + '%';
+  hud.classList.toggle('over', e > TOTAL_MS);
+}, 250);
+
+/* ---------- input ---------- */
+const black = document.getElementById('black'), help = document.getElementById('help');
+function onKey(e) {
+  const k = e.key;
+  if (help.classList.contains('on') && k !== 'h' && k !== 'H' && k !== '?') { if (k === 'Escape') help.classList.remove('on'); return; }
+  if (onVideo()) {
+    if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); videoToggle(); return; }
+    if (k === 'j' || k === 'J') { video.currentTime = Math.max(0, video.currentTime - 5); return; }
+    if (k === 'l' || k === 'L') { video.currentTime = Math.min(video.duration || 71, video.currentTime + 5); return; }
+    if (/^[1-9]$/.test(k) && +k <= CHAPTERS.length) { video.currentTime = CHAPTERS[+k - 1].t; return; }
+  }
+  if (black.classList.contains('on') && !['b', 'B', '.', 'Escape'].includes(k)) { black.classList.remove('on'); return; }
+  switch (k) {
+    case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': case 'ArrowDown':
+      e.preventDefault(); if (e.shiftKey) { tStart(); go(cur + 1, 0); } else next(); break;
+    case 'ArrowLeft': case 'PageUp': case 'Backspace': case 'ArrowUp':
+      e.preventDefault(); if (e.shiftKey) go(cur - 1, 0); else prev(); break;
+    case 'Home': go(0, 0); break;
+    case 'End': go(N - 1, 0); break;
+    case 'f': case 'F':
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); break;
+    case 'b': case 'B': case '.': black.classList.toggle('on'); break;
+    case 'p': case 'P':
+      if (onVideo()) { videoToggle(); break; }
+      if (video.ended) videoRewind();
+      tStart(); if (cur === demoIdx) go(cur, 1); else go(demoIdx, 1); break;
+    case 't': case 'T': hud.classList.toggle('on'); break;
+    case 'r': case 'R':
+      if (e.shiftKey) { tReset(); break; }
+      videoRewind(); tStart();
+      if (onVideo()) { video.play().catch(() => {}); break; }
+      go(demoIdx, 1); break;
+    case 's': case 'S': tToggle(); break;
+    case 'h': case 'H': case '?': help.classList.toggle('on'); break;
+    case 'Escape': help.classList.remove('on'); break;
+    default:
+      if (/^[1-9]$/.test(k) && +k <= N) { tStart(); go(+k - 1, 0); }
+  }
+}
+addEventListener('keydown', onKey);
+stage.addEventListener('click', e => {
+  if (onVideo() && e.target.closest('#vframe')) { videoToggle(); return; }
+  next();
+});
+addEventListener('contextmenu', e => { e.preventDefault(); prev(); });
+let tx = null;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+addEventListener('touchend', e => {
+  if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+});
+let idleT = 0;
+addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2200); });
+
+/* ---------- boot ---------- */
+const startFonts = document.fonts ? document.fonts.ready : Promise.resolve();
+startFonts.then(() => {
+  const m = /^#(\d+)(?:\.(\d+))?/.exec(location.hash);
+  go(m ? +m[1] - 1 : 0, m && m[2] ? +m[2] : 0);
+});
+
+/* ======================================================= */
+})();
+
+</script>
+</body>
+</html>

@@ -61,11 +61,17 @@ services:
       AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
       AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
 
+      # Profile photos: the photo_data volume (local) or a container in the same storage account
+      PHOTO_STORAGE_BACKEND: ${PHOTO_STORAGE_BACKEND:-local}
+      PHOTO_STORAGE_CONTAINER: ${PHOTO_STORAGE_CONTAINER:-profile-photos}
+
     volumes:
       # FIREBASE_CREDENTIALS_PATH in .env is the path on the host
       - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in .env}:/run/secrets/firebase-credentials.json:ro
       # Voice exercise recordings until they are processed (VOICE_STORAGE_DIR)
       - voice_data:/data/voice
+      # Profile photos (PHOTO_STORAGE_DIR)
+      - photo_data:/data/photos
 
     ports:
       - "8000:8000"
@@ -143,20 +149,18 @@ services:
       AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
       AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
 
-      # Whisper precision: int16 (default) or int8 when memory is short
+      # Whisper precision: int16 (default here), int8, or auto (voice_worker/machine.py, as on the server)
       VOICE_ASR_COMPUTE_TYPE: ${VOICE_ASR_COMPUTE_TYPE:-int16}
 
     volumes:
       - voice_data:/data/voice
       # Whisper, the aligner and the embeddings (~4.5 GB)
       - voice_models:/cache/models
-
-    # The limits of the 8 GB VM (the rest is for the database, the API and the system).
-    # Loading Whisper int16 takes ~6.8 GB for a few seconds: that part goes to swap
-    mem_limit: 6g
-    memswap_limit: 8g
+    # No memory limit in development; the server's limit (7g) is in docker-compose.prod.yml. Loading Whisper
+    # int16 peaks at ~6.2 GB for a few seconds (measured on the VM)
 
 volumes:
   pgdata:
   voice_data:
+  photo_data:
   voice_models:

@@ -1,12 +1,20 @@
 package pl.zpi.seniorassistant.data.repository
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Telephony
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
 import pl.zpi.seniorassistant.core.utils.PhoneUtils
 import pl.zpi.seniorassistant.data.model.SmsMessage
+import pl.zpi.seniorassistant.data.sms.SystemSms
 import javax.inject.Inject
 
 class SmsRepository @Inject constructor(
@@ -97,5 +105,21 @@ class SmsRepository @Inject constructor(
             }
         }
         return@withContext (messages + mmsRepository.getMessagesForNumber(phoneNumber)).sortedBy { it.timestamp }
+    }
+
+    fun sendSms(phoneNumber: String, body: String) {
+        SystemSms.send(context, phoneNumber, body)
+        SystemSms.saveSent(context, phoneNumber, body)
+    }
+
+    fun observeMessageChanges(): Flow<Unit> = callbackFlow {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        context.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
+        context.contentResolver.registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer)
+        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
     }
 }

@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.data.repository
 
+import pl.zpi.seniorassistant.data.model.VoiceAvailability
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,8 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.feature.voice.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
-import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
+import pl.zpi.seniorassistant.data.repository.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -41,7 +41,7 @@ class VoiceReminderRepositoryTest {
         VoiceReminderRepository(context, clockAt(date), voiceRepository, session)
 
     private fun availability(available: Boolean, reason: String? = null) =
-        VoiceAvailabilityDto(available, reason, null, null)
+        VoiceAvailability(available, reason, null, null)
 
     @Before
     fun setUp() {

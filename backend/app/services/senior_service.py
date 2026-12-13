@@ -14,6 +14,7 @@ from app.core.security import senior_firebase_uid
 from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.senior import SeniorCreate, SeniorUpdate
+from app.services.photo_storage import PhotoOwner, delete_photos
 from app.services.voice_storage import delete_senior_recordings
 
 logger = logging.getLogger(__name__)
@@ -164,7 +165,7 @@ async def create_senior(
 
 
 # Fields that can be cleared with null in PATCH (null = feature turned off)
-NULLABLE_FIELDS = {"wake_up_alert_time", "sex"}
+NULLABLE_FIELDS = {"wake_up_alert_time"}
 
 # What the senior's phone may change; wake_up_alert_time is the caregiver's alert setting
 SENIOR_EDITABLE_FIELDS = {"first_name", "last_name", "timezone"}
@@ -304,6 +305,7 @@ async def delete_senior(
         )
         raise
 
-    # The voice recordings are files, not rows; after the commit, so a failure here
-    # leaves only files without any data
+    # The voice recordings and the photo are files, not rows; after the commit, so a failure
+    # here leaves only files without any data
     await delete_senior_recordings(senior_id)
+    await delete_photos(PhotoOwner.SENIOR, [senior_id])

@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.WakeUpRequestDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.WakeUpRequestDto
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate

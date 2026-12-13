@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.SeniorActionCard
+import pl.zpi.seniorassistant.ui.designsystem.SeniorActionCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import pl.zpi.seniorassistant.ui.theme.seniorColors

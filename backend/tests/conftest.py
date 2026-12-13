@@ -1,6 +1,7 @@
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from typing import AsyncGenerator
 from uuid import UUID, uuid4
@@ -322,6 +323,14 @@ def image_generator(monkeypatch) -> FakeImageGenerator:
     app.dependency_overrides.pop(get_image_generator, None)
 
 
+@pytest.fixture(autouse=True)
+def photo_storage(monkeypatch, tmp_path) -> Path:
+    """Keep every test's profile photos in a temporary folder, even with azure in .env."""
+    monkeypatch.setattr(settings, "PHOTO_STORAGE_BACKEND", "local")
+    monkeypatch.setattr(settings, "PHOTO_STORAGE_DIR", tmp_path / "photos")
+    return tmp_path / "photos"
+
+
 @pytest.fixture
 def make_caregiver(db):
     """Insert a caregiver directly in the database and return it as the API would.
@@ -384,7 +393,7 @@ def make_senior(client, as_caregiver, make_caregiver):
     async def _make(caregiver_id: str | None = None, **overrides) -> dict:
         if caregiver_id is None:
             caregiver_id = (await make_caregiver())["id"]
-        payload = {"first_name": "Jan", "last_name": "Kowalski", **overrides}
+        payload = {"first_name": "Jan", "last_name": "Kowalski", "sex": "FEMALE", **overrides}
 
         async with as_caregiver(caregiver_id):
             response = await client.post("/api/v1/seniors/", json=payload)

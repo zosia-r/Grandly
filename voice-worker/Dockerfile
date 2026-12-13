@@ -49,7 +49,8 @@ COPY voice-worker/voice_worker voice_worker
 ENV PYTHONPATH=/app:/app/backend:/app/ml/src PYTHONUNBUFFERED=1
 # glibc: fewer memory pools, freed large blocks go back to the system (grandly_ml.config.ALLOCATOR_ENV)
 ENV MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=65536
-# Whisper precision on the CPU: int16, or int8 when memory is short (grandly_ml.config)
+# Whisper precision on the CPU when nothing sets it: int16 (grandly_ml.config). docker-compose sets it: auto on the
+# server (int8 on a small or AMD machine, voice_worker/machine.py)
 ENV VOICE_ASR_COMPUTE_TYPE=int16
 # Downloaded models (Whisper, aligner, embeddings) are kept in a volume, downloaded once by the worker on its
 # first start (voice_worker.download_models); everything else runs offline: no requests to Hugging Face

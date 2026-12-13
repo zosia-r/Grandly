@@ -12,17 +12,18 @@ import shutil
 import tempfile
 import wave
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
 from azure.core.exceptions import AzureError, ResourceNotFoundError
-from azure.identity.aio import DefaultAzureCredential
-from azure.storage.blob.aio import BlobServiceClient, ContainerClient
+from azure.storage.blob.aio import ContainerClient
 from fastapi import UploadFile
 
 from app.core.config import settings
+from app.services.blob_storage import StorageUnavailable, azure_container
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +43,6 @@ class InvalidRecording(ValueError):
     """The uploaded file is not a recording in the required format."""
 
 
-class StorageUnavailable(RuntimeError):
-    """The recording could not be stored: the storage service is unreachable or refuses access."""
-
-
 class RecordingNotFound(LookupError):
     """There is no recording at the path."""
 
@@ -53,6 +50,13 @@ class RecordingNotFound(LookupError):
 def recording_path(senior_id: UUID, recording_id: UUID) -> str:
     """Where the recording is stored, relative to the storage root."""
     return f"{senior_id}/{recording_id}.wav"
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    # Relative to the storage root, as recording_path makes it
+    path: str
+    modified_at: datetime
 
 
 class VoiceStorage(ABC):
@@ -77,6 +81,12 @@ class VoiceStorage(ABC):
     @abstractmethod
     async def delete_senior(self, senior_id: UUID) -> None:
         """Remove every stored recording of the senior (consent withdrawn, senior deleted)."""
+
+    @abstractmethod
+    async def list_files(self) -> list[StoredFile]:
+        """Every stored file with the time it was last written, to find the ones nothing refers
+        to any more. Raises StorageUnavailable.
+        """
 
 
 class LocalVoiceStorage(VoiceStorage):
@@ -113,6 +123,19 @@ class LocalVoiceStorage(VoiceStorage):
     async def delete_senior(self, senior_id: UUID) -> None:
         shutil.rmtree(settings.VOICE_STORAGE_DIR / str(senior_id), ignore_errors=True)
 
+    async def list_files(self) -> list[StoredFile]:
+        root = settings.VOICE_STORAGE_DIR
+        files = []
+        for file in root.rglob("*") if root.is_dir() else ():
+            try:
+                if file.is_file():
+                    modified_at = datetime.fromtimestamp(file.stat().st_mtime, timezone.utc)
+                    files.append(StoredFile(file.relative_to(root).as_posix(), modified_at))
+            except FileNotFoundError:
+                # Deleted meanwhile
+                continue
+        return files
+
 
 class AzureVoiceStorage(VoiceStorage):
     """A private Azure Blob container; the blob name is the path.
@@ -121,18 +144,8 @@ class AzureVoiceStorage(VoiceStorage):
     Azure being unreachable or refusing access is reported as StorageUnavailable.
     """
 
-    @asynccontextmanager
-    async def _container(self) -> AsyncIterator[ContainerClient]:
-        async with AsyncExitStack() as stack:
-            if settings.AZURE_STORAGE_CONNECTION_STRING:
-                service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
-            else:
-                # The identity of the machine (or `az login` on a developer's computer)
-                credential = await stack.enter_async_context(DefaultAzureCredential())
-                service = BlobServiceClient(settings.AZURE_STORAGE_ACCOUNT_URL, credential=credential)
-
-            await stack.enter_async_context(service)
-            yield service.get_container_client(settings.AZURE_STORAGE_CONTAINER)
+    def _container(self) -> AbstractAsyncContextManager[ContainerClient]:
+        return azure_container(settings.AZURE_STORAGE_CONTAINER)
 
     async def save(self, upload: UploadFile, path: str) -> float:
         with tempfile.TemporaryDirectory() as directory:
@@ -183,6 +196,14 @@ class AzureVoiceStorage(VoiceStorage):
                 "Could not delete the voice recordings of senior %s from Azure: %s", senior_id, type(error).__name__
             )
 
+    async def list_files(self) -> list[StoredFile]:
+        try:
+            async with self._container() as container:
+                return [StoredFile(blob.name, blob.last_modified) async for blob in container.list_blobs()]
+        except AzureError as error:
+            logger.error("Could not list the voice recordings in Azure: %s", type(error).__name__)
+            raise StorageUnavailable from error
+
 
 async def _delete_blob(container: ContainerClient, name: str) -> None:
     try:
@@ -215,6 +236,10 @@ async def delete_recording(path: str) -> None:
 
 async def delete_senior_recordings(senior_id: UUID) -> None:
     await get_storage().delete_senior(senior_id)
+
+
+async def list_stored_files() -> list[StoredFile]:
+    return await get_storage().list_files()
 
 
 async def receive_recording(upload: UploadFile, destination: Path) -> float:

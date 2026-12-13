@@ -5,7 +5,7 @@ import { describeApiError } from "../../api/errors";
 import { useTranslation } from "react-i18next";
 import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "./seniors-context";
-import { addDaysToKey, zonedDateTimeToIso } from "./senior-time";
+import { addDaysToKey, zonedDateTimeToIso } from "../../utils/time-zone";
 
 
 // Occurrences of the selected senior between two date keys (both inclusive, in the senior's zone)

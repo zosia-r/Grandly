@@ -3,13 +3,13 @@
 For each session (the database side is app.services.voice_processing):
 1. claim it (PROCESSING, one more attempt) and download its recordings to a temporary directory
 2. the pipeline (grandly_ml): features and quality of every recording
-3. the model: the session's probability, overall and per task; without the senior's sex (not set by the
-   caregiver) there is no score, only the features
+3. the model: the session's probability, overall and per task (with the senior's sex, which is required)
 4. write the results, DONE; then delete the recordings from the storage
 
 A failure puts the session back in the queue, FAILED after the 3rd attempt; a missing recording fails it
 at once. Between sessions: sessions left PROCESSING by a worker that died go back to the queue, and the
-recordings of DONE / FAILED sessions not deleted yet are deleted.
+recordings of DONE / FAILED sessions not deleted yet are deleted; once a day (and at the start) the files
+no recording refers to any more are deleted too (voice_processing.delete_orphaned_files).
 
 Stopping (stop(): SIGTERM from docker stop or a deployment) gives the session in progress back to the queue
 at once, the attempt not counted; the pipeline cannot be interrupted, so the process exits right after
@@ -33,20 +33,24 @@ from app.services.voice_processing import (
     RecordingResult,
     SessionScore,
     claim_next_session,
+    delete_orphaned_files,
     delete_processed_recordings,
     fail_session,
     release_session,
     requeue_stale_sessions,
     save_results,
 )
-from app.services.voice_storage import RecordingNotFound, download_recording
+from app.services.voice_storage import RecordingNotFound, StorageUnavailable, download_recording
 
 logger = logging.getLogger("voice_worker")
 
-# How often an empty queue is checked. Processing a session takes 7-15 min (12 cores) or longer (the VM),
-# and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not empty is worked through without
-# waiting (the next session is claimed right after the previous one)
+# How often an empty queue is checked. Processing a session takes ~14 min on the VM (2 vCPU) and ~2 min on
+# 10 cores, and a senior records once a week, so waiting up to a minute more is nothing; a queue that is not
+# empty is worked through without waiting (the next session is claimed right after the previous one)
 POLL_SECONDS = 60
+
+# The orphaned files: listing the whole storage, so not on every round
+ORPHAN_CLEANUP_SECONDS = 24 * 60 * 60
 
 
 class NoRecordings(Exception):
@@ -90,6 +94,8 @@ class Worker:
         # voice_worker.logs.StageLog, the pipeline's on_stage: started again for every session
         self.stage_log = stage_log
         self.stopping = asyncio.Event()
+        # time.monotonic() of the last cleanup of the orphaned files; None: at the first round
+        self.orphans_checked_at: float | None = None
 
     def stop(self) -> None:
         """Ask the worker to stop (the signal handler); run() returns soon after."""
@@ -123,6 +129,25 @@ class Worker:
             deleted = await delete_processed_recordings(db, utcnow())
         if deleted:
             logger.info("Deleted %d recording(s)", deleted)
+
+        await self.delete_orphans()
+
+    async def delete_orphans(self) -> None:
+        """Once a day: the files no recording refers to (see delete_orphaned_files)."""
+        now = time.monotonic()
+        if self.orphans_checked_at is not None and now - self.orphans_checked_at < ORPHAN_CLEANUP_SECONDS:
+            return
+        # Before the work: a storage that cannot be listed is tried again the next day, not every round
+        self.orphans_checked_at = now
+
+        try:
+            async with AsyncSessionLocal() as db:
+                deleted = await delete_orphaned_files(db, utcnow())
+        except StorageUnavailable:
+            logger.warning("The storage could not be listed; orphaned files are looked for again tomorrow")
+            return
+        if deleted:
+            logger.warning("Deleted %d orphaned recording file(s)", deleted)
 
     async def process_next(self) -> bool:
         """Process the oldest QUEUED session; False when there is none."""
@@ -161,12 +186,7 @@ class Worker:
                 saved = await save_results(db, claimed, self.pipeline.version, results, score)
             if saved:
                 # Not the score itself: the log goes to the Deploy action's log too (deploy/update.sh)
-                logger.info(
-                    "Session %s done in %.0f s: %s",
-                    claimed.id,
-                    time.monotonic() - started,
-                    "score saved" if score else "no score",
-                )
+                logger.info("Session %s done in %.0f s", claimed.id, time.monotonic() - started)
             else:
                 logger.warning("Session %s was deleted or taken back meanwhile; results dropped", claimed.id)
 
@@ -190,7 +210,7 @@ class Worker:
             raise Stopped
         return task.result()
 
-    async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore | None]:
+    async def process(self, claimed: ClaimedSession) -> tuple[list[RecordingResult], SessionScore]:
         from grandly_ml.pipeline import Recording, json_safe
 
         if not claimed.recordings:
@@ -219,10 +239,6 @@ class Worker:
             )
             for queued, output in zip(claimed.recordings, outputs)
         ]
-
-        if claimed.sex is None:
-            logger.warning("Session %s: the senior's sex is not set, no score (features saved)", claimed.id)
-            return results, None
 
         # The model gets the features as the pipeline returned them (NaN, not None: imputed inside)
         prediction = self.model.predict(

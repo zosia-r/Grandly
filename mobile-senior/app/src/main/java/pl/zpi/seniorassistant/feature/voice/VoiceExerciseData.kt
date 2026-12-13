@@ -1,12 +1,13 @@
 package pl.zpi.seniorassistant.feature.voice
 
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.data.model.VoiceSession
 
 private const val DEFAULT_TASK_SECONDS = 60
 private const val DEFAULT_CTD_MAX_SECONDS = 180
 private const val DEFAULT_CTD_MIN_SECONDS = 15
 
-fun VoiceSessionDto.toTaskItems(): List<VoiceTaskItem> =
+fun VoiceSession.toTaskItems(): List<VoiceTaskItem> =
     recordings.map { recording ->
         val variant = recording.variant
         val task = VoiceTask.valueOf(variant.task)

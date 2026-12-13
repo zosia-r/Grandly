@@ -10,6 +10,7 @@ session is still the claimed one (PROCESSING, the same attempt): meanwhile it ma
 (consent withdrawn) or taken back as stale.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -29,20 +30,29 @@ from app.models.voice import (
     VoiceTask,
     VoiceTaskVariant,
 )
-from app.services.voice_storage import delete_recording
+from app.services.voice_storage import delete_recording, list_stored_files
 
 # Attempts of a session before it is FAILED; a claim counts as one
 MAX_ATTEMPTS = 3
 
 # PROCESSING for longer than this = the voice-worker died in the middle (killed, out of memory, the VM
-# restarted); a worker that is stopped gives its session back at once (release_session). Above the
-# longest normal session: 7-15 min on 12 cores, several times that on the 2 vCPU of the VM
+# restarted); a worker that is stopped gives its session back at once (release_session). Well above the
+# longest normal session: ~14 min on the 2 vCPU of the VM
 STALE_AFTER = timedelta(hours=2)
 
 MAX_ERROR_LENGTH = 1000
 
 # Sessions whose recordings are no longer needed
 FINISHED_STATUSES = (VoiceSessionStatus.DONE, VoiceSessionStatus.FAILED)
+
+# A file nothing refers to is deleted only when it is at least this old: an upload in progress
+# stores its file a moment before the recording row refers to it
+ORPHAN_AFTER = timedelta(days=1)
+
+# The only files the cleanup may touch: {senior_id}/{recording_id}.wav (voice_storage.recording_path)
+# and the .part of an upload that was cut off (the local storage). Anything else is left alone
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+RECORDING_FILE = re.compile(rf"{_UUID}/{_UUID}\.wav(\.part)?")
 
 
 @dataclass(frozen=True)
@@ -61,8 +71,8 @@ class ClaimedSession:
     id: UUID
     # attempts after the claim: identifies this claim when the results are written
     attempt: int
-    # FEMALE / MALE; None when the caregiver has not set it (the model needs it)
-    sex: str | None
+    # FEMALE / MALE (the model needs it)
+    sex: str
     # SFT, PFT, CTD order; only the uploaded ones
     recordings: list[QueuedRecording]
 
@@ -127,7 +137,7 @@ async def claim_next_session(db: AsyncSession, now: datetime) -> ClaimedSession 
     claimed = ClaimedSession(
         id=session.id,
         attempt=session.attempts,
-        sex=sex.value if sex is not None else None,
+        sex=sex.value,
         recordings=recordings,
     )
     await db.commit()
@@ -141,7 +151,7 @@ async def save_results(
     results: list[RecordingResult],
     score: SessionScore | None,
 ) -> bool:
-    """Write the features of every recording and the score (None: no score, e.g. sex not set),
+    """Write the features of every recording and the score (None: no score),
     and mark the session DONE. False, with nothing written, when the session is no longer this claim.
 
     The worker's quality check can only lower the phone's one: BAD from either stays BAD.
@@ -166,7 +176,8 @@ async def save_results(
             )
         )
         recording = recordings[result.recording_id]
-        if result.quality_status == VoiceQualityStatus.BAD or recording.quality_status is None:
+        # The phone always sends its result with the upload (OK when it gives none)
+        if result.quality_status == VoiceQualityStatus.BAD:
             recording.quality_status = result.quality_status
             recording.quality_reason = result.quality_reason
 
@@ -275,6 +286,31 @@ async def delete_processed_recordings(db: AsyncSession, now: datetime) -> int:
 
     await db.commit()
     return len(recordings)
+
+
+async def delete_orphaned_files(db: AsyncSession, now: datetime) -> int:
+    """Delete the recording files no recording refers to, older than ORPHAN_AFTER. Returns how many.
+
+    They are what a failed delete leaves behind: the files of a senior whose consent was withdrawn
+    or who was deleted (removed after the commit), of a recording marked deleted whose file was not
+    (Azure), of an upload whose database write failed, and the .part of an interrupted upload.
+    Raises StorageUnavailable when the storage cannot be listed.
+    """
+    candidates = [
+        file.path
+        for file in await list_stored_files()
+        if RECORDING_FILE.fullmatch(file.path) and file.modified_at <= now - ORPHAN_AFTER
+    ]
+    if not candidates:
+        return 0
+
+    referenced = set(
+        await db.scalars(select(VoiceRecording.storage_path).where(VoiceRecording.storage_path.in_(candidates)))
+    )
+    orphans = [path for path in candidates if path not in referenced]
+    for path in orphans:
+        await delete_recording(path)
+    return len(orphans)
 
 
 async def _still_claimed(db: AsyncSession, claimed: ClaimedSession) -> VoiceSession | None:

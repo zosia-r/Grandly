@@ -3,7 +3,7 @@ package pl.zpi.seniorassistant.feature.reminders
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.model.Reminder
 import java.time.Instant
 
 class ReminderTimingTest {
@@ -13,7 +13,7 @@ class ReminderTimingTest {
         graceMinutes: Int? = 30,
         scheduledAt: String? = "2025-05-12T08:00:00Z",
         isDone: Boolean = false
-    ) = ReminderEntity(
+    ) = Reminder(
         remoteId = "r1",
         originalScheduledAt = scheduledAt,
         scheduledAt = scheduledAt,

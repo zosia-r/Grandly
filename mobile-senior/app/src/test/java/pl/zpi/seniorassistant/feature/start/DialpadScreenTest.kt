@@ -15,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
+import pl.zpi.seniorassistant.ui.navigation.SmsNotificationRouter
 
 class DialpadScreenTest : ScreenTestBase() {
 

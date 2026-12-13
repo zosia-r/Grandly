@@ -1,27 +1,18 @@
 package pl.zpi.seniorassistant.feature.start
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.FirebaseException
-import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.PairingClaimRequestDto
-import pl.zpi.seniorassistant.core.network.StandaloneSeniorRegisterDto
-import pl.zpi.seniorassistant.data.repository.SeniorSession
-import retrofit2.HttpException
-import java.io.IOException
-import java.time.ZoneId
+import pl.zpi.seniorassistant.data.repository.PairingError
+import pl.zpi.seniorassistant.data.repository.PairingRepository
+import pl.zpi.seniorassistant.data.repository.PairingResult
 import javax.inject.Inject
 
 // After a failure the camera still sees the code many times a second, so wait before retrying
@@ -38,9 +29,7 @@ sealed interface PairingState {
 
 @HiltViewModel
 class PairingViewModel @Inject constructor(
-    private val api: BackendApiService,
-    private val firebaseAuth: FirebaseAuth,
-    private val session: SeniorSession
+    private val repository: PairingRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<PairingState>(PairingState.Scanning)
@@ -65,30 +54,17 @@ class PairingViewModel @Inject constructor(
 
     fun onSkipPairing() {
         if (isBusyOrDone()) return
-        if (session.isStandalone() && firebaseAuth.currentUser != null) {
+        if (repository.hasStandaloneAccount()) {
             _state.value = PairingState.Standalone
             return
         }
         _state.value = PairingState.CreatingAccount
 
         viewModelScope.launch {
-            val result = try {
-                if (firebaseAuth.currentUser?.isAnonymous != true) {
-                    firebaseAuth.signInAnonymously().await()
-                }
-                api.registerStandaloneSenior(StandaloneSeniorRegisterDto(ZoneId.systemDefault().id))
-                session.setStandalone(true)
-                PairingState.Standalone
-            } catch (e: IOException) {
-                PairingState.Failed(R.string.pairing_error_no_connection)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("PairingViewModel", "Standalone sign-up failed: ${e.javaClass.simpleName}")
-                PairingState.Failed(R.string.pairing_error_generic)
+            _state.value = when (val result = repository.registerStandalone()) {
+                PairingResult.Success -> PairingState.Standalone
+                is PairingResult.Failure -> PairingState.Failed(messageFor(result.error))
             }
-            if (result is PairingState.Failed) signOutUnfinishedAnonymous()
-            _state.value = result
         }
     }
 
@@ -100,40 +76,19 @@ class PairingViewModel @Inject constructor(
         else -> false
     }
 
-    private fun signOutUnfinishedAnonymous() {
-        if (firebaseAuth.currentUser?.isAnonymous == true) firebaseAuth.signOut()
-    }
-
     private fun claim(code: String) {
         if (isBusyOrDone()) return
         _state.value = PairingState.Connecting
 
         viewModelScope.launch {
-            val result = try {
-                val response = api.claimPairingCode(PairingClaimRequestDto(code))
-                firebaseAuth.signInWithCustomToken(response.customToken).await()
-                session.setStandalone(false)
-                PairingState.Paired
-            } catch (e: HttpException) {
-                if (e.code() == 400) {
-                    // Wrong, expired or already used
-                    usedUpCode = code
-                    PairingState.Failed(R.string.pairing_error_invalid_code)
-                } else {
-                    PairingState.Failed(R.string.pairing_error_generic)
+            val result = when (val outcome = repository.claimCode(code)) {
+                PairingResult.Success -> PairingState.Paired
+                is PairingResult.Failure -> {
+                    if (outcome.error == PairingError.INVALID_CODE || outcome.error == PairingError.SIGN_IN) {
+                        usedUpCode = code
+                    }
+                    PairingState.Failed(messageFor(outcome.error))
                 }
-            } catch (e: IOException) {
-                PairingState.Failed(R.string.pairing_error_no_connection)
-            } catch (e: FirebaseException) {
-                // The backend has used up the code already, so only a new one can help
-                usedUpCode = code
-                PairingState.Failed(R.string.pairing_error_sign_in)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // An unexpected response, e.g. an HTML page from a captive Wi-Fi portal
-                Log.w("PairingViewModel", "Pairing failed: ${e.javaClass.simpleName}")
-                PairingState.Failed(R.string.pairing_error_generic)
             }
 
             if (result is PairingState.Failed) {
@@ -141,5 +96,13 @@ class PairingViewModel @Inject constructor(
             }
             _state.value = result
         }
+    }
+
+    @StringRes
+    private fun messageFor(error: PairingError): Int = when (error) {
+        PairingError.INVALID_CODE -> R.string.pairing_error_invalid_code
+        PairingError.NO_CONNECTION -> R.string.pairing_error_no_connection
+        PairingError.SIGN_IN -> R.string.pairing_error_sign_in
+        PairingError.GENERIC -> R.string.pairing_error_generic
     }
 }

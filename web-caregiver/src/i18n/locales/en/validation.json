@@ -17,17 +17,22 @@
   },
   "entryTitle": {
     "required": "Enter a title.",
-    "pattern": "The title may only contain $t(allowedChars).",
+    "pattern": "The title may only contain $t(validation:allowedChars).",
     "tooShort_one": "The title must have at least {{count}} character.",
     "tooShort_other": "The title must have at least {{count}} characters.",
     "tooLong_one": "The title may have at most {{count}} character.",
     "tooLong_other": "The title may have at most {{count}} characters."
   },
-  "phoneNumber": "Enter a valid phone number (7–15 digits).",
+  "phoneNumber": {
+    "chars": "The phone number may only contain digits, spaces, dashes and a leading +.",
+    "countryCode": "Enter the number with the country code, e.g. +48 600 100 200.",
+    "invalid": "This is not a valid phone number. Check the digits and the country code."
+  },
   "date": {
     "required": "Choose a date.",
     "invalid": "Invalid date.",
     "past": "An entry cannot be added in the past.",
+    "allDayToday": "A birthday cannot be planned for today. Choose tomorrow or a later day.",
     "tooFar_one": "The date may be at most {{count}} year ahead.",
     "tooFar_other": "The date may be at most {{count}} years ahead."
   },
@@ -49,7 +54,9 @@
     "type": "Choose a JPG, PNG or WebP photo.",
     "tooLarge": "The photo may be at most {{size}} MB.",
     "invalid": "The file is not a valid photo.",
-    "readError": "Could not read the photo."
+    "readError": "Could not read the photo.",
+    "tooManyPixels": "The photo may have at most {{megapixels}} megapixels. Choose a smaller photo.",
+    "rejected": "The server did not accept this file. Choose another JPG, PNG or WebP photo."
   },
   "email": {
     "required": "Enter your email address.",
@@ -66,5 +73,6 @@
   "passwordConfirmation": {
     "required": "Repeat the password.",
     "mismatch": "The passwords do not match."
-  }
+  },
+  "fixErrors": "Fix the fields marked in red and try again."
 }

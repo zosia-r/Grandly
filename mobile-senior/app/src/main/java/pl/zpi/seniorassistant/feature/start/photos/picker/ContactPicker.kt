@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,7 +64,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.ui.designsystem.avatarColorFor
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.feature.start.photos.PhotosTopBar
 import pl.zpi.seniorassistant.ui.theme.seniorColors
@@ -148,11 +149,17 @@ fun ContactPickerPane(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { requestSmsAccess() }) {
+                    Button(
+                        onClick = { requestSmsAccess() },
+                        modifier = Modifier.heightIn(min = 64.dp)
+                    ) {
                         Text(stringResource(R.string.btn_allow_sms), fontSize = 18.sp)
                     }
                 }
-                !hasPermission -> Button(onClick = { requestMissingPermissions() }) {
+                !hasPermission -> Button(
+                    onClick = { requestMissingPermissions() },
+                    modifier = Modifier.heightIn(min = 64.dp)
+                ) {
                     Text(stringResource(R.string.btn_allow_contacts), fontSize = 18.sp)
                 }
                 state.isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -184,7 +191,7 @@ fun ContactPickerPane(
             enabled = canSendSms && state.selectedNumbers.isNotEmpty() && !state.isSending,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp),
+                .heightIn(min = 80.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
                 containerColor = MaterialTheme.seniorColors.green.strong,
@@ -271,7 +278,8 @@ private fun SelectableContactRow(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(avatarColorFor(contact.id)),
+                    .background(avatarColorFor(contact.id))
+                    .clearAndSetSemantics { },
                 contentAlignment = Alignment.Center
             ) {
                 if (contact.photoUri != null) {

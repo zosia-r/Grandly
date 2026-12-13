@@ -15,6 +15,7 @@ from app.models import (
     WakeUp,
     WorkerState,
 )
+from app.models.senior import Sex
 from app.worker.jobs import alert_missing_wake_ups, mark_missed, save_due_occurrences
 
 # Dates in January 2027: Warsaw is UTC+1, 8:00 local = 7:00 UTC
@@ -41,6 +42,7 @@ def add_senior(db, caregiver):
                 "caregiver_id": UUID(caregiver["id"]),
                 "first_name": "Jan",
                 "last_name": "Kowalski",
+                "sex": Sex.FEMALE,
                 "paired_at": utc(2027, 1, 1, 10, 0),
                 **overrides,
             }

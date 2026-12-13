@@ -54,8 +54,7 @@
     "time": "Godzina",
     "eventType": "Typ wydarzenia",
     "reminderType": "Typ przypomnienia",
-    "saveError": "Nie udało się zapisać. Spróbuj ponownie.",
-    "fixErrors": "Popraw zaznaczone pola, aby zapisać."
+    "saveError": "Nie udało się zapisać. Spróbuj ponownie."
   },
   "recurrence": {
     "toggle": "Powtarza się?",

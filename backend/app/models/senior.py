@@ -32,8 +32,8 @@ class Senior(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    # NULL = not given
-    sex: Mapped[Sex | None] = mapped_column(SQLEnum(Sex, name="sex"), nullable=True)
+    # Required: the voice exercise model needs it
+    sex: Mapped[Sex] = mapped_column(SQLEnum(Sex, name="sex"), nullable=False)
     caregiver_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("caregivers.id", ondelete="CASCADE"), nullable=False)
     # IANA timezone name, reminders are calculated in the senior's local time
     timezone: Mapped[str] = mapped_column(
@@ -44,6 +44,8 @@ class Senior(Base):
     # a NO_WAKE_UP alert. NULL = no alert
     wake_up_alert_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     paired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The profile photo itself is in the photo storage; NULL = no photo
+    photo_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     caregiver: Mapped[Caregiver] = relationship("Caregiver", back_populates="seniors")
     reminders: Mapped[list[Reminder]] = relationship("Reminder", back_populates="senior", cascade="all, delete-orphan")

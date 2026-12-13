@@ -85,6 +85,7 @@
     "error": {
       "title": "Nie udało się wygenerować kodu",
       "text": "Sprawdź połączenie z internetem i spróbuj ponownie."
-    }
+    },
+    "photoNotSaved": "Podopieczny został dodany, ale zdjęcia nie zapisano. {{reason}} Możesz je dodać później w edycji profilu."
   }
 }

@@ -35,7 +35,7 @@ from app.models import (
     Senior,
     WakeUp,
 )
-from app.models.senior import DEFAULT_TIMEZONE
+from app.models.senior import DEFAULT_TIMEZONE, Sex
 from app.services.occurrence_calculation import calculate_occurrences, local_to_utc
 
 DEMO_CAREGIVER_EMAIL = "senior.zpi@gmail.com"
@@ -74,11 +74,14 @@ class _Seeder:
     def utc(self, local_time: datetime) -> datetime:
         return local_to_utc(local_time, self.tz)
 
-    def senior(self, caregiver: Caregiver, first_name: str, last_name: str, wake_up_alert_time: time | None) -> Senior:
+    def senior(
+        self, caregiver: Caregiver, first_name: str, last_name: str, sex: Sex, wake_up_alert_time: time | None
+    ) -> Senior:
         senior = Senior(
             caregiver=caregiver,
             first_name=first_name,
             last_name=last_name,
+            sex=sex,
             timezone=DEFAULT_TIMEZONE,
             wake_up_alert_time=wake_up_alert_time,
             # Seniors are paired right after being added; this only marks them as paired,
@@ -184,7 +187,7 @@ class _Seeder:
 def _add_jan(seeder: _Seeder, caregiver: Caregiver) -> None:
     """A senior with a bit of everything: missed pills, a late confirmation, a missing check-in, an SOS."""
     s = seeder
-    jan = s.senior(caregiver, "Jan", "Kowalski", wake_up_alert_time=time(9, 0))
+    jan = s.senior(caregiver, "Jan", "Kowalski", Sex.MALE, wake_up_alert_time=time(9, 0))
     start = -HISTORY_DAYS
 
     pills = s.reminder(
@@ -232,7 +235,7 @@ def _add_jan(seeder: _Seeder, caregiver: Caregiver) -> None:
 def _add_maria(seeder: _Seeder, caregiver: Caregiver) -> None:
     """A senior who handles everything on time, to contrast with Jan."""
     s = seeder
-    maria = s.senior(caregiver, "Maria", "Nowak", wake_up_alert_time=time(8, 30))
+    maria = s.senior(caregiver, "Maria", "Nowak", Sex.FEMALE, wake_up_alert_time=time(8, 30))
     start = -HISTORY_DAYS
 
     insulin = s.reminder(

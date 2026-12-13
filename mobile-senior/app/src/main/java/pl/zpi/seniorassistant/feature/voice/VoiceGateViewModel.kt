@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.zpi.seniorassistant.data.repository.VoiceConsentState
+import pl.zpi.seniorassistant.data.repository.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
+import pl.zpi.seniorassistant.data.repository.VoiceRecordingRepository
 import pl.zpi.seniorassistant.data.repository.VoiceRepository
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -35,7 +37,7 @@ data class VoiceGateUiState(
 @HiltViewModel
 class VoiceGateViewModel @Inject constructor(
     private val repository: VoiceRepository,
-    private val scheduler: VoiceUploadScheduler
+    private val recordingRepository: VoiceRecordingRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VoiceGateUiState())
@@ -116,7 +118,7 @@ class VoiceGateViewModel @Inject constructor(
         viewModelScope.launch {
             val withdrawn = repository.withdrawConsent()
             if (withdrawn) {
-                withContext(Dispatchers.IO) { scheduler.clearAll() }
+                withContext(Dispatchers.IO) { recordingRepository.clearPendingUploads() }
             }
             _uiState.update {
                 if (withdrawn) {

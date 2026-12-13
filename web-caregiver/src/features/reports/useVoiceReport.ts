@@ -5,7 +5,7 @@ import { getSeniorVoiceReport } from "../../api/voice";
 import { describeApiError } from "../../api/errors";
 import { POLL_INTERVAL_MS, queryKeys } from "../../api/query-client";
 import { useSeniors } from "../seniors/seniors-context";
-import { todayKeyInZone } from "../seniors/senior-time";
+import { todayKeyInZone } from "../../utils/time-zone";
 import { type ReportPeriod, isPending, periodStartKey } from "./ml-reports-data";
 import { USE_VOICE_REPORT_MOCK, getMockVoiceReport } from "./voice-report-mock";
 

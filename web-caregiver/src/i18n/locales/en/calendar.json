@@ -54,8 +54,7 @@
     "time": "Time",
     "eventType": "Event type",
     "reminderType": "Reminder type",
-    "saveError": "Could not save. Please try again.",
-    "fixErrors": "Fix the highlighted fields to save."
+    "saveError": "Could not save. Please try again."
   },
   "recurrence": {
     "toggle": "Repeats?",

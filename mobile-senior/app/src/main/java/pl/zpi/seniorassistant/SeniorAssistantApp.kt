@@ -5,7 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.WorkerFactory
 import dagger.hilt.android.HiltAndroidApp
-import pl.zpi.seniorassistant.core.sync.SyncWorker
+import pl.zpi.seniorassistant.data.sync.SyncWorker
 import javax.inject.Inject
 
 @HiltAndroidApp

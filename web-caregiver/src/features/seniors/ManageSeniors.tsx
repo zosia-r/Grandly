@@ -10,9 +10,12 @@ import {
   SectionHeader,
 } from '../../components/ui';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
+import { usesPasswordSignIn } from '../../firebase';
+import { describeDeleteError } from '../login/auth-errors';
 import { useSeniors } from './seniors-context';
 import { getSeniorFullName, type Senior, type SeniorFormData } from './seniors-data';
-import { SeniorAvatar } from './SeniorAvatar';
+import type { PhotoChange } from '../photos/photo-draft';
+import { SeniorProfileAvatar } from './SeniorAvatar';
 import { SeniorFormModal } from './SeniorFormModal';
 import { useAddSeniorFlow } from './useAddSeniorFlow';
 import { useSelectSeniorWithPopup } from './useSelectSeniorWithPopup';
@@ -28,9 +31,9 @@ export const ManageSeniors = () => {
   const closeEdit = useCallback(() => setEditedSenior(null), []);
   const closeDelete = useCallback(() => setDeletedSenior(null), []);
 
-  const handleEdit = async (data: SeniorFormData, photoUrl: string | null) => {
+  const handleEdit = async (data: SeniorFormData, photo: PhotoChange) => {
     if (!editedSenior) return;
-    await updateSenior(editedSenior.id, data, photoUrl);
+    await updateSenior(editedSenior.id, data, photo);
     setEditedSenior(null);
   };
 
@@ -63,7 +66,7 @@ export const ManageSeniors = () => {
                   aria-label={t('manage.select', { name: getSeniorFullName(senior) })}
                   className="-m-2 flex min-w-0 flex-1 items-center gap-4 rounded-xl p-2 text-left cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
                 >
-                  <SeniorAvatar firstName={senior.first_name} lastName={senior.last_name} photoUrl={senior.photo_url} size="lg" />
+                  <SeniorProfileAvatar senior={senior} size="lg" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-semibold text-gray-800 wrap-break-word">
                       {getSeniorFullName(senior)}
@@ -120,8 +123,8 @@ export const ManageSeniors = () => {
           description={t('delete.description')}
           deletedItems={t('delete.items', { returnObjects: true })}
           submitLabel={t('delete.submit')}
-          reauthMessage={t('delete.reauth')}
-          errorFallback={t('delete.error')}
+          needsPassword={usesPasswordSignIn()}
+          describeError={(err) => describeDeleteError(err, t('delete.reauth'), t('delete.error'))}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

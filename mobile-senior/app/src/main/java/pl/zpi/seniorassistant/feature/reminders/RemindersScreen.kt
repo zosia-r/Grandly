@@ -19,10 +19,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +47,7 @@ fun RemindersScreen(
     wakeUpViewModel: WakeUpViewModel = hiltViewModel()
 ) {
     val reminders by remindersViewModel.reminders.collectAsState()
+    val isLoading by remindersViewModel.isLoading.collectAsState()
     val isRefreshing by remindersViewModel.isRefreshing.collectAsState()
     val wakeUpPending by wakeUpViewModel.isPending.collectAsState()
     val wakeUpSending by wakeUpViewModel.isSending.collectAsState()
@@ -53,7 +56,8 @@ fun RemindersScreen(
         wakeUpViewModel.refresh()
     }
 
-    val showEmpty = reminders.isEmpty() && !wakeUpPending
+    val showLoading = isLoading && reminders.isEmpty()
+    val showEmpty = !isLoading && reminders.isEmpty() && !wakeUpPending
 
     Column(
         modifier = modifier
@@ -105,7 +109,14 @@ fun RemindersScreen(
                         )
                     }
                 }
-                if (showEmpty) {
+                if (showLoading) {
+                    item {
+                        LoadingIndicator(
+                            label = stringResource(R.string.reminders_loading),
+                            modifier = Modifier.fillParentMaxSize()
+                        )
+                    }
+                } else if (showEmpty) {
                     item {
                         Text(
                             text =   stringResource(R.string.reminders_empty_list),
@@ -242,12 +253,15 @@ private fun ReminderTexts(reminder: ReminderItem, modifier: Modifier = Modifier)
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onSurface,
-            softWrap = false
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = reminder.title,
             fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         if (reminder.isMissed) {
             Text(

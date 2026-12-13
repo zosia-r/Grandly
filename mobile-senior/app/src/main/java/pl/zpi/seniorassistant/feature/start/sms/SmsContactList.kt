@@ -32,9 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
-import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
-import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
+import pl.zpi.seniorassistant.ui.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.ui.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.ui.designsystem.avatarColorFor
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
@@ -43,16 +44,24 @@ fun SmsContactList(
     contacts: List<SeniorContact>,
     onContactClick: (SeniorContact) -> Unit,
     onDialpadClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     val favorites = remember(contacts) { contacts.filter { it.isFavorite } }
     val otherContacts = remember(contacts) { contacts.filter { !it.isFavorite } }
+    val loadingLabel = stringResource(R.string.contacts_loading)
 
     Column(modifier = modifier.fillMaxWidth()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (isLoading && contacts.isEmpty()) {
+                item {
+                    LoadingIndicator(label = loadingLabel, modifier = Modifier.fillParentMaxSize())
+                }
+            }
+
             if (favorites.isNotEmpty()) {
                 item {
                     Row(
@@ -144,7 +153,7 @@ fun SmsContactList(
                 }
             }
 
-            if (contacts.isEmpty()) {
+            if (contacts.isEmpty() && !isLoading) {
                 item {
                     Text(
                         text = stringResource(R.string.empty_contacts),

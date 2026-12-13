@@ -62,6 +62,9 @@ interface ReminderDao {
     @Query("DELETE FROM reminders WHERE localBatchId = :batchId")
     suspend fun deleteByBatchId(batchId: String)
 
+    @Query("UPDATE reminders SET remoteId = :remoteId, localBatchId = NULL WHERE localBatchId = :batchId AND isDone = 1")
+    suspend fun attachDoneToRemote(batchId: String, remoteId: String)
+
     @Query("UPDATE reminders SET isDone = 1, status = 'DONE', completedAt = :completedAt, isSynced = 0 WHERE id = :id")
     suspend fun markDone(id: Long, completedAt: String)
 

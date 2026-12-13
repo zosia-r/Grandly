@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
 
 @Composable
 fun SmsHeader(

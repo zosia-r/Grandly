@@ -8,9 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.speech.SpeakerStatus
-import pl.zpi.seniorassistant.core.speech.TextSpeaker
-import pl.zpi.seniorassistant.core.speech.rememberTextSpeaker
+import pl.zpi.seniorassistant.ui.speech.SpeakerStatus
+import pl.zpi.seniorassistant.ui.speech.TextSpeaker
+import pl.zpi.seniorassistant.ui.speech.rememberTextSpeaker
 import pl.zpi.seniorassistant.data.model.SmsMessage
 
 @Stable

@@ -14,7 +14,8 @@
   },
   "edit": {
     "title": "Edytuj konto",
-    "phoneNumber": "Numer telefonu (opcjonalnie)"
+    "phoneNumber": "Numer telefonu (opcjonalnie)",
+    "photoNotSaved": "Pozostałe zmiany zapisano, ale nie zdjęcie. {{reason}}"
   },
   "delete": {
     "title": "Usunąć konto?",

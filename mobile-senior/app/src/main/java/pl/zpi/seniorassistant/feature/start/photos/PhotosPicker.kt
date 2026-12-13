@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.data.model.Photo
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
@@ -138,7 +140,10 @@ fun PhotosPickerScreen(
                 PhotosUiState.PermissionRequired -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     PickerMessage(stringResource(R.string.photos_permission_needed))
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { permissionLauncher.launch(permission) }) {
+                    Button(
+                        onClick = { permissionLauncher.launch(permission) },
+                        modifier = Modifier.heightIn(min = 64.dp)
+                    ) {
                         Text(stringResource(R.string.btn_photos_allow), fontSize = 18.sp)
                     }
                 }
@@ -147,14 +152,7 @@ fun PhotosPickerScreen(
 
         if (limitReached) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.photos_pick_limit, maxSelection),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            FormErrorMessage(stringResource(R.string.photos_pick_limit, maxSelection))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -163,7 +161,7 @@ fun PhotosPickerScreen(
             enabled = selected.isNotEmpty(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .heightIn(min = 72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(
                 containerColor = MaterialTheme.seniorColors.green.strong,

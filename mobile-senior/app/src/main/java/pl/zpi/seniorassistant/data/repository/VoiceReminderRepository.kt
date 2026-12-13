@@ -2,8 +2,8 @@ package pl.zpi.seniorassistant.data.repository
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import pl.zpi.seniorassistant.feature.voice.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
-import pl.zpi.seniorassistant.feature.voice.voiceReminderPeriodStart
+import pl.zpi.seniorassistant.data.repository.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
+import pl.zpi.seniorassistant.data.repository.voiceReminderPeriodStart
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject

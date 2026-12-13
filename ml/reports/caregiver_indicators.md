@@ -37,7 +37,7 @@ API pokazuje jednak **surowe liczby** („11 słów na L”), a pasmo normy prze
 
 ## 2. Norma osobista
 
-Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej jakości i policzona cecha. Ogólny wskaźnik liczy się tylko wtedy, gdy wszystkie nagrania sesji są dobrej jakości.
+Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej jakości i policzona cecha. Ogólny wskaźnik liczy się tylko z **pełnej sesji**: wszystkie 3 zadania nagrane i każde dobrej jakości. Brakujące zadanie model uzupełnia medianami z treningu, więc wynik sesji niepełnej przesuwa się z powodu, który nie dotyczy seniora.
 
 | Krok | Reguła | Stała w `voice_norm.py` |
 |---|---|---|
@@ -48,6 +48,7 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | „Niżej niż zwykle” | EWMA pod pasmem 3 razy z rzędu → `LOWER`; powrót do pasma → `USUAL` | `LOWER_STREAK = 3` |
 
 - Sesja bez wartości danego wskaźnika (pominięte zadanie, BAD) nie przerywa ani nie wydłuża serii.
+- **Każda wersja pipeline'u ma własną normę** (`voice.features.pipeline_version`, np. inna precyzja Whispera po zmianie maszyny). Wartości różnych wersji nie są porównywalne. Po zmianie wersji `summary` znów pokazuje kalibrację, a starsze sesje zachowują stan względem normy swojej wersji.
 - Okno 15 wartości sprawia, że po długiej, trwałej zmianie zwykły poziom się do niej dostosuje. Wcześniej, przez kilka sesji, pokaże ją jako `LOWER`.
 - Wartości wyższe niż zwykle nie mają osobnego stanu.
 - **Progi są założeniem.** Bez danych od prawdziwych seniorów nie wiemy, ile fałszywych „niżej” dadzą. Do przejrzenia po pierwszych miesiącach.
@@ -85,10 +86,10 @@ Dla każdego wskaźnika osobno, z jego **poprawnych wartości**: nagranie dobrej
 | `summary[].state` | stan z najnowszej poprawnej wartości: to jest opis na kafelku |
 | `summary[].sessions_to_calibrate` | ile poprawnych wartości jeszcze brakuje, np. „poznajemy zwykły poziom: jeszcze 2 ćwiczenia” |
 | `sessions[].status` | `QUEUED` / `PROCESSING`: wyniki za kilka minut; `FAILED`: nie udało się przetworzyć; `DONE` |
-| `sessions[].overall` | `null` bez wyniku modelu (np. nie ustawiono płci seniora) albo gdy któreś nagranie było złej jakości |
+| `sessions[].overall` | `null`, gdy sesja nie ma jeszcze wyniku modelu (`QUEUED`, `PROCESSING`, `FAILED`), gdy brakuje któregoś zadania albo gdy któreś nagranie było złej jakości. Model potrzebuje płci seniora, dlatego jest ona obowiązkowa |
 | `tasks[]` | tylko wysłane zadania, w kolejności SFT, PFT, CTD |
 | `tasks[].variant_code` | np. `PFT_L`, `CTD_PICNIC`; nazwę wariantu tłumaczy front (panel ma PL i EN) |
-| `tasks[].quality_status` | `null` w trakcie przetwarzania; `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |
+| `tasks[].quality_status` | wynik kontroli telefonu od uploadu (`OK`, jeśli telefon nie podał), worker może go potem obniżyć do `BAD` (za mało mowy). `BAD`: za krótko, za cicho, za mało mowy, bez wskaźników |
 | `metrics[].usual`, `low`, `high` | pasmo normy w skali wariantu tej sesji; `null` w czasie kalibracji; przycięte do 0…`max` |
 
 Sesje `CREATED` / `UPLOADING` (jeszcze na telefonie) i `EXPIRED` (bez nagrań) nie są na liście.
@@ -154,4 +155,4 @@ Słowa na literę
 2. **Weryfikacja na polskich nagraniach (krok 7):**
    - czy `n_correct` nie gubi poprawnych słów przez leksykon i lematyzację;
    - czy jednostki informacyjne działają na wszystkich 5 obrazkach;
-   - jak bardzo ogólny wskaźnik zależy od wariantu i od liczby zadań w sesji (sesje niepełne dają wynik z 1–2 zadań).
+   - jak bardzo ogólny wskaźnik zależy od wariantu.

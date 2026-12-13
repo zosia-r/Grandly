@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check, X } from 'lucide-react';
+import { ChevronDown, Check, Clock, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTone, type Tone } from './tone';
-import { normalizeTime, timeOptions } from '../validation/time';
+import { firstAllowedTime, HOURS, isTimeAllowed, minuteOptions, normalizeTime, timeOptions } from '../validation/time';
 
 // ============================================================
 // BASE LAYOUT
@@ -38,15 +38,33 @@ export const Card = ({ children, className = '' }: {
   className?: string;
 }) => <div className={`bg-white rounded-2xl p-6 shadow-sm ${className}`}>{children}</div>;
 
-export const SectionHeader = ({ title, subtitle, badge }: { title: string; subtitle?: string; badge?: React.ReactNode }) => (
-  <div className="flex items-start justify-between gap-3 mb-4">
-    <div className="min-w-0 flex-1">
-      <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">{title}</h2>
-      {subtitle && <p className="text-sm text-gray-600 mt-0.5 truncate">{subtitle}</p>}
+export const SectionHeader = ({
+  title,
+  subtitle,
+  badge,
+  subtitleBelow = false,
+}: {
+  title: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  subtitleBelow?: boolean;
+}) => {
+  const subtitleText = subtitle && (
+    <p className={`text-sm text-gray-600 mt-0.5 ${subtitleBelow ? '' : 'truncate'}`}>{subtitle}</p>
+  );
+  return (
+    <div className="mb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">{title}</h2>
+          {!subtitleBelow && subtitleText}
+        </div>
+        {badge && <div className="flex-shrink-0">{badge}</div>}
+      </div>
+      {subtitleBelow && subtitleText}
     </div>
-    {badge && <div className="flex-shrink-0">{badge}</div>}
-  </div>
-);
+  );
+};
 
 // ============================================================
 // BADGES AND MARKERS
@@ -180,7 +198,9 @@ export type IconOption<T extends string> = Option<T> & { icon: React.ReactNode }
 export const inputClass =
   'w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 transition-colors hover:border-gray-300 focus:outline-none focus:border-[#8873AD] focus:ring-2 focus:ring-[#8873AD]/20';
 
-export const invalidClass = '!border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/60';
+// Red also while the field has focus, so the error stays visible after the form moves to it
+export const invalidClass =
+  '!border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/60 focus:!border-rose-500 focus:!ring-rose-500/25 focus:bg-white';
 
 export const errorTextClass = 'text-xs font-medium text-rose-600';
 
@@ -242,14 +262,17 @@ const useCloseOnScroll = (open: boolean, listRef: React.RefObject<HTMLElement | 
   }, [open, listRef, close]);
 };
 
-// Time field: the first click opens a list of times, a second click lets you type the time.
-// value in 'HH:MM' format, '' when empty
+// Time field. A click opens a picker with two columns, hours and minutes (every `stepMinutes`);
+// typing a time (9, 930, 9:30) works too. With minTime the earlier times are crossed out and cannot be
+// picked, e.g. the hours that have already passed today. value in 'HH:MM' format, '' when empty
 export const TimeInput = ({
   value,
   onChange,
   invalid = false,
   disabled = false,
   stepMinutes = 15,
+  minTime,
+  onOpen,
   placeholder,
   ...aria
 }: {
@@ -258,48 +281,53 @@ export const TimeInput = ({
   invalid?: boolean;
   disabled?: boolean;
   stepMinutes?: number;
+  // Earliest time that can be picked, 'HH:MM' (inclusive)
+  minTime?: string;
+  // Called when the picker opens, e.g. to refresh "now" behind minTime
+  onOpen?: () => void;
   placeholder?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
 }) => {
   const { t } = useTranslation();
-  const listId = useId();
+  const pickerId = useId();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [typoError, setTypoError] = useState(false);
-  const [highlight, setHighlight] = useState(-1);
   const [position, setPosition] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const ulRef = useRef<HTMLUListElement>(null);
+  const hoursRef = useRef<HTMLDivElement>(null);
+  const minutesRef = useRef<HTMLDivElement>(null);
 
-  const allOptions = useMemo(() => timeOptions(stepMinutes), [stepMinutes]);
-  const query = editing ? text.trim() : '';
-  const options = useMemo(() => {
-    if (!query) return allOptions;
-    const filtered = allOptions.filter((o) => o.startsWith(query) || o.replace(/^0/, '').startsWith(query));
-    return filtered.length > 0 ? filtered : allOptions;
-  }, [allOptions, query]);
+  const minutes = useMemo(() => minuteOptions(stepMinutes), [stepMinutes]);
+  const [hour, minute] = value ? value.split(':') : ['', ''];
+  const isHourAllowed = (h: string) => isTimeAllowed(`${h}:59`, minTime);
+  const isMinuteAllowed = (h: string, m: string) => isTimeAllowed(`${h}:${m}`, minTime);
 
-  const close = useCallback(() => {
-    setOpen(false);
-    setHighlight(-1);
-  }, []);
+  const close = useCallback(() => setOpen(false), []);
   useDismiss([ref, listRef], open, close);
   useCloseOnScroll(open, listRef, close);
 
-  // Scroll the list to the selected time, or the nearest later one
+  // Each column scrolls to the chosen value, or to the first one that can be picked
   useEffect(() => {
-    if (!open || editing || !ulRef.current) return;
-    const target = allOptions.find((o) => o >= value) ?? allOptions[0];
-    const item = ulRef.current.querySelector<HTMLElement>(`[data-value="${target}"]`);
-    if (item) ulRef.current.scrollTop = item.offsetTop - ulRef.current.clientHeight / 2 + item.offsetHeight / 2;
-  }, [open, editing, allOptions, value]);
+    if (!open) return;
+    const firstAllowed = firstAllowedTime(stepMinutes, minTime);
+    const [targetHour, targetMinute] = (value || firstAllowed || '00:00').split(':');
+    for (const [column, target] of [
+      [hoursRef.current, targetHour],
+      [minutesRef.current, targetMinute],
+    ] as const) {
+      const item = column?.querySelector<HTMLElement>(`[data-value="${target}"]`);
+      if (column && item) column.scrollTop = item.offsetTop - column.clientHeight / 2 + item.offsetHeight / 2;
+    }
+  }, [open, value, minTime, stepMinutes]);
 
-  const openList = () => {
+  const openPicker = () => {
     if (ref.current) setPosition(listPosition(ref.current));
+    onOpen?.();
     setOpen(true);
   };
 
@@ -316,17 +344,43 @@ export const TimeInput = ({
     }
   };
 
-  const choose = (option: string) => {
+  const chooseHour = (h: string) => {
     setEditing(false);
     setTypoError(false);
-    onChange(option);
+    // Keeps the minutes when they can stay, otherwise the first ones that can be picked in that hour
+    const keep = minute && isMinuteAllowed(h, minute) ? minute : minutes.find((m) => isMinuteAllowed(h, m));
+    if (keep) onChange(`${h}:${keep}`);
+  };
+
+  const chooseMinute = (m: string) => {
+    const h = hour && isMinuteAllowed(hour, m) ? hour : HOURS.find((candidate) => isMinuteAllowed(candidate, m));
+    if (!h) return;
+    setEditing(false);
+    setTypoError(false);
+    onChange(`${h}:${m}`);
     close();
+  };
+
+  // Arrows move the time by one step, skipping the times that cannot be picked
+  const step = (direction: 1 | -1) => {
+    const options = timeOptions(stepMinutes).filter((o) => isTimeAllowed(o, minTime));
+    if (options.length === 0) return;
+    let index: number;
+    if (!value) {
+      index = 0;
+    } else {
+      // The first option after the current time; a time off the grid moves to its neighbour
+      const after = options.findIndex((o) => o > value);
+      const atOrBefore = (after < 0 ? options.length : after) - 1;
+      index = direction === 1 ? (after < 0 ? options.length - 1 : after) : options[atOrBefore] === value ? atOrBefore - 1 : atOrBefore;
+    }
+    onChange(options[Math.min(options.length - 1, Math.max(0, index))]);
   };
 
   const handleClick = () => {
     if (disabled) return;
     if (!open) {
-      openList();
+      openPicker();
     } else if (!editing) {
       // Second click: switch to typing
       setEditing(true);
@@ -339,24 +393,16 @@ export const TimeInput = ({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
-        openList();
+        openPicker();
         return;
       }
-      const step = e.key === 'ArrowDown' ? 1 : -1;
-      const start = highlight >= 0 ? highlight : Math.max(0, options.findIndex((o) => o >= value));
-      const next = Math.min(options.length - 1, Math.max(0, highlight < 0 ? start : start + step));
-      setHighlight(next);
-      ulRef.current?.querySelector<HTMLElement>(`[data-value="${options[next]}"]`)?.scrollIntoView({ block: 'nearest' });
+      setEditing(false);
+      step(e.key === 'ArrowDown' ? 1 : -1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (open && highlight >= 0) {
-        choose(options[highlight]);
-      } else if (editing) {
-        commitText();
-        close();
-      } else if (!open) {
-        openList();
-      }
+      if (editing) commitText();
+      if (open) close();
+      else openPicker();
     } else if (e.key === 'Escape') {
       if (open) {
         e.stopPropagation();
@@ -367,11 +413,22 @@ export const TimeInput = ({
       // Typing straight away also switches to typing
       setEditing(true);
       setText('');
-      if (!open) openList();
+      if (!open) openPicker();
     }
   };
 
-  const showInvalid = invalid || typoError;
+  // A time before minTime (typed, or left from another date) is marked at once
+  const tooEarly = Boolean(value) && !isTimeAllowed(value, minTime);
+  const showInvalid = invalid || typoError || tooEarly;
+
+  const cellClass = (active: boolean, allowed: boolean) =>
+    `w-full rounded-lg px-2 py-1.5 text-sm tabular-nums text-center transition-colors ${
+      active
+        ? 'bg-[#6B4D8C] text-white font-semibold'
+        : allowed
+          ? 'text-gray-700 hover:bg-[#F2F0F8] cursor-pointer'
+          : 'text-gray-300 line-through decoration-gray-300 cursor-not-allowed'
+    }`;
 
   return (
     <div ref={ref} className="relative">
@@ -380,9 +437,9 @@ export const TimeInput = ({
         type="text"
         inputMode="numeric"
         role="combobox"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={listId}
-        aria-autocomplete="list"
+        aria-controls={pickerId}
         aria-invalid={showInvalid || undefined}
         aria-label={aria['aria-label']}
         aria-labelledby={aria['aria-labelledby']}
@@ -392,10 +449,7 @@ export const TimeInput = ({
         placeholder={placeholder ?? t('timePlaceholder')}
         value={editing ? text : value}
         onClick={handleClick}
-        onChange={(e) => {
-          setText(e.target.value);
-          setHighlight(-1);
-        }}
+        onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={() => {
           commitText();
@@ -403,45 +457,73 @@ export const TimeInput = ({
         }}
         className={`${inputClass} pr-10 tabular-nums disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${
           editing ? 'cursor-text' : 'cursor-pointer'
-        } ${open ? '!border-[#8873AD]' : ''} ${showInvalid && !open ? invalidClass : ''}`}
+        } ${showInvalid ? invalidClass : open ? '!border-[#8873AD]' : ''}`}
       />
-      <ChevronDown
+      <Clock
         size={16}
         aria-hidden
-        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
       />
 
       {open && createPortal(
         <div
           ref={listRef}
-          style={position}
-          // Keeps focus in the input, so clicking the list does not end typing early
+          id={pickerId}
+          role="dialog"
+          aria-label={aria['aria-label'] ?? t('timePlaceholder')}
+          style={{ ...position, width: 'auto', minWidth: 200 }}
+          // Keeps focus in the input, so clicking the picker does not end typing early
           onMouseDown={(e) => e.preventDefault()}
           className="fixed z-[60] overflow-hidden bg-white border border-[#E3DEF0] rounded-xl shadow-lg"
         >
-          {!editing && <p className="px-3 pt-2 text-[11px] text-gray-400">{t('timeTypeHint')}</p>}
-          <ul ref={ulRef} id={listId} role="listbox" className="relative max-h-60 overflow-y-auto p-1.5">
-            {options.map((o, i) => {
-              const active = o === value;
-              return (
-                <li key={o} data-value={o}>
+          <div className="grid grid-cols-2 border-b border-[#EFEBF6] text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+            <span className="px-3 py-2 text-center">{t('timePicker.hours')}</span>
+            <span className="px-3 py-2 text-center">{t('timePicker.minutes')}</span>
+          </div>
+          <div className="grid grid-cols-2 divide-x divide-[#EFEBF6]">
+            <div ref={hoursRef} className="relative max-h-56 overflow-y-auto p-1.5 flex flex-col gap-0.5">
+              {HOURS.map((h) => {
+                const allowed = isHourAllowed(h);
+                return (
                   <button
+                    key={h}
                     type="button"
-                    role="option"
-                    aria-selected={active}
+                    data-value={h}
                     tabIndex={-1}
-                    onClick={() => choose(o)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-left tabular-nums transition-colors ${
-                      active ? 'bg-[#F2F0F8] text-[#3A1A5C] font-semibold' : 'text-gray-600 hover:bg-[#F2F0F8]/60'
-                    } ${i === highlight ? 'ring-2 ring-inset ring-[#8873AD]/40' : ''}`}
+                    disabled={!allowed}
+                    aria-pressed={h === hour}
+                    onClick={() => chooseHour(h)}
+                    className={cellClass(h === hour, allowed)}
                   >
-                    {o}
-                    {active && <Check size={14} className="text-[#6B4D8C]" />}
+                    {h}
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                );
+              })}
+            </div>
+            <div ref={minutesRef} className="relative max-h-56 overflow-y-auto p-1.5 flex flex-col gap-0.5">
+              {minutes.map((m) => {
+                // Without a chosen hour a minute can be picked if any hour allows it
+                const allowed = hour ? isMinuteAllowed(hour, m) : HOURS.some((h) => isMinuteAllowed(h, m));
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    data-value={m}
+                    tabIndex={-1}
+                    disabled={!allowed}
+                    aria-pressed={m === minute}
+                    onClick={() => chooseMinute(m)}
+                    className={cellClass(m === minute, allowed)}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="border-t border-[#EFEBF6] px-3 py-2 text-[11px] text-gray-400">
+            {t('timeTypeHint')}
+          </p>
         </div>,
         document.body
       )}
@@ -486,14 +568,16 @@ export const OptionCardGroup = <T extends string>({
   options,
   size = 'md',
   className = '',
+  invalid = false,
 }: {
   value: T | null; // null = nothing selected yet
   onChange: (value: T) => void;
   options: IconOption<T>[];
   size?: 'sm' | 'md';
   className?: string;
+  invalid?: boolean;
 }) => (
-  <div role="radiogroup" className={`grid gap-3 ${className}`}>
+  <div role="radiogroup" aria-invalid={invalid || undefined} className={`grid gap-3 ${className}`}>
     {options.map((o) => {
       const active = o.value === value;
       return (
@@ -502,13 +586,17 @@ export const OptionCardGroup = <T extends string>({
           type="button"
           role="radio"
           aria-checked={active}
+          // On the options too: the form focuses the first invalid element after a rejected submit
+          aria-invalid={invalid || undefined}
           onClick={() => onChange(o.value)}
           className={`relative flex items-center justify-center gap-2 rounded-xl border text-sm ${
             size === 'sm' ? 'h-12 px-8' : 'flex-col h-28 px-3 py-4'
           } font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20 ${
             active
               ? 'border-[#6B4D8C] bg-[#F2F0F8] text-[#3A1A5C]'
-              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+              : invalid
+                ? 'border-rose-500 bg-rose-50/60 text-gray-600 ring-2 ring-rose-500/20'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
           }`}
         >
           <span
@@ -627,9 +715,10 @@ export const Dropdown = <T extends string>({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={invalid || undefined}
         className={`flex w-full items-center justify-between gap-3 ${minWidth} bg-white disabled:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 border rounded-xl pl-4 pr-3 py-2.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#8873AD]/20 ${
           open ? 'border-[#8873AD] text-[#3A1A5C]' : 'border-gray-200 text-gray-600 hover:border-gray-300'
-        } ${invalid && !open ? invalidClass : ''}`}
+        } ${invalid ? invalidClass : ''}`}
       >
         <span className={`truncate ${selected ? '' : 'text-gray-400 font-normal'}`}>{selected?.label ?? placeholder}</span>
         <ChevronDown size={16} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />

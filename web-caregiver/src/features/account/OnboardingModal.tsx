@@ -3,11 +3,12 @@ import { BellRing, CircleCheck, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/auth-context';
 import { FormModal, FormModalField } from '../../components/FormModal';
+import { useInvalidSubmit } from '../../hooks/useFormFeedback';
 import { IconTile, SecondaryButton } from '../../components/ui';
-import { PHONE_INPUT_MAX_LENGTH } from '../../validation/text';
+import { normalizePhoneNumber, PHONE_INPUT_MAX_LENGTH } from '../../validation/phone';
 import { useAlerts } from '../alerts/alerts-context';
 import type { PushStatus } from '../alerts/usePushNotifications';
-import { normalizePhoneNumber, validateCaregiverForm } from './account-data';
+import { validateCaregiverForm } from './account-data';
 
 // Push can be offered when the browser supports it and has not blocked it
 const canOfferPush = (status: PushStatus) => status === 'default' || status === 'failed';
@@ -39,6 +40,7 @@ const OnboardingModal = ({ showPush, showPhone, onClose }: { showPush: boolean; 
   const [isEnablingPush, setIsEnablingPush] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { invalidAttempts, reportInvalid } = useInvalidSubmit();
 
   const handleEnablePush = async () => {
     setIsEnablingPush(true);
@@ -49,6 +51,7 @@ const OnboardingModal = ({ showPush, showPhone, onClose }: { showPush: boolean; 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !caregiver) return;
+    setSubmitError(null);
     const phone = phoneNumber.trim();
     if (!showPhone || !phone) {
       onClose();
@@ -61,11 +64,11 @@ const OnboardingModal = ({ showPush, showPhone, onClose }: { showPush: boolean; 
     });
     if (errors.phone_number) {
       setPhoneError(errors.phone_number);
+      reportInvalid();
       return;
     }
 
     setIsSubmitting(true);
-    setSubmitError(null);
     try {
       await updateCaregiver({
         first_name: caregiver.first_name,
@@ -90,6 +93,8 @@ const OnboardingModal = ({ showPush, showPhone, onClose }: { showPush: boolean; 
       cancelLabel={showPhone ? t('onboarding.skip') : t('onboarding.later')}
       isSubmitting={isSubmitting}
       submitError={submitError}
+      hasFieldErrors={Boolean(phoneError)}
+      invalidAttempts={invalidAttempts}
       onSubmit={handleSubmit}
       onClose={onClose}
     >

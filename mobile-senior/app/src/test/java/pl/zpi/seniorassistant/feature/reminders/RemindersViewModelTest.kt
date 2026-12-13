@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import java.time.DayOfWeek
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.delay
@@ -25,7 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.model.Reminder
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
 import java.time.Clock
 import java.time.Instant
@@ -55,7 +56,7 @@ class RemindersViewModelTest {
         done: Boolean = false,
         grace: Int? = null,
         allDay: Boolean = false
-    ) = ReminderEntity(
+    ) = Reminder(
         id = id,
         remoteId = "r$id",
         originalScheduledAt = "${today}T$time:00Z",
@@ -79,6 +80,24 @@ class RemindersViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun isLoading_untilDatabaseDeliversTheFirstList() = runTest(dispatcher) {
+        val database = kotlinx.coroutines.flow.MutableSharedFlow<List<Reminder>>()
+        every { repository.getAllReminders() } returns database
+        val vm = RemindersViewModel(repository, clock)
+
+        val job = launch { vm.isLoading.collect() }
+        runCurrent()
+        assertTrue(vm.isLoading.value)
+
+        database.emit(emptyList())
+        runCurrent()
+        assertFalse(vm.isLoading.value)
+        assertTrue(vm.reminders.value.isEmpty())
+
+        job.cancel()
     }
 
     @Test
@@ -331,6 +350,24 @@ class RemindersViewModelTest {
         // The download is still running, yet nothing is shown
         assertFalse(vm.isRefreshing.value)
         advanceUntilIdle()
+        assertFalse(vm.isRefreshing.value)
+    }
+
+    @Test
+    fun pullToRefresh_instantDownload_stillShowsTheSpinnerBriefly() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = RemindersViewModel(repository, clock)
+
+        vm.pullToRefresh()
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(400)
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(200)
+        runCurrent()
         assertFalse(vm.isRefreshing.value)
     }
 

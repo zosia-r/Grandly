@@ -12,6 +12,7 @@ from app.core.security import FirebaseUser
 from app.models.caregiver import Caregiver
 from app.models.senior import Senior
 from app.schemas.caregiver import CaregiverUpdate
+from app.services.photo_storage import PhotoOwner, delete_photos
 from app.services.senior_service import delete_senior_phone_accounts
 from app.services.voice_storage import delete_senior_recordings
 
@@ -35,6 +36,27 @@ async def get_own_caregiver(
         )
     )
     caregiver = result.scalar_one_or_none()
+
+    if caregiver is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Caregiver not found",
+        )
+
+    return caregiver
+
+
+async def get_visible_caregiver(
+    db: AsyncSession,
+    caregiver_id: UUID,
+    principal: Caregiver | Senior,
+) -> Caregiver:
+    """Return the caregiver to the caregiver themselves or to the phone of one of their seniors.
+
+    Anyone else gets the same 404 as for a missing caregiver.
+    """
+    allowed_id = principal.id if isinstance(principal, Caregiver) else principal.caregiver_id
+    caregiver = await db.get(Caregiver, caregiver_id) if caregiver_id == allowed_id else None
 
     if caregiver is None:
         raise HTTPException(
@@ -238,7 +260,9 @@ async def delete_caregiver(
         )
         raise
 
-    # The seniors' voice recordings are files, not rows; after the commit, as for one senior
+    # The seniors' voice recordings and the photos are files, not rows; after the commit, as for one senior
     for senior_id in senior_ids:
         await delete_senior_recordings(senior_id)
+    await delete_photos(PhotoOwner.SENIOR, senior_ids)
+    await delete_photos(PhotoOwner.CAREGIVER, [caregiver_id])
     

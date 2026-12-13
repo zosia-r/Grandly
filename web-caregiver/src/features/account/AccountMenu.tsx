@@ -5,11 +5,16 @@ import { useAuth } from '../../auth/auth-context';
 import type { CaregiverFormData } from '../../api/caregivers';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { MenuAction, menuPanelClass } from '../../components/menu';
+import { usesPasswordSignIn } from '../../firebase';
 import { useDismiss } from '../../hooks/useDismiss';
+import { describeDeleteError } from '../login/auth-errors';
 import { getCaregiverDisplayName, getCaregiverInitials } from './account-data';
 import { CaregiverFormModal } from './CaregiverFormModal';
 import { LanguageMenuSection } from './LanguageMenuSection';
 import { NotificationsMenuSection } from './NotificationsMenuSection';
+import { usePhotoUrl } from '../photos/usePhotoUrl';
+import { isSafePhotoUrl } from '../seniors/seniors-data';
+import type { PhotoChange } from '../photos/photo-draft';
 
 export const AccountMenu = () => {
   const { t } = useTranslation(['account', 'common']);
@@ -29,8 +34,10 @@ export const AccountMenu = () => {
     open(true);
   };
 
-  const handleEdit = async (data: CaregiverFormData) => {
-    await updateCaregiver(data);
+  const photoUrl = usePhotoUrl('caregivers', caregiver?.id, caregiver?.photo_updated_at);
+
+  const handleEdit = async (data: CaregiverFormData, photo: PhotoChange) => {
+    await updateCaregiver(data, photo);
     setIsEditing(false);
   };
 
@@ -46,9 +53,13 @@ export const AccountMenu = () => {
         aria-label={t('menu.trigger', { name: displayName })}
         className="flex items-center gap-2 lg:gap-3 rounded-xl py-1 pl-1 pr-2 text-left cursor-pointer transition-colors hover:bg-[#F2F0F8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/20"
       >
-        <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
-          {getCaregiverInitials(caregiver)}
-        </div>
+        {photoUrl && isSafePhotoUrl(photoUrl) ? (
+          <img src={photoUrl} alt="" className="w-8 h-8 lg:w-10 lg:h-10 rounded-full object-cover flex-shrink-0" />
+        ) : (
+          <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-[#3A1A5C] to-[#8873AD] text-white flex items-center justify-center font-bold text-sm lg:text-base flex-shrink-0">
+            {getCaregiverInitials(caregiver)}
+          </div>
+        )}
         <div className="hidden sm:block text-sm min-w-0 max-w-48">
           <p className="font-semibold text-gray-800 truncate" title={displayName}>
             {displayName}
@@ -88,8 +99,8 @@ export const AccountMenu = () => {
           description={t('delete.description')}
           deletedItems={t('delete.items', { returnObjects: true })}
           submitLabel={t('menu.deleteAccount')}
-          reauthMessage={t('delete.reauth')}
-          errorFallback={t('delete.error')}
+          needsPassword={usesPasswordSignIn()}
+          describeError={(err) => describeDeleteError(err, t('delete.reauth'), t('delete.error'))}
           onConfirm={deleteAccount}
           onClose={closeDelete}
         />

@@ -2,7 +2,7 @@ import React from 'react';
 import type { Tone } from '../../components/tone';
 import { AlertTriangle, CalendarX, Clock, Sunrise } from 'lucide-react';
 import type { AlertOccurrence, AlertResponse, AlertType } from '../../api/alerts';
-import { dateKeyInZone, timeInZone } from '../seniors/senior-time';
+import { dateKeyInZone, timeInZone, todayKeyInZone } from '../../utils/time-zone';
 import { i18n } from '../../i18n';
 import { formatDate } from '../../i18n/format';
 
@@ -64,6 +64,16 @@ const DAY_MS = 86400000;
 
 const daysAgo = (dateIso: string, referenceDateIso: string) =>
   Math.round((new Date(referenceDateIso).getTime() - new Date(dateIso).getTime()) / DAY_MS);
+
+// "Today, 20:30", "Yesterday, 20:30" or "12 Dec, 20:30": for lists not grouped by day, where two
+// alerts of the same daily task would otherwise look like duplicates
+export const formatAlertDateTime = (iso: string, timeZone: string, todayKey: string = todayKeyInZone(timeZone)) => {
+  const time = timeInZone(iso, timeZone);
+  const diff = daysAgo(dateKeyInZone(iso, timeZone), todayKey);
+  if (diff === 0) return `${i18n.t('today')}, ${time}`;
+  if (diff === 1) return `${i18n.t('yesterday')}, ${time}`;
+  return `${formatDate(new Date(iso), { day: 'numeric', month: 'short', timeZone })}, ${time}`;
+};
 
 const alertDaysAgo = (alert: AlertItem, referenceDateIso: string, timeZone: string) =>
   daysAgo(dateKeyInZone(alert.timestamp, timeZone), referenceDateIso);

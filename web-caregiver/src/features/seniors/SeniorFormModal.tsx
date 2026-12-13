@@ -1,12 +1,11 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Camera, Mars, UserPlus, Venus } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Mars, UserPlus, Venus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Collapse, OptionCardGroup, Switch, TimeInput, type IconOption } from '../../components/ui';
+import { Collapse, errorTextClass, OptionCardGroup, Switch, TimeInput, type IconOption } from '../../components/ui';
 import { FormModal, FormModalField } from '../../components/FormModal';
+import { hasErrors, useInvalidSubmit } from '../../hooks/useFormFeedback';
 import {
-  readPhotoAsDataUrl,
   sanitizePersonName,
-  SENIOR_PHOTO_TYPES,
   SENIOR_NAME_MAX_LENGTH,
   SENIOR_SEXES,
   validateSeniorForm,
@@ -16,6 +15,10 @@ import {
   type SeniorSex,
 } from './seniors-data';
 import { SeniorAvatar } from './SeniorAvatar';
+import { PhotoSaveError } from '../photos/photo-file';
+import { PhotoError, PhotoPicker } from '../photos/PhotoPicker';
+import { usePhotoDraft, type PhotoChange } from '../photos/photo-draft';
+import { usePhotoUrl } from '../photos/usePhotoUrl';
 
 const SEX_ICON: Record<SeniorSex, ReactNode> = {
   FEMALE: <Venus size={18} />,
@@ -30,7 +33,7 @@ export const SeniorFormModal = ({
 }: {
   senior?: Senior;
   onClose: () => void;
-  onSubmit: (data: SeniorFormData, photoUrl: string | null) => Promise<void>;
+  onSubmit: (data: SeniorFormData, photo: PhotoChange) => Promise<void>;
 }) => {
   const { t } = useTranslation(['seniors', 'common']);
   const copy = senior
@@ -41,12 +44,11 @@ export const SeniorFormModal = ({
   const [sex, setSex] = useState<SeniorSex | null>(senior?.sex ?? null);
   const [hasWakeUpAlert, setHasWakeUpAlert] = useState(Boolean(senior?.wake_up_alert_time));
   const [wakeUpTime, setWakeUpTime] = useState(senior?.wake_up_alert_time ?? '09:00');
-  const [photoUrl, setPhotoUrl] = useState(senior?.photo_url ?? null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photo = usePhotoDraft(usePhotoUrl('seniors', senior?.id, senior?.photo_updated_at));
   const [errors, setErrors] = useState<SeniorFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
+  const { invalidAttempts, reportInvalid } = useInvalidSubmit();
 
   const sexOptions: IconOption<SeniorSex>[] = SENIOR_SEXES.map((value) => ({
     value,
@@ -56,21 +58,11 @@ export const SeniorFormModal = ({
 
   const previewName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
 
-  const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      setPhotoUrl(await readPhotoAsDataUrl(file));
-      setPhotoError(null);
-    } catch (err) {
-      setPhotoError((err as Error).message);
-    }
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || photo.isChecking) return;
+    // A new attempt: the server's answer to the previous one no longer applies
+    setSubmitError(null);
     const draft = {
       first_name: sanitizePersonName(firstName),
       last_name: sanitizePersonName(lastName),
@@ -79,15 +71,17 @@ export const SeniorFormModal = ({
     };
     const fieldErrors = validateSeniorForm(draft);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0 || !draft.sex) return;
+    if (hasErrors(fieldErrors) || !draft.sex) {
+      reportInvalid();
+      return;
+    }
     const data: SeniorFormData = { ...draft, sex: draft.sex };
 
     setIsSubmitting(true);
-    setSubmitError(null);
     try {
-      await onSubmit(data, photoUrl);
-    } catch {
-      setSubmitError(copy.error);
+      await onSubmit(data, photo.change);
+    } catch (err) {
+      setSubmitError(err instanceof PhotoSaveError ? t('form.photoNotSaved', { reason: err.message }) : copy.error);
       setIsSubmitting(false);
     }
   };
@@ -103,12 +97,14 @@ export const SeniorFormModal = ({
       submittingLabel={copy.submitting}
       isSubmitting={isSubmitting}
       submitError={submitError}
+      hasFieldErrors={hasErrors(errors)}
+      invalidAttempts={invalidAttempts}
       onSubmit={handleSubmit}
       onClose={onClose}
     >
       <div className="mt-6 flex items-center gap-4">
-        {previewName || photoUrl ? (
-          <SeniorAvatar firstName={firstName} lastName={lastName} photoUrl={photoUrl} size="lg" />
+        {previewName || photo.previewUrl ? (
+          <SeniorAvatar firstName={firstName} lastName={lastName} photoUrl={photo.previewUrl} size="lg" />
         ) : (
           <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-[#C9BCE3] text-[#8873AD]">
             <UserPlus size={24} strokeWidth={1.75} />
@@ -122,35 +118,10 @@ export const SeniorFormModal = ({
           >
             {previewName || t('common:fullName')}
           </p>
-          {senior && (
-            <div className="mt-1 flex flex-wrap gap-x-3 text-[13px] font-medium">
-              <button
-                type="button"
-                onClick={() => photoInputRef.current?.click()}
-                className="flex items-center gap-1 text-[#6B4D8C] cursor-pointer hover:underline"
-              >
-                <Camera size={14} />
-                {photoUrl ? t('form.changePhoto') : t('form.addPhoto')}
-              </button>
-              {photoUrl && (
-                <button
-                  type="button"
-                  onClick={() => setPhotoUrl(null)}
-                  className="text-slate-500 cursor-pointer hover:text-[#3A1A5C] hover:underline"
-                >
-                  {t('form.removePhoto')}
-                </button>
-              )}
-              <input ref={photoInputRef} type="file" accept={SENIOR_PHOTO_TYPES.join(',')} hidden onChange={handlePhotoChange} />
-            </div>
-          )}
+          <PhotoPicker draft={photo} disabled={isSubmitting} />
         </div>
       </div>
-      {photoError && (
-        <p role="alert" className="mt-2 text-xs font-medium text-[#6B4D8C]">
-          {photoError}
-        </p>
-      )}
+      <PhotoError draft={photo} />
 
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormModalField
@@ -200,9 +171,10 @@ export const SeniorFormModal = ({
           options={sexOptions}
           size="sm"
           className="grid-cols-2"
+          invalid={Boolean(errors.sex)}
         />
         {errors.sex && (
-          <p id="senior-sex-error" className="mt-1.5 text-xs font-medium text-[#6B4D8C]">
+          <p id="senior-sex-error" className={`mt-1.5 ${errorTextClass}`}>
             {errors.sex}
           </p>
         )}

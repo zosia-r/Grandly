@@ -56,16 +56,28 @@ class Settings(BaseSettings):
         # docker compose passes an unset variable as an empty string
         return value or None
 
+    # Profile photos of seniors and caregivers: the server's disk (PHOTO_STORAGE_DIR, in the
+    # container /data/photos) or a private container in the same Azure storage account
+    PHOTO_STORAGE_BACKEND: Literal["local", "azure"] = "local"
+    PHOTO_STORAGE_DIR: Path = Path("data/photos")
+    PHOTO_STORAGE_CONTAINER: str = "profile-photos"
+
+    @field_validator("PHOTO_STORAGE_DIR")
+    @classmethod
+    def resolve_photo_storage_dir(cls, value: Path) -> Path:
+        return value if value.is_absolute() else (ROOT_DIR / value).resolve()
+
     @model_validator(mode="after")
     def azure_storage_needs_credentials(self) -> "Settings":
-        if (
-            self.VOICE_STORAGE_BACKEND == "azure"
-            and not self.AZURE_STORAGE_CONNECTION_STRING
-            and not self.AZURE_STORAGE_ACCOUNT_URL
-        ):
-            raise ValueError(
-                "VOICE_STORAGE_BACKEND=azure needs AZURE_STORAGE_CONNECTION_STRING or AZURE_STORAGE_ACCOUNT_URL"
-            )
+        for name in ("VOICE_STORAGE_BACKEND", "PHOTO_STORAGE_BACKEND"):
+            if (
+                getattr(self, name) == "azure"
+                and not self.AZURE_STORAGE_CONNECTION_STRING
+                and not self.AZURE_STORAGE_ACCOUNT_URL
+            ):
+                raise ValueError(
+                    f"{name}=azure needs AZURE_STORAGE_CONNECTION_STRING or AZURE_STORAGE_ACCOUNT_URL"
+                )
         return self
 
     # Web Push keys from `python -m app.core.vapid_keys`; without them no pushes are sent

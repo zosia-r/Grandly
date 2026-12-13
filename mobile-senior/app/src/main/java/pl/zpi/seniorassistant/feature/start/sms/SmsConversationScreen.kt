@@ -4,11 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.ContentObserver
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.provider.Telephony
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,9 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.MessageDialog
-import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
-import pl.zpi.seniorassistant.core.utils.sendDirectSms
+import pl.zpi.seniorassistant.ui.designsystem.MessageDialog
 import pl.zpi.seniorassistant.data.repository.MMS_MAX_IMAGES
 import pl.zpi.seniorassistant.feature.start.photos.PhotosPickerScreen
 import pl.zpi.seniorassistant.feature.start.CallViewModel
@@ -75,8 +68,7 @@ fun SmsConversationScreen(
                 if (!queued) errorMessage = R.string.error_mms_prepare
             }
         } else {
-            sendDirectSms(context, contactNumber, textToSend)
-            SmsNotificationRouter.saveSentSmsToSystemDb(context, contactNumber, textToSend)
+            viewModel.sendSms(contactNumber, textToSend)
         }
     }
 
@@ -120,26 +112,11 @@ fun SmsConversationScreen(
         }
     }
 
-    DisposableEffect(contactNumber) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
-                    viewModel.loadMessages(contactNumber)
-                }
+    LaunchedEffect(contactNumber) {
+        viewModel.messageChanges().collect {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
+                viewModel.loadMessages(contactNumber)
             }
-        }
-        context.contentResolver.registerContentObserver(
-            Telephony.Sms.CONTENT_URI,
-            true,
-            observer
-        )
-        context.contentResolver.registerContentObserver(
-            Telephony.Mms.CONTENT_URI,
-            true,
-            observer
-        )
-        onDispose {
-            context.contentResolver.unregisterContentObserver(observer)
         }
     }
 

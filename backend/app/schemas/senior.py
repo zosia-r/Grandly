@@ -26,7 +26,8 @@ class SeniorCreate(BaseModel):
 
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
-    sex: Sex | None = None
+    # Required: the voice exercise model needs it
+    sex: Sex
     timezone: str = DEFAULT_TIMEZONE
     # Caregiver gets a NO_WAKE_UP alert if there is no check-in by this local time
     wake_up_alert_time: time | None = None
@@ -53,7 +54,7 @@ class SeniorCreate(BaseModel):
 class SeniorUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=100)
-    # null removes it
+    # Can be changed, not removed (null -> 422)
     sex: Sex | None = None
     timezone: str | None = None
     wake_up_alert_time: time | None = None
@@ -86,13 +87,15 @@ class SeniorResponse(BaseModel):
     id: UUID
     first_name: str
     last_name: str
-    sex: Sex | None
+    sex: Sex
     caregiver_id: UUID
     timezone: str
     wake_up_alert_time: time | None
     paired_at: datetime | None
     # The caregiver's phone number, for the senior's phone to call; None if they gave none
     caregiver_phone: str | None
+    # When the photo last changed (GET /seniors/{id}/photo); None = no photo
+    photo_updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
 

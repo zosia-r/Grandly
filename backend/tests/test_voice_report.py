@@ -39,6 +39,7 @@ async def senior(make_senior, caregiver) -> dict:
 @pytest.fixture
 async def variants(db) -> dict[str, VoiceTaskVariant]:
     rows = [
+        (VoiceTask.SFT, 1, "SFT_ANIMALS", {"category": "zwierzęta", "time_limit_s": 60, "relative_yield": 1.0}),
         (VoiceTask.PFT, 1, "PFT_K", {"letter": "k", "time_limit_s": 60, "relative_yield": 1.0}),
         (VoiceTask.PFT, 2, "PFT_L", {"letter": "l", "time_limit_s": 60, "relative_yield": 0.8}),
         (VoiceTask.CTD, 1, "CTD_PICNIC", CTD_PARAMS),
@@ -65,6 +66,7 @@ def add_session(db, senior, variants):
         probability: float | None = None,
         status: VoiceSessionStatus = VoiceSessionStatus.DONE,
         senior_id: str | None = None,
+        pipeline_version: str = "pl-1.0.0-int16",
     ) -> VoiceSession:
         nonlocal week
         completed_at = START + timedelta(weeks=week)
@@ -86,7 +88,9 @@ def add_session(db, senior, variants):
         await db.flush()
         for recording, features in added:
             if features is not None:
-                db.add(VoiceFeatures(recording_id=recording.id, pipeline_version="1", features=features))
+                db.add(
+                    VoiceFeatures(recording_id=recording.id, pipeline_version=pipeline_version, features=features)
+                )
         if probability is not None:
             db.add(VoiceScore(session_id=session.id, model_version="1", probability=probability, task_probabilities={}))
         await db.commit()
@@ -100,6 +104,15 @@ OK = VoiceQualityStatus.OK
 
 def pft(n_correct: int, code: str = "PFT_K", quality=OK):
     return (code, {"t1_n_correct": n_correct}, quality)
+
+
+def full(pft_quality=OK) -> list[tuple]:
+    """All 3 tasks: the overall index counts only for such a session."""
+    return [
+        ("SFT_ANIMALS", {"t1_n_correct": 18}, OK),
+        pft(12, quality=pft_quality),
+        ("CTD_PICNIC", {"t1_n_info_units": 14, "a2_silence_ratio": 0.25}, OK),
+    ]
 
 
 def by_key(metrics: list[dict]) -> dict[str, dict]:
@@ -148,7 +161,7 @@ async def test_without_sessions(client, senior):
 
 async def test_overall_index_with_its_norm(client, senior, add_session):
     for probability in [0.2, 0.22, 0.18, 0.2, 0.21, 0.2]:
-        await add_session([pft(12)], probability=probability)
+        await add_session(full(), probability=probability)
 
     report = (await client.get(url(senior["id"]))).json()
 
@@ -166,12 +179,25 @@ async def test_overall_index_with_its_norm(client, senior, add_session):
 
 
 async def test_the_probability_is_never_returned(client, senior, add_session):
-    await add_session([pft(12)], probability=0.37)
+    await add_session(full(), probability=0.37)
 
     response = await client.get(url(senior["id"]))
 
     assert "probab" not in response.text
     assert response.json()["sessions"][0]["overall"]["value"] == 63
+
+
+async def test_session_without_a_task_has_no_overall(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS - 1):
+        await add_session(full(), probability=0.2)
+    # The model fills the missing tasks in with the training medians
+    await add_session([pft(12)], probability=0.5)
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    assert report["sessions"][-1]["overall"] is None
+    assert report["sessions"][-1]["tasks"][0]["metrics"] != []
+    assert by_key(report["summary"])["OVERALL.index"]["sessions_to_calibrate"] == 1
 
 
 async def test_correct_words_raw_with_the_band_of_the_variant(client, senior, add_session):
@@ -201,13 +227,15 @@ async def test_picture_indicators(client, senior, add_session):
 
 
 async def test_bad_recording_has_no_indicators_and_no_overall(client, senior, add_session):
-    await add_session([pft(12, quality=VoiceQualityStatus.BAD)], probability=0.2)
+    await add_session(full(pft_quality=VoiceQualityStatus.BAD), probability=0.2)
 
     session = (await client.get(url(senior["id"]))).json()["sessions"][0]
 
     assert session["overall"] is None
-    assert session["tasks"][0]["quality_status"] == "BAD"
-    assert session["tasks"][0]["metrics"] == []
+    pft_task = session["tasks"][1]
+    assert (pft_task["task"], pft_task["quality_status"], pft_task["metrics"]) == ("PFT", "BAD", [])
+    # The other tasks keep their indicators
+    assert session["tasks"][0]["metrics"] != []
 
 
 async def test_bad_recordings_are_left_out_of_the_norm(client, senior, add_session):
@@ -230,14 +258,15 @@ async def test_undefined_feature_has_no_indicator(client, senior, add_session):
 
 async def test_sessions_in_processing_and_failed_are_listed(client, senior, add_session):
     await add_session([pft(12)], status=VoiceSessionStatus.FAILED)
-    await add_session([("PFT_K", None, None)], status=VoiceSessionStatus.QUEUED)
+    # The phone's own check is there from the upload; no features yet
+    await add_session([("PFT_K", None, OK)], status=VoiceSessionStatus.QUEUED)
 
     sessions = (await client.get(url(senior["id"]))).json()["sessions"]
 
     assert [s["status"] for s in sessions] == ["FAILED", "QUEUED"]
     assert sessions[1]["overall"] is None
     assert sessions[1]["tasks"] == [
-        {"task": "PFT", "variant_code": "PFT_K", "quality_status": None, "metrics": []}
+        {"task": "PFT", "variant_code": "PFT_K", "quality_status": "OK", "metrics": []}
     ]
 
 
@@ -269,6 +298,39 @@ async def test_period_filters_the_sessions_not_the_norm(client, senior, add_sess
 
     assert len(report["sessions"]) == 1
     assert report["sessions"][0]["tasks"][0]["metrics"][0]["state"] == "USUAL"
+
+
+async def test_a_new_pipeline_version_calibrates_again(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS + 1):
+        await add_session(full(), probability=0.2, pipeline_version="pl-1.0.0-int16")
+    # e.g. the worker moved to a machine where Whisper runs int8: values not comparable
+    await add_session(full(), probability=0.5, pipeline_version="pl-1.0.0-int8")
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    before, after = report["sessions"][-2], report["sessions"][-1]
+    # The earlier sessions keep the norm of their own version
+    assert before["overall"]["state"] == "USUAL"
+    assert by_key(before["tasks"][1]["metrics"])["PFT.correct_words"]["state"] == "USUAL"
+    # The new version is not compared with the old one
+    assert (after["overall"]["state"], after["overall"]["usual"]) == ("CALIBRATING", None)
+    assert by_key(after["tasks"][1]["metrics"])["PFT.correct_words"]["state"] == "CALIBRATING"
+    assert {item["state"] for item in report["summary"]} == {"CALIBRATING"}
+    assert {item["sessions_to_calibrate"] for item in report["summary"]} == {CALIBRATION_SESSIONS - 1}
+
+
+async def test_back_to_an_earlier_version_continues_its_norm(client, senior, add_session):
+    for _ in range(CALIBRATION_SESSIONS):
+        await add_session([pft(12)], pipeline_version="pl-1.0.0-int16")
+    await add_session([pft(5)], pipeline_version="pl-1.0.0-int8")
+    await add_session([pft(12)], pipeline_version="pl-1.0.0-int16")
+
+    report = (await client.get(url(senior["id"]))).json()
+
+    last = report["sessions"][-1]["tasks"][0]["metrics"][0]
+    # Compared with the 5 int16 values before it, not with the int8 one
+    assert (last["state"], last["usual"]) == ("USUAL", 12)
+    assert by_key(report["summary"])["PFT.correct_words"]["sessions_to_calibrate"] == 0
 
 
 async def test_only_this_seniors_sessions(client, senior, make_senior, caregiver, add_session):

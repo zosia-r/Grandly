@@ -21,7 +21,7 @@
   },
   "entryTitle": {
     "required": "Podaj tytuł.",
-    "pattern": "Tytuł może zawierać tylko $t(allowedChars).",
+    "pattern": "Tytuł może zawierać tylko $t(validation:allowedChars).",
     "tooShort_one": "Tytuł musi mieć co najmniej {{count}} znak.",
     "tooShort_few": "Tytuł musi mieć co najmniej {{count}} znaki.",
     "tooShort_many": "Tytuł musi mieć co najmniej {{count}} znaków.",
@@ -31,11 +31,16 @@
     "tooLong_many": "Tytuł może mieć najwyżej {{count}} znaków.",
     "tooLong_other": "Tytuł może mieć najwyżej {{count}} znaku."
   },
-  "phoneNumber": "Podaj poprawny numer telefonu (7–15 cyfr).",
+  "phoneNumber": {
+    "chars": "Numer telefonu może zawierać tylko cyfry, spacje, myślniki i + na początku.",
+    "countryCode": "Podaj numer z kierunkowym kraju, np. +48 600 100 200.",
+    "invalid": "To nie jest poprawny numer telefonu. Sprawdź cyfry i kierunkowy kraju."
+  },
   "date": {
     "required": "Wybierz datę.",
     "invalid": "Nieprawidłowa data.",
     "past": "Nie można dodać wpisu w przeszłości.",
+    "allDayToday": "Urodzin nie można zaplanować na dziś. Wybierz jutro lub późniejszy dzień.",
     "tooFar_one": "Data może być najwyżej {{count}} rok do przodu.",
     "tooFar_few": "Data może być najwyżej {{count}} lata do przodu.",
     "tooFar_many": "Data może być najwyżej {{count}} lat do przodu.",
@@ -61,7 +66,9 @@
     "type": "Wybierz zdjęcie JPG, PNG lub WebP.",
     "tooLarge": "Zdjęcie może mieć najwyżej {{size}} MB.",
     "invalid": "Plik nie jest poprawnym zdjęciem.",
-    "readError": "Nie udało się wczytać zdjęcia."
+    "readError": "Nie udało się wczytać zdjęcia.",
+    "tooManyPixels": "Zdjęcie może mieć najwyżej {{megapixels}} Mpx. Wybierz mniejsze zdjęcie.",
+    "rejected": "Serwer nie przyjął tego pliku. Wybierz inne zdjęcie JPG, PNG lub WebP."
   },
   "email": {
     "required": "Podaj adres e-mail.",
@@ -82,5 +89,6 @@
   "passwordConfirmation": {
     "required": "Powtórz hasło.",
     "mismatch": "Hasła nie są takie same."
-  }
+  },
+  "fixErrors": "Popraw pola zaznaczone na czerwono i spróbuj ponownie."
 }

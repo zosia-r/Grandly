@@ -107,6 +107,7 @@
     <string name="label_missed">MISSED</string>
     <string name="error_reminder_in_past">You cannot add a reminder for a time that has already passed. Choose a time in the future.</string>
     <string name="error_event_in_past">You cannot add an event in the past. Choose a date and time in the future.</string>
+    <string name="error_birthday_today">A birthday cannot be added for today. Choose a later day.</string>
     <string name="open_reminder">Open reminder</string>
     <string name="read_mesage">Read message.</string>
     <string name="no_voice">There is no english voice on this phone. Install it in the phone settings.</string>
@@ -247,5 +248,44 @@
     <string name="greeting_card_error_server">The picture could not be created. Try again in a moment.</string>
     <string name="greeting_card_error_unknown">Something went wrong. Check your internet and try again.</string>
 
+    <string name="qr_title">Connect with caregiver</string>
+    <string name="qr_scan_hint">Point the camera at the QR code shown on your caregiver\'s screen.</string>
+    <string name="qr_camera_denied">To scan the code, the app needs access to the camera.</string>
+    <string name="btn_allow_camera">ALLOW CAMERA</string>
+    <string name="qr_manual_title">Or type the code yourself</string>
+    <string name="qr_manual_hint">e.g. K7MPQ2XA</string>
+    <string name="qr_manual_invalid">Check the code. It does not contain the letters O or I, or the digits 0 or 1.</string>
+    <string name="btn_connect">CONNECT</string>
+    <string name="pairing_connecting">Connecting with caregiver…</string>
+    <string name="pairing_error_invalid_code">The code is invalid, has expired or has already been used. Ask your caregiver for a new code.</string>
+    <string name="pairing_error_no_connection">No internet connection. Check your network and try again.</string>
+    <string name="pairing_error_generic">Could not connect. Try again in a moment.</string>
+    <string name="pairing_error_sign_in">Could not finish connecting. Ask your caregiver for a new code.</string>
+    <string name="pairing_success_title">You are now connected with your caregiver</string>
+    <string name="btn_skip_pairing">SKIP PAIRING</string>
+    <string name="skip_pairing_info">You will not be connected to a caregiver\'s account.</string>
+    <string name="btn_ok">OK</string>
     <string name="btn_connect_caregiver">CONNECT WITH CAREGIVER</string>
+
+    <string name="pane_onboarding">Welcome</string>
+    <string name="pane_pairing">Connecting with caregiver</string>
+    <string name="pane_start">Home screen</string>
+    <string name="pane_call">Calling</string>
+    <string name="pane_call_confirmation">Call confirmation</string>
+    <string name="pane_sos">Emergency call</string>
+    <string name="pane_dialpad">Dial pad</string>
+    <string name="pane_sms">Messages</string>
+    <string name="pane_sms_conversation">Conversation with %1$s</string>
+    <string name="pane_photos">Photos</string>
+    <string name="pane_photos_viewer">Photo preview</string>
+    <string name="pane_photos_fullscreen">Full screen photo</string>
+    <string name="pane_photos_camera">Camera</string>
+    <string name="pane_greeting_card">Greeting card</string>
+    <string name="pane_reminders">Reminders</string>
+    <string name="pane_add_reminder">New reminder</string>
+    <string name="pane_reminder_confirmation">Task</string>
+    <string name="pane_calendar">Calendar</string>
+    <string name="pane_add_event">New event</string>
+    <string name="pane_calendar_confirmation">Event</string>
+    <string name="pane_voice_exercise">Voice exercise</string>
 </resources>

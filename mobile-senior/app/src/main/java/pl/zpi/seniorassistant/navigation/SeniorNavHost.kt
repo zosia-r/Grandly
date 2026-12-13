@@ -1,16 +1,23 @@
-package pl.zpi.seniorassistant.core.navigation
+package pl.zpi.seniorassistant.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import pl.zpi.seniorassistant.R
+import pl.zpi.seniorassistant.ui.navigation.NavRoute
 import pl.zpi.seniorassistant.feature.voice.VoiceEntryScreen
 import pl.zpi.seniorassistant.feature.voice.VoiceReminderCard
 import pl.zpi.seniorassistant.feature.calendar.AddEventScreen
@@ -56,37 +63,47 @@ fun SeniorNavHost(
     ) {
 
         composable(NavRoute.Onboarding.route) {
-            OnboardingScreen(onFinishOnboarding = onOnboardingFinished)
+            ScreenPane(stringResource(R.string.pane_onboarding)) {
+                OnboardingScreen(onFinishOnboarding = onOnboardingFinished)
+            }
         }
 
         composable(NavRoute.Pairing.route) {
-            QRScannerScreen(onPaired = onPaired, onSkipped = onPaired)
+            ScreenPane(stringResource(R.string.pane_pairing)) {
+                QRScannerScreen(onPaired = onPaired, onSkipped = onPaired)
+            }
         }
 
         composable(NavRoute.Start.route) {
-            StartScreen(
-                onCallClick = { navController.navigate(NavRoute.Call.route) },
-                onSmsClick = { navController.navigate(NavRoute.Sms.route) },
-                onPhotosClick = { navController.navigate(NavRoute.Photos.route) },
-                onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) },
-                onConnectCaregiverClick = { navController.navigate(NavRoute.Pairing.route) }
-            )
+            ScreenPane(stringResource(R.string.pane_start)) {
+                StartScreen(
+                    onCallClick = { navController.navigate(NavRoute.Call.route) },
+                    onSmsClick = { navController.navigate(NavRoute.Sms.route) },
+                    onPhotosClick = { navController.navigate(NavRoute.Photos.route) },
+                    onSosClick = { navController.navigate(NavRoute.SosConfirmation.route) },
+                    onConnectCaregiverClick = { navController.navigate(NavRoute.Pairing.route) }
+                )
+            }
         }
 
         composable(NavRoute.Call.route) {
-            CallScreen(
-                onBackClick = { navController.popBackStack() },
-                onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = false)) },
-                onContactClick = { name, number, contactId ->
-                    navController.navigate(NavRoute.CallConfirmation.createRoute(name, number, contactId))
-                }
-            )
+            ScreenPane(stringResource(R.string.pane_call)) {
+                CallScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = false)) },
+                    onContactClick = { name, number, contactId ->
+                        navController.navigate(NavRoute.CallConfirmation.createRoute(name, number, contactId))
+                    }
+                )
+            }
         }
 
         composable(NavRoute.SosConfirmation.route) {
-            SosConfirmationScreen(
-                onDone = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_sos)) {
+                SosConfirmationScreen(
+                    onDone = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(
@@ -106,11 +123,13 @@ fun SeniorNavHost(
             val decodedName = android.net.Uri.decode(rawName)
             val decodedNumber = android.net.Uri.decode(rawNumber)
 
-            CallConfirmationScreen(
-                contactName = decodedName,
-                contactNumber = decodedNumber,
-                onCancelClick = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_call_confirmation)) {
+                CallConfirmationScreen(
+                    contactName = decodedName,
+                    contactNumber = decodedNumber,
+                    onCancelClick = { navController.popBackStack() }
+                )
+            }
         }
 
 
@@ -125,20 +144,24 @@ fun SeniorNavHost(
             )
         ) { backStackEntry ->
             val isSmsMode = backStackEntry.arguments?.getBoolean("isSmsMode") ?: false
-            DialpadScreen(
-                onBackClick = { navController.popBackStack() },
-                isSmsMode = isSmsMode
-            )
+            ScreenPane(stringResource(R.string.pane_dialpad)) {
+                DialpadScreen(
+                    onBackClick = { navController.popBackStack() },
+                    isSmsMode = isSmsMode
+                )
+            }
         }
 
         composable(NavRoute.Sms.route) {
-            SmsScreen(
-                onBackClick = { navController.popBackStack() },
-                onContactClick = { contact ->
-                    navController.navigate(NavRoute.SmsConversation.createRoute(contact.name, contact.number))
-                },
-                onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = true)) }
-            )
+            ScreenPane(stringResource(R.string.pane_sms)) {
+                SmsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onContactClick = { contact ->
+                        navController.navigate(NavRoute.SmsConversation.createRoute(contact.name, contact.number))
+                    },
+                    onDialpadClick = { navController.navigate(NavRoute.Dialpad.createRoute(isSmsMode = true)) }
+                )
+            }
         }
 
         composable(
@@ -151,76 +174,92 @@ fun SeniorNavHost(
             val rawName = backStackEntry.arguments?.getString("contactName") ?: ""
             val rawNumber = backStackEntry.arguments?.getString("contactNumber") ?: ""
 
-            SmsConversationScreen(
-                contactName = android.net.Uri.decode(rawName),
-                contactNumber = android.net.Uri.decode(rawNumber),
-                onBackClick = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_sms_conversation, android.net.Uri.decode(rawName))) {
+                SmsConversationScreen(
+                    contactName = android.net.Uri.decode(rawName),
+                    contactNumber = android.net.Uri.decode(rawNumber),
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.Photos.route) {
-            PhotosScreen(
-                onBackClick = { navController.popBackStack() },
-                onPhotoClick = { photoId ->
-                    navController.navigate(NavRoute.PhotosViewer.createRoute(photoId))
-                },
-                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) },
-                onCreateCardClick = { navController.navigate(NavRoute.GreetingCard.route) }
-            )
+            ScreenPane(stringResource(R.string.pane_photos)) {
+                PhotosScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onPhotoClick = { photoId ->
+                        navController.navigate(NavRoute.PhotosViewer.createRoute(photoId))
+                    },
+                    onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) },
+                    onCreateCardClick = { navController.navigate(NavRoute.GreetingCard.route) }
+                )
+            }
         }
 
         composable(
             route = NavRoute.PhotosViewer.route,
             arguments = listOf(navArgument(PHOTO_ID_ARG) { type = NavType.LongType })
         ) {
-            PhotosViewerScreen(
-                onBackClick = { navController.popBackStack() },
-                onPhotoClick = { photoId ->
-                    navController.navigate(NavRoute.PhotosFullscreen.createRoute(photoId))
-                },
-                onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) }
-            )
+            ScreenPane(stringResource(R.string.pane_photos_viewer)) {
+                PhotosViewerScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onPhotoClick = { photoId ->
+                        navController.navigate(NavRoute.PhotosFullscreen.createRoute(photoId))
+                    },
+                    onTakePhotoClick = { navController.navigate(NavRoute.PhotosCamera.route) }
+                )
+            }
         }
 
         composable(
             route = NavRoute.PhotosFullscreen.route,
             arguments = listOf(navArgument(PHOTO_ID_ARG) { type = NavType.LongType })
         ) {
-            PhotosFullscreenScreen(
-                onReturnClick = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_photos_fullscreen)) {
+                PhotosFullscreenScreen(
+                    onReturnClick = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.PhotosCamera.route) {
-            PhotosCameraScreen(
-                onCancel = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_photos_camera)) {
+                PhotosCameraScreen(
+                    onCancel = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.GreetingCard.route) {
-            GreetingCardScreen(
-                onBackClick = { navController.popBackStack() },
-                onFinished = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_greeting_card)) {
+                GreetingCardScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onFinished = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.Reminders.route) {
-            RemindersScreen(
-                onAddNewClick = { navController.navigate(NavRoute.AddReminder.route) },
-                onReminderClick = { reminderId ->
-                    navController.navigate(NavRoute.ReminderConfirmation.createRoute(reminderId))
-                },
-                topContent = {
-                    VoiceReminderCard(onClick = { navController.navigate(NavRoute.VoiceExercise.route) })
-                }
-            )
+            ScreenPane(stringResource(R.string.pane_reminders)) {
+                RemindersScreen(
+                    onAddNewClick = { navController.navigate(NavRoute.AddReminder.route) },
+                    onReminderClick = { reminderId ->
+                        navController.navigate(NavRoute.ReminderConfirmation.createRoute(reminderId))
+                    },
+                    topContent = {
+                        VoiceReminderCard(onClick = { navController.navigate(NavRoute.VoiceExercise.route) })
+                    }
+                )
+            }
         }
 
         composable(NavRoute.AddReminder.route) {
-            AddReminderScreen(
-                onBackClick = { navController.popBackStack() },
-                onReminderSaved = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_add_reminder)) {
+                AddReminderScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onReminderSaved = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(
@@ -228,11 +267,13 @@ fun SeniorNavHost(
             arguments = listOf(navArgument("reminderId") { type = NavType.LongType })
         ) { backStackEntry ->
             val reminderId = backStackEntry.arguments?.getLong("reminderId") ?: 0L
-            ReminderConfirmationScreen(
-                reminderId = reminderId,
-                onBackClick = { navController.popBackStack() },
-                onActionDone = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_reminder_confirmation)) {
+                ReminderConfirmationScreen(
+                    reminderId = reminderId,
+                    onBackClick = { navController.popBackStack() },
+                    onActionDone = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(
@@ -240,23 +281,27 @@ fun SeniorNavHost(
             arguments = listOf(navArgument("eventId") { type = NavType.LongType })
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.getLong("eventId") ?: 0L
-            CalendarConfirmationScreen(
-                eventId = eventId,
-                onBackClick = { navController.popBackStack() },
-                onActionDone = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_calendar_confirmation)) {
+                CalendarConfirmationScreen(
+                    eventId = eventId,
+                    onBackClick = { navController.popBackStack() },
+                    onActionDone = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.Calendar.route) {
-            CalendarScreen(
-                onAddEventClick = { navController.navigate(NavRoute.AddEvent.createRoute()) },
-                onDayClick = { date ->
-                    navController.navigate(NavRoute.AddEvent.createRoute(date))
-                },
-                onEventClick = { eventId ->
-                    navController.navigate(NavRoute.CalendarConfirmation.createRoute(eventId))
-                }
-            )
+            ScreenPane(stringResource(R.string.pane_calendar)) {
+                CalendarScreen(
+                    onAddEventClick = { navController.navigate(NavRoute.AddEvent.createRoute()) },
+                    onDayClick = { date ->
+                        navController.navigate(NavRoute.AddEvent.createRoute(date))
+                    },
+                    onEventClick = { eventId ->
+                        navController.navigate(NavRoute.CalendarConfirmation.createRoute(eventId))
+                    }
+                )
+            }
         }
 
         composable(
@@ -270,22 +315,37 @@ fun SeniorNavHost(
             )
         ) { backStackEntry ->
             val date = backStackEntry.arguments?.getString("date")?.let(LocalDate::parse)
-            AddEventScreen(
-                initialDate = date,
-                onBackClick = { navController.popBackStack() },
-                onEventSaved = { navController.popBackStack() }
-            )
+            ScreenPane(stringResource(R.string.pane_add_event)) {
+                AddEventScreen(
+                    initialDate = date,
+                    onBackClick = { navController.popBackStack() },
+                    onEventSaved = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(NavRoute.VoiceExercise.route) {
-            VoiceEntryScreen(
-                onExit = {
-                    navController.navigate(NavRoute.Start.route) {
-                        popUpTo(NavRoute.Start.route) { inclusive = false }
-                        launchSingleTop = true
+            ScreenPane(stringResource(R.string.pane_voice_exercise)) {
+                VoiceEntryScreen(
+                    onExit = {
+                        navController.navigate(NavRoute.Start.route) {
+                            popUpTo(NavRoute.Start.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
-                }
-            )
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ScreenPane(title: String, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { paneTitle = title }
+    ) {
+        content()
     }
 }

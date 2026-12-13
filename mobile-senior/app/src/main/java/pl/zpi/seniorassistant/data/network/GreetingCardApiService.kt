@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.network
+package pl.zpi.seniorassistant.data.network
 
 import okhttp3.ResponseBody
 import retrofit2.Response

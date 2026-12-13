@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.designsystem
+package pl.zpi.seniorassistant.ui.designsystem
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.navigation.NavRoute
+import pl.zpi.seniorassistant.ui.navigation.NavRoute
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 
 class DesignSystemUnitTest : ScreenTestBase() {

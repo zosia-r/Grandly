@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.sync
 
 import android.content.Context
 import android.util.Log
@@ -10,8 +10,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
-import pl.zpi.seniorassistant.core.sync.VoiceCompleteWorker
-import pl.zpi.seniorassistant.core.sync.VoiceUploadWorker
+import pl.zpi.seniorassistant.data.audio.VOICE_DIR_NAME
+import pl.zpi.seniorassistant.data.repository.VoiceUploadScheduler
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -19,15 +19,15 @@ import javax.inject.Inject
 private const val BACKOFF_SECONDS = 30L
 private const val VOICE_UPLOAD_TAG = "voice_upload"
 
-class VoiceUploadScheduler @Inject constructor(
+class WorkManagerVoiceUploadScheduler @Inject constructor(
     @ApplicationContext private val context: Context
-) {
-    fun enqueue(sessionId: String, recordings: List<Pair<String, File>>) {
+) : VoiceUploadScheduler {
+    override fun enqueue(sessionId: String, recordings: List<Pair<String, File>>) {
         if (recordings.isEmpty()) {
-            Log.w("VoiceUploadScheduler", "Nothing to upload: session=$sessionId has no recordings")
+            Log.w("WorkManagerVoiceUploadScheduler", "Nothing to upload: session=$sessionId has no recordings")
             return
         }
-        Log.i("VoiceUploadScheduler", "Enqueuing ${recordings.size} uploads: session=$sessionId")
+        Log.i("WorkManagerVoiceUploadScheduler", "Enqueuing ${recordings.size} uploads: session=$sessionId")
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -61,7 +61,7 @@ class VoiceUploadScheduler @Inject constructor(
             .enqueue()
     }
 
-    fun clearAll() {
+    override fun clearAll() {
         WorkManager.getInstance(context).cancelAllWorkByTag(VOICE_UPLOAD_TAG)
         File(context.filesDir, VOICE_DIR_NAME).deleteRecursively()
     }

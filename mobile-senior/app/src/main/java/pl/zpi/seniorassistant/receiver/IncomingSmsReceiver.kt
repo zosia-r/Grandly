@@ -1,34 +1,15 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.receiver
 
 import android.app.Service
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.provider.Telephony
-import kotlinx.coroutines.flow.MutableStateFlow
-
-object SmsNotificationRouter {
-    val pendingPhoneNumber = MutableStateFlow<String?>(null)
-
-    fun saveSentSmsToSystemDb(context: Context, phoneNumber: String, body: String) {
-        try {
-            val values = ContentValues().apply {
-                    put(Telephony.Sms.ADDRESS, phoneNumber)
-                    put(Telephony.Sms.BODY, body)
-                    put(Telephony.Sms.DATE, System.currentTimeMillis())
-                    put(Telephony.Sms.READ, 1)
-                    put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
-                }
-            context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-}
+import pl.zpi.seniorassistant.core.notifications.MessageNotifier
+import pl.zpi.seniorassistant.data.sms.SystemSms
 
 class IncomingSmsReceiver : BroadcastReceiver() {
 
@@ -66,23 +47,8 @@ class IncomingSmsReceiver : BroadcastReceiver() {
         val phone = senderNumber ?: return
         val body = fullBody.toString()
 
-        saveIncomingSmsToSystemDb(context, phone, body)
+        SystemSms.saveIncoming(context, phone, body)
         MessageNotifier.showMessageNotification(context, phone, body)
-    }
-
-    private fun saveIncomingSmsToSystemDb(context: Context, phoneNumber: String, body: String) {
-        try {
-            val values = ContentValues().apply {
-                put(Telephony.Sms.ADDRESS, phoneNumber)
-                put(Telephony.Sms.BODY, body)
-                put(Telephony.Sms.DATE, System.currentTimeMillis())
-                put(Telephony.Sms.READ, 0)
-                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-            }
-            context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
     }
 }
 

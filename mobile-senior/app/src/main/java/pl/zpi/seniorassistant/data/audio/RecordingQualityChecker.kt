@@ -1,5 +1,6 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.audio
 
+import pl.zpi.seniorassistant.data.model.QualityIssue
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -13,8 +14,6 @@ private const val SPEECH_RMS = 500.0
 private const val MIN_SPEECH_RATIO = 0.05
 private const val LOUDEST_WINDOWS_RATIO = 0.10
 private const val MIN_PEAK_RMS = 1000.0
-
-enum class QualityIssue { TOO_SHORT, SILENCE, TOO_QUIET }
 
 class RecordingQualityChecker @Inject constructor() {
 

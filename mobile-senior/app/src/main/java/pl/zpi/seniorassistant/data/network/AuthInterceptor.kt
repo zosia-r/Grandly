@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.network
+package pl.zpi.seniorassistant.data.network
 
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth

@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.di
+package pl.zpi.seniorassistant.di
 
 import com.google.firebase.auth.FirebaseAuth
 import dagger.Module

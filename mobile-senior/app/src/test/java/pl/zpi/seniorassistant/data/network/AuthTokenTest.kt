@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.network
+package pl.zpi.seniorassistant.data.network
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks

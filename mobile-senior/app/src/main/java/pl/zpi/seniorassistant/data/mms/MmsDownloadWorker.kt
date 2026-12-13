@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.sync
+package pl.zpi.seniorassistant.data.mms
 
 import android.content.Context
 import android.util.Log

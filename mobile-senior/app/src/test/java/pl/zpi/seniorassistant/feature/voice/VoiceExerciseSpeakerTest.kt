@@ -5,8 +5,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import pl.zpi.seniorassistant.core.speech.SpeakerStatus
-import pl.zpi.seniorassistant.core.speech.TextSpeaker
+import pl.zpi.seniorassistant.ui.speech.SpeakerStatus
+import pl.zpi.seniorassistant.ui.speech.TextSpeaker
 
 class VoiceExerciseSpeakerTest {
 

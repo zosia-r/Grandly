@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.repository
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

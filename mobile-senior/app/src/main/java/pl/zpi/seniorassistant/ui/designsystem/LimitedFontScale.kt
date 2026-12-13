@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.designsystem
+package pl.zpi.seniorassistant.ui.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider

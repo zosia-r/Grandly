@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.di
+package pl.zpi.seniorassistant.di
 
 import dagger.Module
 import dagger.Provides
@@ -6,10 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import pl.zpi.seniorassistant.BuildConfig
-import pl.zpi.seniorassistant.core.network.AuthInterceptor
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.GreetingCardApiService
-import pl.zpi.seniorassistant.core.network.TokenAuthenticator
+import pl.zpi.seniorassistant.data.network.AuthInterceptor
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.GreetingCardApiService
+import pl.zpi.seniorassistant.data.network.TokenAuthenticator
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton

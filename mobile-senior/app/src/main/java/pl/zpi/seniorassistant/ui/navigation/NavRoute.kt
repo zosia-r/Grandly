@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.navigation
+package pl.zpi.seniorassistant.ui.navigation
 
 import java.time.LocalDate
 

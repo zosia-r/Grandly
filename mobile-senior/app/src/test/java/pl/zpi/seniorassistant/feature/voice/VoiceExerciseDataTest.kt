@@ -1,5 +1,8 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import pl.zpi.seniorassistant.data.model.VoiceRecording
+import pl.zpi.seniorassistant.data.model.VoiceSession
+import pl.zpi.seniorassistant.data.model.VoiceVariant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -13,9 +16,9 @@ class VoiceExerciseDataTest {
         task: String,
         params: Map<String, Any>,
         instruction: String = "Polecenie $id"
-    ) = VoiceRecordingDto(
+    ) = VoiceRecording(
         id = id,
-        variant = VoiceVariantDto(
+        variant = VoiceVariant(
             id = "variant-$id",
             task = task,
             code = "${task}_CODE",
@@ -24,7 +27,7 @@ class VoiceExerciseDataTest {
         )
     )
 
-    private fun session(vararg recordings: VoiceRecordingDto) = VoiceSessionDto(
+    private fun session(vararg recordings: VoiceRecording) = VoiceSession(
         id = "session-1",
         status = "CREATED",
         recordings = recordings.toList()

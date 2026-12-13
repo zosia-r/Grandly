@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.speech
+package pl.zpi.seniorassistant.ui.speech
 
 import android.content.Context
 import android.os.Handler

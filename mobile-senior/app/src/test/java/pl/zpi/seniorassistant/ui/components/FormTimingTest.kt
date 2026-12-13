@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.common
+package pl.zpi.seniorassistant.ui.components
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

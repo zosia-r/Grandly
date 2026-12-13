@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.common
+package pl.zpi.seniorassistant.ui.components
 
 import java.time.LocalDate
 import java.time.LocalDateTime

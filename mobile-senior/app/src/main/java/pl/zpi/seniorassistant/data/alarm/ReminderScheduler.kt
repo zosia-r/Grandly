@@ -1,17 +1,12 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.data.alarm
 
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Build
+import pl.zpi.seniorassistant.core.notifications.ReminderNotifications
+import pl.zpi.seniorassistant.core.utils.reminderStartMillis
 import pl.zpi.seniorassistant.data.database.ReminderEntity
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeParseException
 
 object ReminderScheduler {
 
@@ -48,16 +43,8 @@ object ReminderScheduler {
         return key.hashCode()
     }
 
-    fun triggerMillis(reminder: ReminderEntity): Long? {
-        val moment = reminder.scheduledAt?.let {
-            try {
-                OffsetDateTime.parse(it).toInstant().toEpochMilli()
-            } catch (e: DateTimeParseException) {
-                null
-            }
-        }
-        return moment ?: parseDateTimeToMillis(reminder.date, reminder.timeLabel)
-    }
+    fun triggerMillis(reminder: ReminderEntity): Long? =
+        reminderStartMillis(reminder.scheduledAt, reminder.date, reminder.timeLabel)
 
     @Synchronized
     fun syncAlarms(context: Context, reminders: List<ReminderEntity>) {
@@ -82,12 +69,12 @@ object ReminderScheduler {
     private fun schedule(context: Context, alarm: Alarm) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-        val intent = Intent(context, ReminderNotificationReceiver::class.java).apply {
-            putExtra(ReminderNotificationReceiver.EXTRA_REMINDER_ID, alarm.code.toLong())
-            putExtra(ReminderNotificationReceiver.EXTRA_ENTITY_ID, alarm.reminder.id)
-            putExtra(ReminderNotificationReceiver.EXTRA_TITLE, alarm.reminder.title)
-            putExtra(ReminderNotificationReceiver.EXTRA_CATEGORY, alarm.reminder.categoryName)
-            putExtra(ReminderNotificationReceiver.EXTRA_TIME_LABEL, alarm.reminder.timeLabel)
+        val intent = ReminderNotifications.alarmIntent(context).apply {
+            putExtra(ReminderNotifications.EXTRA_REMINDER_ID, alarm.code.toLong())
+            putExtra(ReminderNotifications.EXTRA_ENTITY_ID, alarm.reminder.id)
+            putExtra(ReminderNotifications.EXTRA_TITLE, alarm.reminder.title)
+            putExtra(ReminderNotifications.EXTRA_CATEGORY, alarm.reminder.categoryName)
+            putExtra(ReminderNotifications.EXTRA_TIME_LABEL, alarm.reminder.timeLabel)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -113,7 +100,7 @@ object ReminderScheduler {
 
     private fun cancel(context: Context, code: Int) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, ReminderNotificationReceiver::class.java)
+        val intent = ReminderNotifications.alarmIntent(context)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             code,
@@ -123,20 +110,6 @@ object ReminderScheduler {
         if (pendingIntent != null) {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
-        }
-    }
-
-    private fun parseDateTimeToMillis(dateStr: String, timeStr: String): Long? {
-        return try {
-            val date = LocalDate.parse(dateStr)
-            val timeParts = timeStr.trim().split(":")
-            val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 0
-            val minute = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
-            val time = LocalTime.of(hour, minute)
-
-            LocalDateTime.of(date, time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        } catch (e: Exception) {
-            null
         }
     }
 }

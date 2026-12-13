@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pl.zpi.seniorassistant.core.network.GreetingCardRequestDto
-import pl.zpi.seniorassistant.core.network.GreetingCategory
+import pl.zpi.seniorassistant.data.model.GreetingCardRequest
+import pl.zpi.seniorassistant.data.model.GreetingCategory
 import pl.zpi.seniorassistant.data.repository.GreetingCardException
 import pl.zpi.seniorassistant.data.repository.GreetingCardRepository
 import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerDelegate
@@ -70,7 +70,7 @@ class GreetingCardViewModel @Inject constructor(
         _uiState.update { it.copy(status = GreetingCardStatus.Generating) }
 
         viewModelScope.launch {
-            val request = GreetingCardRequestDto(
+            val request = GreetingCardRequest(
                 category = category,
                 character = state.character.trim(),
                 text = state.text.trim(),

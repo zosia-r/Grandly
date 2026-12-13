@@ -5,14 +5,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import pl.zpi.seniorassistant.core.network.*
-import pl.zpi.seniorassistant.core.notifications.ReminderScheduler
+import pl.zpi.seniorassistant.data.network.*
+import pl.zpi.seniorassistant.data.alarm.ReminderScheduler
 import pl.zpi.seniorassistant.core.utils.endOfWeek
 import pl.zpi.seniorassistant.core.utils.startOfWeek
 import pl.zpi.seniorassistant.data.database.ReminderDao
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 import pl.zpi.seniorassistant.data.mapper.toEntity
+import pl.zpi.seniorassistant.data.mapper.toModel
+import pl.zpi.seniorassistant.data.model.Reminder
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
@@ -33,7 +36,8 @@ class RemindersRepository @Inject constructor(
 ) {
     private val sendMutex = Mutex()
 
-    fun getAllReminders(): Flow<List<ReminderEntity>> = reminderDao.getAllReminders()
+    fun getAllReminders(): Flow<List<Reminder>> =
+        reminderDao.getAllReminders().map { rows -> rows.map { it.toModel() } }
 
     suspend fun refreshAlarms() {
         try {
@@ -55,23 +59,30 @@ class RemindersRepository @Inject constructor(
             if (session.zoneChangedSinceLastFetch()) {
                 reminderDao.deleteAllSynced()
             }
-            val pendingMarks = reminderDao.getUnsyncedReminders()
-                .filter { it.remoteId != null }
-                .map { it.remoteId to it.originalScheduledAt }
-                .toSet()
+            val unsynced = reminderDao.getUnsyncedReminders()
 
             val deletedReminders = reminderDao.getPendingDeleteReminders()
                 .mapNotNull { it.remoteId }
                 .toSet()
 
-            val entities = apiService.getOccurrences(seniorId, from, to)
+            val fetched = apiService.getOccurrences(seniorId, from, to)
                 .map { it.toEntity(zone) }
+
+            val resolvedMarks = resolveDoneMarksOfNewReminders(unsynced, fetched, startDate, endDate)
+
+            val pendingMarks = (unsynced + resolvedMarks)
+                .filter { it.remoteId != null && it.originalScheduledAt != null }
+                .map { it.remoteId to it.originalScheduledAt }
+                .toSet()
+
+            val entities = fetched
                 .filterNot { (it.remoteId to it.originalScheduledAt) in pendingMarks }
                 .filterNot { it.remoteId in deletedReminders }
 
             reminderDao.replaceRemindersForRange(startDate.toString(), endDate.toString(), entities)
             session.rememberFetchZone()
             refreshAlarms()
+            resolvedMarks.forEach { sendDoneMark(it) }
         } catch (e: CancellationException) {
             throw e
         }
@@ -196,7 +207,7 @@ class RemindersRepository @Inject constructor(
         val categoryId = categories.idForCode(first.categoryName) ?: return@withLock false
 
         try {
-            apiService.createReminder(
+            val created = apiService.createReminder(
                 CreateReminderBodyDto(
                     seniorId = seniorId,
                     categoryId = categoryId,
@@ -205,6 +216,7 @@ class RemindersRepository @Inject constructor(
                     rrule = first.rule
                 )
             )
+            reminderDao.attachDoneToRemote(batchId, created.id)
             reminderDao.deleteByBatchId(batchId)
             refreshAlarms()
             true
@@ -214,6 +226,36 @@ class RemindersRepository @Inject constructor(
             e.printStackTrace()
             false
         }
+    }
+
+    private suspend fun resolveDoneMarksOfNewReminders(
+        unsynced: List<ReminderEntity>,
+        fetched: List<ReminderEntity>,
+        startDate: LocalDate,
+        endDate: LocalDate
+    ): List<ReminderEntity> {
+        val first = startDate.toString()
+        val last = endDate.toString()
+        val awaiting = unsynced.filter {
+            it.remoteId != null && it.originalScheduledAt == null && it.date >= first && it.date <= last
+        }
+        val resolved = mutableListOf<ReminderEntity>()
+        awaiting.forEach { row ->
+            val match = fetched.firstOrNull {
+                it.remoteId == row.remoteId && it.date == row.date && it.timeLabel == row.timeLabel
+            }
+            if (match == null) {
+                reminderDao.deleteReminderDirectly(row.id)
+            } else {
+                val updated = row.copy(
+                    originalScheduledAt = match.originalScheduledAt,
+                    scheduledAt = match.scheduledAt
+                )
+                reminderDao.insertReminder(updated)
+                resolved.add(updated)
+            }
+        }
+        return resolved
     }
 
     private suspend fun sendDoneMark(item: ReminderEntity): Boolean {

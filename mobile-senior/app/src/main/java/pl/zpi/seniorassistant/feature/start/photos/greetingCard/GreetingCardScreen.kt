@@ -51,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -84,9 +85,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.MessageDialog
-import pl.zpi.seniorassistant.core.network.GreetingCategory
-import pl.zpi.seniorassistant.feature.common.FormErrorMessage
+import pl.zpi.seniorassistant.ui.designsystem.MessageDialog
+import pl.zpi.seniorassistant.ui.designsystem.FitText
+import pl.zpi.seniorassistant.data.model.GreetingCategory
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 import pl.zpi.seniorassistant.feature.start.photos.PhotosTopBar
 import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerPane
 import pl.zpi.seniorassistant.feature.start.photos.picker.MediaSendResult
@@ -290,13 +292,12 @@ private fun CategoryCard(
                 modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
+            FitText(
                 text = stringResource(categoryLabel(category)),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = BrandDark,
-                textAlign = TextAlign.Center,
-                maxLines = 2
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -348,7 +349,7 @@ private fun CategoryBadge(category: GreetingCategory) {
                 modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
+            FitText(
                 text = stringResource(categoryLabel(category)),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -523,10 +524,12 @@ private fun CardPrimaryButton(
             modifier = Modifier.size(36.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
-        Text(
+        FitText(
             text = text,
             fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            color = LocalContentColor.current,
+            textAlign = TextAlign.Center
         )
     }
 }

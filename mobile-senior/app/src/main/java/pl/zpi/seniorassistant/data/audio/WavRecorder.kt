@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.audio
 
 import android.annotation.SuppressLint
 import android.content.Context

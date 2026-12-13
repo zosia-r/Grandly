@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.common
+package pl.zpi.seniorassistant.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

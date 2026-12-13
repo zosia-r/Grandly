@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.network
+package pl.zpi.seniorassistant.data.network
 
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals

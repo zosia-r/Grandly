@@ -16,9 +16,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.WakeUpRequestDto
-import pl.zpi.seniorassistant.core.network.WakeUpResponseDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.WakeUpRequestDto
+import pl.zpi.seniorassistant.data.network.WakeUpResponseDto
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant

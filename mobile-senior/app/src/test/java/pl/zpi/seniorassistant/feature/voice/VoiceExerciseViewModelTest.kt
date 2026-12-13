@@ -1,5 +1,13 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import pl.zpi.seniorassistant.data.audio.RecordingQualityChecker
+import pl.zpi.seniorassistant.data.audio.WavRecorder
+import pl.zpi.seniorassistant.data.model.VoiceRecording
+import pl.zpi.seniorassistant.data.model.VoiceSession
+import pl.zpi.seniorassistant.data.model.VoiceVariant
+import pl.zpi.seniorassistant.data.repository.VoiceRecordingRepository
+import pl.zpi.seniorassistant.data.repository.VoiceUploadScheduler
+import pl.zpi.seniorassistant.data.model.QualityIssue
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,12 +51,12 @@ class VoiceExerciseViewModelTest {
     private val scheduler = mockk<VoiceUploadScheduler>()
     private val reminderRepository = mockk<VoiceReminderRepository>()
 
-    private fun recording(id: String, task: String, params: Map<String, Any>) = VoiceRecordingDto(
+    private fun recording(id: String, task: String, params: Map<String, Any>) = VoiceRecording(
         id = id,
-        variant = VoiceVariantDto("v-$id", task, "${task}_CODE", "Polecenie $task", params)
+        variant = VoiceVariant("v-$id", task, "${task}_CODE", "Polecenie $task", params)
     )
 
-    private val session = VoiceSessionDto(
+    private val session = VoiceSession(
         id = "session-1",
         status = "CREATED",
         recordings = listOf(
@@ -77,7 +85,7 @@ class VoiceExerciseViewModelTest {
     }
 
     private fun createViewModel() =
-        VoiceExerciseViewModel(recorder, checker, repository, scheduler, reminderRepository, dispatcher)
+        VoiceExerciseViewModel(VoiceRecordingRepository(recorder, checker, scheduler), repository, reminderRepository, dispatcher)
 
     private suspend fun VoiceExerciseViewModel.awaitPhase(predicate: (TaskPhase) -> Boolean) {
         uiState.first { predicate(it.phase) }

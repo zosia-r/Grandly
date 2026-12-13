@@ -1,13 +1,13 @@
-package pl.zpi.seniorassistant.core.network
+package pl.zpi.seniorassistant.data.network
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
-import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
-import pl.zpi.seniorassistant.feature.voice.VoiceConsentRequestDto
-import pl.zpi.seniorassistant.feature.voice.VoiceConsentStatusDto
-import pl.zpi.seniorassistant.feature.voice.VoiceRecordingDto
-import pl.zpi.seniorassistant.feature.voice.VoiceSessionDto
+import pl.zpi.seniorassistant.data.network.VoiceAvailabilityDto
+import pl.zpi.seniorassistant.data.network.VoiceConsentRequestDto
+import pl.zpi.seniorassistant.data.network.VoiceConsentStatusDto
+import pl.zpi.seniorassistant.data.network.VoiceRecordingDto
+import pl.zpi.seniorassistant.data.network.VoiceSessionDto
 import retrofit2.Response
 import retrofit2.http.*
 

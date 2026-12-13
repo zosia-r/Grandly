@@ -19,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.BackendApiService
 import pl.zpi.seniorassistant.feature.start.TestContext
 import retrofit2.Response
 import java.io.IOException

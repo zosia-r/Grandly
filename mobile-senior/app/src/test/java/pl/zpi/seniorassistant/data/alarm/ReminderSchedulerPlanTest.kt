@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.data.alarm
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

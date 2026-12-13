@@ -1,8 +1,8 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.ui.navigation
 
 import android.content.Intent
 import kotlinx.coroutines.flow.MutableStateFlow
-import pl.zpi.seniorassistant.core.navigation.NavRoute
+import pl.zpi.seniorassistant.core.notifications.ReminderNotifications
 
 data class PendingReminderOpen(val entityId: Long, val isEvent: Boolean)
 
@@ -13,11 +13,11 @@ object ReminderNotificationRouter {
 
     fun consumeIntent(intent: Intent?): PendingReminderOpen? {
         if (intent == null) return null
-        val entityId = intent.getLongExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID, -1L)
+        val entityId = intent.getLongExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID, -1L)
         if (entityId < 0) return null
-        val isEvent = intent.getBooleanExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT, false)
-        intent.removeExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID)
-        intent.removeExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT)
+        val isEvent = intent.getBooleanExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT, false)
+        intent.removeExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID)
+        intent.removeExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT)
         return PendingReminderOpen(entityId, isEvent)
     }
 

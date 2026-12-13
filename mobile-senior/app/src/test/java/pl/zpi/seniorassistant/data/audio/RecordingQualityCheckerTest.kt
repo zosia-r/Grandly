@@ -1,5 +1,6 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.audio
 
+import pl.zpi.seniorassistant.data.model.QualityIssue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule

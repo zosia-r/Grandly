@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.designsystem
+package pl.zpi.seniorassistant.ui.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,7 +93,8 @@ private fun ContactAvatar(
         Box(
             modifier = modifier
                 .size(size)
-                .background(circleColor, CircleShape),
+                .background(circleColor, CircleShape)
+                .clearAndSetSemantics { },
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -399,7 +401,7 @@ fun SeniorContactCard(
             ) {
                 Icon(
                     imageVector = actionIcon,
-                    contentDescription = stringResource(id = R.string.btn_call),
+                    contentDescription = stringResource(id = if (isMessage) R.string.title_send_sms else R.string.btn_call),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(32.dp)
                 )

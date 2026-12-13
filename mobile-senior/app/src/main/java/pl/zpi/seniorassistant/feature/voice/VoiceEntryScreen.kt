@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.feature.common.FormErrorMessage
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable

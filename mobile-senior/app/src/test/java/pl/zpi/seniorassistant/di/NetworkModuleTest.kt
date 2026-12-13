@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.di
+package pl.zpi.seniorassistant.di
 
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -6,8 +6,8 @@ import io.mockk.mockk
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import pl.zpi.seniorassistant.core.network.AuthInterceptor
-import pl.zpi.seniorassistant.core.network.TokenAuthenticator
+import pl.zpi.seniorassistant.data.network.AuthInterceptor
+import pl.zpi.seniorassistant.data.network.TokenAuthenticator
 import org.junit.Test
 
 class NetworkModuleTest {

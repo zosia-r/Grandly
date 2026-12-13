@@ -1,11 +1,11 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.receiver
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import pl.zpi.seniorassistant.core.sync.SyncWorker
+import pl.zpi.seniorassistant.data.sync.SyncWorker
 
 class BootReceiver : BroadcastReceiver() {
 

@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.di
+package pl.zpi.seniorassistant.di
 
 import dagger.Module
 import dagger.hilt.InstallIn

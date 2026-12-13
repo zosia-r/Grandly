@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,10 +27,12 @@ class SmsConversationScreenTest : ScreenTestBase() {
 
     private val messagesFlow = MutableStateFlow<List<SmsMessage>>(emptyList())
     private val loadingFlow = MutableStateFlow(false)
+    private val messageChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val vm = mockk<CallViewModel>(relaxed = true) {
         every { contacts } returns MutableStateFlow(emptyList())
         every { messages } returns messagesFlow
         every { isLoading } returns loadingFlow
+        every { messageChanges() } returns messageChanges
     }
 
     private fun show(
@@ -162,15 +165,16 @@ class SmsConversationScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun contentObserver_reloadsMessagesOnlyWithReadSmsPermission() {
+    fun messageChanges_reloadMessagesOnlyWithReadSmsPermission() {
         show()
-        val observer = ctx.observers.last()
 
-        observer.onChange(false)
+        messageChanges.tryEmit(Unit)
+        rule.waitForIdle()
         verify(exactly = 2) { vm.loadMessages("500100200") }
 
         ctx.granted -= Manifest.permission.READ_SMS
-        observer.onChange(false)
+        messageChanges.tryEmit(Unit)
+        rule.waitForIdle()
         verify(exactly = 2) { vm.loadMessages("500100200") }
     }
 
@@ -182,8 +186,7 @@ class SmsConversationScreenTest : ScreenTestBase() {
         typeMessage("   ")
         rule.onNodeWithText(str(R.string.btn_send)).performClick()
 
-        verify(exactly = 0) { ctx.smsManager.sendTextMessage(any(), any(), any(), any(), any()) }
-        verify(exactly = 0) { ctx.resolver.insert(any(), any()) }
+        verify(exactly = 0) { vm.sendSms(any(), any()) }
     }
 
     @Test
@@ -195,10 +198,7 @@ class SmsConversationScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.btn_send)).performClick()
         rule.waitForIdle()
 
-        verify(exactly = 1) {
-            ctx.smsManager.sendTextMessage("500100200", null, "Dzień dobry", null, null)
-        }
-        verify(exactly = 1) { ctx.resolver.insert(any(), any()) }
+        verify(exactly = 1) { vm.sendSms("500100200", "Dzień dobry") }
         rule.onNodeWithText("Dzień dobry").assertDoesNotExist()
         rule.onNodeWithText(str(R.string.hint_type_message)).assertIsDisplayed()
     }
@@ -213,7 +213,7 @@ class SmsConversationScreenTest : ScreenTestBase() {
         rule.waitForIdle()
 
         assertTrue(registry.permissionRequests.contains(Manifest.permission.SEND_SMS))
-        verify(exactly = 1) { ctx.smsManager.sendTextMessage("500100200", null, "Hej", null, null) }
+        verify(exactly = 1) { vm.sendSms("500100200", "Hej") }
         rule.onNodeWithText(str(R.string.hint_type_message)).assertIsDisplayed()
     }
 
@@ -227,7 +227,7 @@ class SmsConversationScreenTest : ScreenTestBase() {
         rule.waitForIdle()
 
         assertTrue(registry.permissionRequests.contains(Manifest.permission.SEND_SMS))
-        verify(exactly = 0) { ctx.smsManager.sendTextMessage(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { vm.sendSms(any(), any()) }
         rule.onNodeWithText("Hej").assertIsDisplayed()
     }
 

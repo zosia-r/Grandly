@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.receiver
 
 import android.content.Context
 import android.content.Intent
@@ -20,7 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.core.sync.SyncWorker
+import pl.zpi.seniorassistant.data.sync.SyncWorker
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)

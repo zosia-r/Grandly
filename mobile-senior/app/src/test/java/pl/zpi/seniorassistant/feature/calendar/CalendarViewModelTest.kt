@@ -23,9 +23,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.model.Reminder
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
-import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,11 +48,11 @@ class CalendarViewModelTest {
     @Test
     fun eventsFlow_filtersDoctorAndBirthday_parsesDates_sortsAndGroupsByDate() = runTest(dispatcher) {
         val entities = listOf(
-            ReminderEntity(id = 1L, title = "Wizyta 2", categoryName = "DOCTOR", timeLabel = "14:00", date = "2025-05-10", rule = null, isDone = false),
-            ReminderEntity(id = 2L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10", rule = null, isDone = false),
-            ReminderEntity(id = 3L, title = "Wizyta 1", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10", rule = null, isDone = false),
-            ReminderEntity(id = 4L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "12:00", date = "2025-05-12", rule = null, isDone = false),
-            ReminderEntity(id = 5L, title = "Bledna data", categoryName = "DOCTOR", timeLabel = "10:00", date = "INVALID_DATE", rule = null, isDone = false)
+            Reminder(id = 1L, title = "Wizyta 2", categoryName = "DOCTOR", timeLabel = "14:00", date = "2025-05-10", rule = null, isDone = false),
+            Reminder(id = 2L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10", rule = null, isDone = false),
+            Reminder(id = 3L, title = "Wizyta 1", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10", rule = null, isDone = false),
+            Reminder(id = 4L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "12:00", date = "2025-05-12", rule = null, isDone = false),
+            Reminder(id = 5L, title = "Bledna data", categoryName = "DOCTOR", timeLabel = "10:00", date = "INVALID_DATE", rule = null, isDone = false)
         )
 
         every { repository.getAllReminders() } returns flowOf(entities)
@@ -85,12 +85,12 @@ class CalendarViewModelTest {
     @Test
     fun eventsFlow_showsOnlyDoctorBirthdayAndEvent() = runTest(dispatcher) {
         val entities = listOf(
-            ReminderEntity(id = 1L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10"),
-            ReminderEntity(id = 2L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "10:00", date = "2025-05-10"),
-            ReminderEntity(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "11:00", date = "2025-05-10"),
-            ReminderEntity(id = 4L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
-            ReminderEntity(id = 5L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
-            ReminderEntity(id = 6L, title = "Impreza", categoryName = "EVENT", timeLabel = "18:00", date = "2025-05-10")
+            Reminder(id = 1L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10"),
+            Reminder(id = 2L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "10:00", date = "2025-05-10"),
+            Reminder(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "11:00", date = "2025-05-10"),
+            Reminder(id = 4L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
+            Reminder(id = 5L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
+            Reminder(id = 6L, title = "Impreza", categoryName = "EVENT", timeLabel = "18:00", date = "2025-05-10")
         )
         every { repository.getAllReminders() } returns flowOf(entities)
 
@@ -108,9 +108,9 @@ class CalendarViewModelTest {
     @Test
     fun eventsFlow_onlyReminderCategories_leavesTheCalendarEmpty() = runTest(dispatcher) {
         val entities = listOf(
-            ReminderEntity(id = 1L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
-            ReminderEntity(id = 2L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
-            ReminderEntity(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "18:00", date = "2025-05-11")
+            Reminder(id = 1L, title = "Leki", categoryName = "MEDICATION", timeLabel = "08:00", date = "2025-05-10"),
+            Reminder(id = 2L, title = "Cisnienie", categoryName = "MEASUREMENT", timeLabel = "07:00", date = "2025-05-10"),
+            Reminder(id = 3L, title = "Spacer", categoryName = "OTHER", timeLabel = "18:00", date = "2025-05-11")
         )
         every { repository.getAllReminders() } returns flowOf(entities)
 
@@ -126,8 +126,8 @@ class CalendarViewModelTest {
     @Test
     fun eventsFlow_passesTheAllDayFlagToTheEvent() = runTest(dispatcher) {
         val entities = listOf(
-            ReminderEntity(id = 1L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "00:00", date = "2025-05-10", allDay = true),
-            ReminderEntity(id = 2L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10")
+            Reminder(id = 1L, title = "Urodziny", categoryName = "BIRTHDAY", timeLabel = "00:00", date = "2025-05-10", allDay = true),
+            Reminder(id = 2L, title = "Lekarz", categoryName = "DOCTOR", timeLabel = "09:00", date = "2025-05-10")
         )
         every { repository.getAllReminders() } returns flowOf(entities)
 
@@ -209,6 +209,24 @@ class CalendarViewModelTest {
                 LocalDate.of(2025, 5, 25)
             )
         }
+    }
+
+    @Test
+    fun pullToRefresh_instantDownload_stillShowsTheSpinnerBriefly() = runTest(dispatcher) {
+        coEvery { repository.fetchAndSyncRemindersForRange(any(), any()) } returns Unit
+        val vm = CalendarViewModel(repository)
+
+        vm.pullToRefresh(LocalDate.of(2025, 5, 12))
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(400)
+        runCurrent()
+        assertTrue(vm.isRefreshing.value)
+
+        advanceTimeBy(200)
+        runCurrent()
+        assertFalse(vm.isRefreshing.value)
     }
 
     @Test

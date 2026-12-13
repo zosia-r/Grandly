@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.sync
+package pl.zpi.seniorassistant.data.sync
 
 import android.content.Context
 import androidx.work.ListenableWorker.Result

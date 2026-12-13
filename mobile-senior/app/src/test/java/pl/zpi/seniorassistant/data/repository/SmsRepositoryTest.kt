@@ -1,12 +1,21 @@
 package pl.zpi.seniorassistant.data.repository
 
 import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
+import android.database.ContentObserver
 import android.database.MatrixCursor
 import android.provider.Telephony
+import android.telephony.SmsManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -114,5 +123,40 @@ class SmsRepositoryTest {
         every { mockResolver.query(any(), any(), any(), any(), any()) } returns null
 
         assertTrue(repository.getMessagesForNumber("500100200").isEmpty())
+    }
+
+    @Test
+    fun sendSms_sendsTextAndSavesItAsSent() {
+        val smsManager = mockk<SmsManager>(relaxed = true)
+        every { mockContext.getSystemService(SmsManager::class.java) } returns smsManager
+
+        repository.sendSms("500100200", "Dzień dobry")
+
+        verify(exactly = 1) { smsManager.sendTextMessage("500100200", null, "Dzień dobry", null, null) }
+        verify(exactly = 1) {
+            mockResolver.insert(Telephony.Sms.CONTENT_URI, match<ContentValues> {
+                it.getAsString(Telephony.Sms.ADDRESS) == "500100200" &&
+                    it.getAsString(Telephony.Sms.BODY) == "Dzień dobry" &&
+                    it.getAsInteger(Telephony.Sms.TYPE) == Telephony.Sms.MESSAGE_TYPE_SENT
+            })
+        }
+    }
+
+    @Test
+    fun observeMessageChanges_emitsOnChangeAndUnregistersWhenStopped() = runTest {
+        val observers = mutableListOf<ContentObserver>()
+        every { mockResolver.registerContentObserver(any(), any(), capture(observers)) } just Runs
+        val changes = mutableListOf<Unit>()
+
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeMessageChanges().collect { changes += it }
+        }
+        assertEquals(2, observers.size)
+
+        observers.first().onChange(false)
+        assertEquals(1, changes.size)
+
+        job.cancelAndJoin()
+        verify { mockResolver.unregisterContentObserver(observers.first()) }
     }
 }

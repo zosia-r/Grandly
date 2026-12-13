@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.common
+package pl.zpi.seniorassistant.ui.components
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.shadows.ShadowDialog
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 import java.time.LocalDate
 

@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.common
+package pl.zpi.seniorassistant.ui.components
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -63,14 +64,13 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
-import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Stable
 class TimeState(initialHour: Int = 12, initialMinute: Int = 0) {
@@ -454,7 +454,8 @@ fun DatePickerButton(
     minDate: LocalDate? = null
 ) {
     val context = LocalContext.current
-    val formatter = remember { DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("pl", "PL")) }
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMMM yyyy", locale) }
 
     FormPickerButton(
         icon = Icons.Default.CalendarMonth,

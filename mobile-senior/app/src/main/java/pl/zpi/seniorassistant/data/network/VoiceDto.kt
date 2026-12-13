@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.feature.voice
+package pl.zpi.seniorassistant.data.network
 
 import com.google.gson.annotations.SerializedName
 

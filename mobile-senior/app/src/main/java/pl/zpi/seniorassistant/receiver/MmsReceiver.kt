@@ -1,4 +1,4 @@
-package pl.zpi.seniorassistant.core.notifications
+package pl.zpi.seniorassistant.receiver
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,7 +7,7 @@ import android.os.Build
 import android.provider.Telephony
 import android.telephony.SubscriptionManager
 import android.util.Log
-import pl.zpi.seniorassistant.core.sync.MmsDownloadWorker
+import pl.zpi.seniorassistant.data.mms.MmsDownloadWorker
 import pl.zpi.seniorassistant.data.mms.MmsTransport
 import pl.zpi.seniorassistant.data.mms.pdu.MmsPduParser
 

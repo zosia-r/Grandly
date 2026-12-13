@@ -1,7 +1,7 @@
 package pl.zpi.seniorassistant.data.repository
 
 import kotlinx.coroutines.CancellationException
-import pl.zpi.seniorassistant.core.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.BackendApiService
 import pl.zpi.seniorassistant.data.database.CategoryDao
 import pl.zpi.seniorassistant.data.database.CategoryEntity
 import javax.inject.Inject

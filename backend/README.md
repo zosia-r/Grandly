@@ -254,7 +254,7 @@ python -m app.db.seed_voice --weeks 30                       # a longer history 
 python -m app.db.seed_voice --replace                        # remove the two seeded seniors first, then seed again
 ```
 
-- Halina Wiśniewska stays in her usual range. Stanisław Zieliński declines over the last weeks, so his overall index and fluency indicators show "lower than usual". There is also a skipped week, a skipped task and a recording of bad quality.
+- Halina Wiśniewska stays in her usual range. Stanisław Zieliński declines over the last weeks, so his overall index and fluency indicators show "lower than usual". Every session has all three tasks of good quality, so the charts have no gaps (one week is skipped).
 - Only numbers are seeded, no audio: every session is DONE, with its features and score, as after the voice-worker. Nothing is left QUEUED, so it is safe on a server with a running voice-worker.
 - It leaves the caregiver's other seniors alone. Run `seed_demo` first: it refuses to run when the account already has seniors.
 

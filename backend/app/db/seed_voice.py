@@ -67,9 +67,6 @@ MODEL_VERSION = "1.1.0"
 # The wording the phone sends (VOICE_CONSENT_TEXT_VERSION in the mobile app)
 CONSENT_TEXT_VERSION = "v1"
 CONSENT_VALIDITY = relativedelta(months=6)
-# Under this much speech the worker marks a recording BAD (grandly_ml.config.MIN_SPEECH_S)
-MIN_SPEECH_S = 5.0
-
 TASK_ORDER = (VoiceTask.SFT, VoiceTask.PFT, VoiceTask.CTD)
 
 
@@ -96,12 +93,9 @@ class Profile:
     # Sessions at the end in which the senior declines to `decline_to` of the usual level (0 = steady)
     decline_sessions: int = 0
     decline_to: float = 1.0
-    # Weeks without a session, counted back from the newest (0 = the newest week)
+    # Weeks without a session, counted back from the newest (0 = the newest week). Every session has
+    # all three tasks of good quality, so the report's lines have no gaps
     skipped_weeks: frozenset[int] = frozenset()
-    # Sessions (counted back from the newest) with a recording of too little speech (BAD)
-    bad_recordings: dict[int, VoiceTask] = field(default_factory=dict)
-    # Sessions (counted back from the newest) where the senior skipped a task
-    skipped_tasks: dict[int, VoiceTask] = field(default_factory=dict)
 
 
 PROFILES = (
@@ -118,7 +112,6 @@ PROFILES = (
         last_days_ago=2,
         hour=10,
         skipped_weeks=frozenset({9}),
-        bad_recordings={13: VoiceTask.CTD},
     ),
     Profile(
         first_name="Stanisław",
@@ -134,7 +127,6 @@ PROFILES = (
         hour=17,
         decline_sessions=6,
         decline_to=0.6,
-        skipped_tasks={15: VoiceTask.PFT},
     ),
 )
 
@@ -147,12 +139,9 @@ PROFILES = (
 @dataclass
 class PlannedRecording:
     variant: VoiceTaskVariant
-    uploaded: bool = True
-    quality_status: VoiceQualityStatus | None = None
-    quality_reason: str | None = None
-    duration_s: float | None = None
-    features: dict | None = None
-    audio: dict | None = None
+    duration_s: float
+    features: dict
+    audio: dict
     task_probability: float | None = None
 
 
@@ -286,23 +275,15 @@ def _fluency(
     return duration, {**_acoustic(profile, level, rng), **timing, **text}, _audio(duration, timing, rng)
 
 
-def _description(
-    profile: Profile, level: float, params: dict, rng: random.Random, bad: bool
-) -> tuple[float, dict, dict]:
+def _description(profile: Profile, level: float, params: dict, rng: random.Random) -> tuple[float, dict, dict]:
     """CTD, 15-180 s: the information units and the share of speech follow the senior's level."""
     n_units = len(params["info_units"])
-    if bad:
-        # Spoke too little, e.g. the phone too far away: the worker marks it BAD
-        duration = rng.uniform(16.0, 22.0)
-        speech_s = rng.uniform(2.5, MIN_SPEECH_S - 0.5)
-        n_info = rng.randint(1, 2)
-    else:
-        duration = rng.gauss(75.0 * (0.75 + 0.25 * level), 10.0)
-        speech_share = (1 - profile.ctd_silence) * (1 - 0.55 * (1 - level))
-        speech_share = min(0.9, max(0.3, rng.gauss(speech_share, 0.025)))
-        speech_s = duration * speech_share
-        n_info = round(rng.gauss(profile.ctd_info * level * n_units, n_units * 0.045))
-        n_info = min(n_units, max(1, n_info))
+    duration = rng.gauss(75.0 * (0.75 + 0.25 * level), 10.0)
+    speech_share = (1 - profile.ctd_silence) * (1 - 0.55 * (1 - level))
+    speech_share = min(0.9, max(0.3, rng.gauss(speech_share, 0.025)))
+    speech_s = duration * speech_share
+    n_info = round(rng.gauss(profile.ctd_info * level * n_units, n_units * 0.045))
+    n_info = min(n_units, max(1, n_info))
 
     n_words = max(n_info + 2, round(speech_s * rng.uniform(1.9, 2.3)))
     n_fillers = round(n_words * rng.uniform(0.04, 0.08) * (1 + 1.5 * (1 - level)))
@@ -343,8 +324,7 @@ def plan_sessions(
     today: date,
     tz: ZoneInfo,
 ) -> list[PlannedSession]:
-    """The senior's weekly sessions, oldest first, with the variants in turns like the backend gives them
-    (a skipped task does not move its rotation)."""
+    """The senior's weekly sessions, oldest first, with the variants in turns like the backend gives them."""
     rng = random.Random(profile.seed)
     weeks_ago = [w for w in range(weeks - 1, -1, -1) if w not in profile.skipped_weeks]
     n_sessions = len(weeks_ago)
@@ -352,7 +332,6 @@ def plan_sessions(
     sessions = []
 
     for index, week in enumerate(weeks_ago):
-        back = n_sessions - 1 - index
         level = _level(profile, index, n_sessions)
         local_day = today - timedelta(days=profile.last_days_ago + 7 * week)
         local_time = datetime.combine(local_day, time(profile.hour, rng.randint(0, 50)))
@@ -361,21 +340,14 @@ def plan_sessions(
         recordings = []
         for task in TASK_ORDER:
             variant = variants[task][next_position[task] % len(variants[task])]
-            if profile.skipped_tasks.get(back) == task:
-                recordings.append(PlannedRecording(variant=variant, uploaded=False))
-                continue
             next_position[task] += 1
-
-            bad = profile.bad_recordings.get(back) == task
             if task == VoiceTask.CTD:
-                duration, features, audio = _description(profile, level, variant.params, rng, bad)
+                duration, features, audio = _description(profile, level, variant.params, rng)
             else:
                 duration, features, audio = _fluency(task, profile, level, variant.params, rng)
             recordings.append(
                 PlannedRecording(
                     variant=variant,
-                    quality_status=VoiceQualityStatus.BAD if bad else VoiceQualityStatus.OK,
-                    quality_reason=f"speech {audio['speech_s']:.1f} s < {MIN_SPEECH_S:.0f} s" if bad else None,
                     duration_s=round(duration, 2),
                     features=features,
                     audio=audio,
@@ -386,8 +358,7 @@ def plan_sessions(
         probability = profile.probability + 1.25 * (1.0 - level) + rng.gauss(0, 0.035)
         probability = min(0.97, max(0.03, probability))
         for recording in recordings:
-            if recording.uploaded:
-                recording.task_probability = round(min(0.98, max(0.02, rng.gauss(probability, 0.06))), 4)
+            recording.task_probability = round(min(0.98, max(0.02, rng.gauss(probability, 0.06))), 4)
         sessions.append(PlannedSession(completed_at, recordings, round(probability, 4)))
 
     return sessions
@@ -475,10 +446,6 @@ def _add_senior(
         uploaded_at = created_at
         for planned in session.recordings:
             recording_id = uuid.uuid4()
-            if not planned.uploaded:
-                # Created with the session, never uploaded: the senior skipped the task
-                rows.recordings.append(VoiceRecording(id=recording_id, session_id=session_id, variant_id=planned.variant.id))
-                continue
             uploaded_at = uploaded_at + timedelta(seconds=planned.duration_s + 45)
             rows.recordings.append(
                 VoiceRecording(
@@ -488,8 +455,7 @@ def _add_senior(
                     # Deleted by the voice-worker right after the session was processed
                     storage_path=None,
                     duration_s=planned.duration_s,
-                    quality_status=planned.quality_status,
-                    quality_reason=planned.quality_reason,
+                    quality_status=VoiceQualityStatus.OK,
                     uploaded_at=min(uploaded_at, session.completed_at),
                     files_deleted_at=done_at,
                 )

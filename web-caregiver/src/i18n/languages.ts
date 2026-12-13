@@ -15,4 +15,8 @@ export const LANGUAGE_STORAGE_KEY = 'grandly.language';
 export const isLanguage = (value: string | undefined): value is Language =>
   value !== undefined && value in SUPPORTED_LANGUAGES;
 
-export const toLanguage = (value: string | undefined): Language => (isLanguage(value) ? value : DEFAULT_LANGUAGE);
+// 'en-US' (what the browser reports) is 'en': without this an English panel was marked lang="pl"
+export const toLanguage = (value: string | undefined): Language => {
+  const base = value?.toLowerCase().split(/[-_]/)[0];
+  return isLanguage(base) ? base : DEFAULT_LANGUAGE;
+};

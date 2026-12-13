@@ -6,7 +6,8 @@ import { DEFAULT_NAMESPACE, resources } from './resources';
 import { shareLanguageWithServiceWorker } from './service-worker-language';
 
 const syncDocumentLanguage = (language: string) => {
-  const current = toLanguage(language);
+  // The language actually shown, e.g. 'en' for a browser in 'en-US'
+  const current = toLanguage(i18n.resolvedLanguage ?? language);
   if (typeof document !== 'undefined') document.documentElement.lang = current;
   void shareLanguageWithServiceWorker(current);
 };

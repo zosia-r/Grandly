@@ -68,7 +68,7 @@ export const Reports = () => {
                   value={latest?.value ?? '–'}
                   unit={latest ? (task === 'CTD' ? t('ofUnits', { max: latest.max }) : t('words', { count: latest.value })) : undefined}
                   label={t(`tasks.${task}`)}
-                  description={task === 'CTD' ? t('hints.CTD') : undefined}
+                  description={t(`hints.${task}`)}
                   footer={<NormText status={status} />}
                 />
               );

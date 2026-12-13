@@ -22,6 +22,8 @@
     "CTD": "Opis obrazka"
   },
   "hints": {
+    "SFT": "Ile poprawnych słów podopieczny wymienił w minutę w zadaniu typu „wymień jak najwięcej zwierząt” albo „miast na świecie”.",
+    "PFT": "Ile poprawnych słów podopieczny wymienił w minutę w zadaniu „wymień jak najwięcej słów na literę P” (litera zmienia się co tydzień).",
     "CTD": "Liczba elementów obrazka nazwanych przez seniora",
     "speechShare": "Jaką część czasu opisu zajmuje mowa (reszta to pauzy)"
   },

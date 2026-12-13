@@ -43,15 +43,20 @@ export const validateEntryDate = ({
   timeZone,
   now = Date.now(),
   allowPast = false,
+  isAllDay = false,
 }: {
   date: string;
   timeZone: string;
   now?: number;
   allowPast?: boolean;
+  // An all-day entry (a birthday) starts at 00:00, which today has already passed: the backend
+  // would plan nothing for today, so it can start tomorrow at the earliest
+  isAllDay?: boolean;
 }): string | undefined => {
   if (date === '') return i18n.t('validation:date.required');
   if (!isValidDateKey(date)) return i18n.t('validation:date.invalid');
   if (!allowPast && date < todayKey(timeZone, now)) return i18n.t('validation:date.past');
+  if (!allowPast && isAllDay && date === todayKey(timeZone, now)) return i18n.t('validation:date.allDayToday');
   if (date > maxDateKey(timeZone, now)) return i18n.t('validation:date.tooFar', { count: MAX_YEARS_AHEAD });
   return undefined;
 };

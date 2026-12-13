@@ -20,6 +20,8 @@
     "CTD": "Picture description"
   },
   "hints": {
+    "SFT": "How many correct words the senior named in a minute in a task like “name as many animals” or “cities in the world as you can”.",
+    "PFT": "How many correct words the senior named in a minute in a task like “name as many words starting with P as you can” (the letter changes every week).",
     "CTD": "Number of picture elements the senior named",
     "speechShare": "Share of the description time filled with speech (the rest are pauses)"
   },

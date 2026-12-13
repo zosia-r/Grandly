@@ -94,6 +94,8 @@ class SeniorResponse(BaseModel):
     paired_at: datetime | None
     # The caregiver's phone number, for the senior's phone to call; None if they gave none
     caregiver_phone: str | None
+    # When the photo last changed (GET /seniors/{id}/photo); None = no photo
+    photo_updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
 

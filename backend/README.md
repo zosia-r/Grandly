@@ -132,6 +132,25 @@ The phone always uploads through the API: the file is checked (format, length) o
 
 Not there yet: the weekly reminder and `GET /voice/availability`, the voice-worker and the caregiver's trend.
 
+## Profile photos
+
+Seniors and caregivers can have a profile photo:
+
+- `PUT /api/v1/seniors/{id}/photo` / `PUT /api/v1/caregivers/{id}/photo` (multipart, field `file`): JPEG, PNG or WebP, at most 10 MB and 50 megapixels. The senior's caregiver sets the senior's photo, a caregiver only their own.
+- `DELETE` on the same paths removes it (204 also when there is none).
+- `GET` on the same paths returns it as `image/webp`: a senior's photo to its caregiver and its phone, a caregiver's photo to the caregiver and the phones of their seniors. 404 when there is none.
+
+Every upload is decoded and saved again as a 256x256 WebP, cropped to the centre and turned upright, so no metadata of the original (e.g. a phone's GPS position) is kept. `photo_updated_at` in the senior and caregiver responses tells whether there is a photo and when it changed; the senior's phone loads its caregiver's photo directly, 404 meaning there is none. `GET` answers with an `ETag` and `Cache-Control: private, no-cache`, so the browser keeps a copy and gets `304` while it is current.
+
+The `<img>` tag cannot send the token, so the panel fetches the photo with `fetch` and shows it through `URL.createObjectURL`.
+
+**Storage**, chosen by `PHOTO_STORAGE_BACKEND`, named `seniors/{id}.webp` and `caregivers/{id}.webp`:
+
+- `local` (the default): `PHOTO_STORAGE_DIR`, in Docker the `photo_data` volume at `/data/photos`, locally `data/photos` (git-ignored).
+- `azure`: a private container `PHOTO_STORAGE_CONTAINER` (`profile-photos` by default) in the same storage account as the voice recordings, with the same credentials. Create the container in the portal first. Keep any lifecycle rule for the recordings limited to their container.
+
+Deleting a senior or a caregiver's account removes their photos as well. Tests always use a temporary folder.
+
 ## Running tests
 
 ### First-time setup

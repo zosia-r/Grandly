@@ -1,5 +1,4 @@
-// Date helpers for a given IANA time zone (in the panel: the senior's). Date keys are 'YYYY-MM-DD'
-// calendar dates in that zone.
+// Date helpers for the senior's time zone. Date keys are 'YYYY-MM-DD' calendar dates in that zone.
 
 // Offset of a time zone from UTC, in minutes, at the given instant
 const getOffsetMinutes = (instant: Date, timeZone: string): number => {

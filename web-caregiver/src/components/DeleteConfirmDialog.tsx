@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Modal, SecondaryButton, DangerButton, TextInput } from './ui';
 
-// Presentational only: whether to ask for a password and how to word an error come from the caller,
-// so the shared components do not depend on the API client or Firebase
 export const DeleteConfirmDialog = ({
   title,
   name,
@@ -20,7 +18,6 @@ export const DeleteConfirmDialog = ({
   description: string;
   deletedItems: string[];
   submitLabel: string;
-  // A password account signs in again with its password; other accounts in a popup
   needsPassword: boolean;
   describeError: (err: unknown) => string;
   // A password account gets its password here, to sign in again before the delete

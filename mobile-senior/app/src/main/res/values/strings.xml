@@ -129,7 +129,7 @@
     <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła. Wybierz późniejszą godzinę.</string>
     <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości. Wybierz późniejszą datę i godzinę.</string>
     <string name="open_reminder">Otwórz przypomnienie</string>
-    <string name="error_title_required">Wpisz opis, aby zapisać.</string>
+    <string name="error_title_required">Wpisz nazwę, aby zapisać.</string>
     <string name="wake_up_title">Dzień dobry!</string>
     <string name="wake_up_action">Przywitaj się</string>
 
@@ -151,9 +151,12 @@
     <string name="section_select_date">Wybierz datę</string>
     <string name="btn_add_new_event">DODAJ NOWE</string>
     <string name="label_all_day">Cały dzień</string>
+    <string name="calendar_open_event">Otwórz wydarzenie</string>
 
     <!-- Photos -->
     <string name="photos_loading">ŁADOWANIE ZDJĘĆ...</string>
+    <string name="contacts_loading">Ładowanie kontaktów</string>
+    <string name="reminders_loading">Ładowanie przypomnień</string>
     <string name="photos_empty">BRAK ZDJĘĆ</string>
     <string name="photos_permission_needed">BRAK UPRAWNIEŃ DO ZDJĘĆ</string>
     <string name="btn_photos_try_again">SPRÓBUJ PONOWNIE</string>
@@ -261,7 +264,8 @@
     <string name="greeting_card_done_button">Zobacz w galerii</string>
     <string name="greeting_card_try_again">Spróbuj ponownie</string>
     <string name="greeting_card_error_limit">Na dziś wykorzystano już wszystkie obrazki. Spróbuj jutro.</string>
-    <string name="greeting_card_error_invalid">Sprawdź wpisane dane i spróbuj jeszcze raz.</string>
+    <string name="greeting_card_error_invalid">Nie można stworzyć takiego obrazka. Zmień to, co wpisano w polach „Kto ma być na obrazku?” i „Napis na obrazku”, i spróbuj jeszcze raz.</string>
+    <string name="greeting_card_missing_field">Uzupełnij pole „%1$s”, aby stworzyć obrazek.</string>
     <string name="greeting_card_error_server">Nie udało się stworzyć obrazka. Spróbuj za chwilę.</string>
     <string name="greeting_card_error_unknown">Coś poszło nie tak. Sprawdź internet i spróbuj ponownie.</string>
 

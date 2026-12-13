@@ -1,6 +1,7 @@
+import type React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BellOff, CalendarX, Mic } from 'lucide-react';
+import { BellOff, CalendarX, Mic, ShieldOff } from 'lucide-react';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Card, SectionHeader, Pill as PillBadge, IconTile, PageContainer, PageHeader, EmptyState, ErrorBanner, LoadingState, ShowAllLink } from '../../components/ui';
 import { useAlerts } from '../alerts/alerts-context';
@@ -8,19 +9,24 @@ import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
 import { timeInZone, todayKeyInZone } from '../../utils/time-zone';
-import { SummaryRow, TrendValue } from '../reports/reports-ui';
-import { DEFAULT_REPORT_PERIOD, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeSessions, signed } from '../reports/ml-reports-data';
+import { NormText } from '../reports/reports-ui';
+import { type NormStatus, useNormStatus } from '../reports/useNormStatus';
+import { type ReportPeriod, OVERALL_KEY, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeReport, consentProblem } from '../reports/ml-reports-data';
 import { useVoiceReport } from '../reports/useVoiceReport';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
 import { MorningCheckInCard } from './MorningCheckInCard';
 
+const DASHBOARD_REPORT_PERIOD: ReportPeriod = '3m';
+
 export const Dashboard = () => {
   const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common', 'reports']);
-  const { report, loading: voiceLoading, error: voiceError, reload: reloadVoice } = useVoiceReport(DEFAULT_REPORT_PERIOD);
-  const voice = summarizeSessions(report?.sessions ?? []);
-  const speechShareChange = voice.metricChange(SPEECH_SHARE_KEY);
+  const { report, loading: voiceLoading, error: voiceError, reload: reloadVoice } = useVoiceReport(DASHBOARD_REPORT_PERIOD);
+  const voice = summarizeReport(report);
+  const voiceConsent = consentProblem(report);
+  const normStatus = useNormStatus();
+  const speechShare = voice.latestMetric(SPEECH_SHARE_KEY);
 
   const { caregiver } = useAuth();
   const { selectedSenior, isLoading: seniorLoading } = useSeniors();
@@ -59,37 +65,45 @@ export const Dashboard = () => {
         {/* VOICE ANALYSIS AI */}
         <Card className={showMorning ? 'min-[1100px]:col-span-2' : 'min-[1100px]:col-span-3'}>
           <Link to={ROUTES.reports} className="block hover:opacity-80 transition-opacity">
-            <SectionHeader title={`${t('voiceAnalysis')} – ${t(`reports:period.${DEFAULT_REPORT_PERIOD}`)}`} />
+            <SectionHeader title={`${t('voiceAnalysis')} - ${t(`reports:period.${DASHBOARD_REPORT_PERIOD}`)}`} />
           </Link>
           {voiceError ? (
             <ErrorBanner message={voiceError} onRetry={reloadVoice} />
           ) : voiceLoading ? (
             <LoadingState text={t('reports:loading')} />
           ) : !voice.last ? (
-            <EmptyState icon={<Mic size={32} />} text={t('reports:empty')} />
+            voiceConsent ? (
+              <EmptyState icon={<ShieldOff size={32} />} text={t(`reports:consent.${voiceConsent}`)} />
+            ) : (
+              <EmptyState icon={<Mic size={32} />} text={t('reports:empty')} />
+            )
           ) : (
-            <div className="flex flex-col gap-3">
-              <SummaryRow label={t('reports:score.title')}>
-                <TrendValue change={voice.scoreChange} tone={voice.scoreChange < 0 ? 'red' : 'green'}>
-                  {t('reports:summary.points', { value: signed(voice.scoreChange) })}
-                </TrendValue>
-              </SummaryRow>
-              {VOICE_TASKS.map((task) => {
-                const change = voice.metricChange(TASK_METRIC[task]);
-                return (
-                  <SummaryRow key={task} label={t(`reports:tasks.${task}`)}>
-                    <TrendValue change={change} tone={change < 0 ? 'red' : 'purple'}>
-                      {t(task === 'CTD' ? 'voiceUnits' : 'voiceWords', { count: Math.abs(change), value: signed(change) })}
-                    </TrendValue>
-                  </SummaryRow>
-                );
-              })}
-              <SummaryRow label={t('reports:speechShare')}>
-                <TrendValue change={speechShareChange} tone={speechShareChange < 0 ? 'red' : 'purple'}>
-                  {t('reports:summary.points', { value: signed(speechShareChange) })}
-                </TrendValue>
-              </SummaryRow>
-            </div>
+            <>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,auto)] items-center gap-x-6 gap-y-3 pr-4 text-sm">
+                <VoiceRow
+                  label={t('reports:score.title')}
+                  value={voice.latestScore ?? '–'}
+                  status={normStatus(voice.summaryOf(OVERALL_KEY), voice.latestOverall)}
+                />
+                {VOICE_TASKS.map((task) => {
+                  const latest = voice.latestMetric(TASK_METRIC[task]);
+                  return (
+                    <VoiceRow
+                      key={task}
+                      label={t(`reports:tasks.${task}`)}
+                      value={latest ? t(task === 'CTD' ? 'voiceUnits' : 'voiceWords', { count: latest.value, value: latest.value }) : '–'}
+                      status={normStatus(voice.summaryOf(TASK_METRIC[task]), latest)}
+                    />
+                  );
+                })}
+                <VoiceRow
+                  label={t('reports:speechShare')}
+                  value={speechShare ? `${speechShare.value}%` : '–'}
+                  status={normStatus(voice.summaryOf(SPEECH_SHARE_KEY), speechShare)}
+                />
+              </div>
+              {voiceConsent && <p className="mt-3 text-xs text-rose-600">{t(`reports:consent.${voiceConsent}`)}</p>}
+            </>
           )}
         </Card>
 
@@ -164,3 +178,11 @@ export const Dashboard = () => {
     </PageContainer>
   );
 };
+
+const VoiceRow = ({ label, value, status }: { label: string; value: React.ReactNode; status: NormStatus }) => (
+  <>
+    <span className="text-gray-500 truncate">{label}</span>
+    <span className="font-semibold text-gray-800 text-right whitespace-nowrap">{value}</span>
+    <NormText status={status} />
+  </>
+);

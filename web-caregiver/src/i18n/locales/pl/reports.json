@@ -2,6 +2,7 @@
   "title": "Raporty - analiza ćwiczeń głosowych",
   "subtitle": "Wyniki ćwiczeń głosowych seniora",
   "period": {
+    "all": "Cały okres",
     "1m": "Ostatni miesiąc",
     "3m": "Ostatnie 3 miesiące",
     "6m": "Ostatnie 6 miesięcy"
@@ -15,32 +16,51 @@
   "ofUnits": "z {{max}}",
   "speechShare": "Płynność opisu",
   "speechShareUnit": "% mowy",
-  "changeInPeriod": "{{value}} w wybranym okresie",
   "tasks": {
     "SFT": "Fluencja kategorialna",
     "PFT": "Fluencja literowa",
     "CTD": "Opis obrazka"
   },
+  "hints": {
+    "CTD": "Liczba elementów obrazka nazwanych przez seniora",
+    "speechShare": "Jaką część czasu opisu zajmuje mowa (reszta to pauzy)"
+  },
   "score": {
     "title": "Ogólny wskaźnik sprawności",
     "description": "Wynik modelu ML ze wszystkich trzech ćwiczeń głosowych · 0–100 (wyższy = lepiej)",
     "legend": "Wskaźnik",
-    "trend": "Trend",
-    "usual": "Zwykły poziom"
+    "usual": "Zwykły poziom",
+    "band": "Zakres normy"
   },
   "summary": {
     "title": "Podsumowanie",
     "sessions": "Ćwiczenia",
     "last": "Ostatnie",
     "score": "Wskaźnik",
-    "trend": "Trend",
-    "points": "{{value}} pkt",
     "stable": "Wskaźnik jest na standardowym poziomie.",
-    "falling": "Wskaźnik jest niższy niż na początku okresu.",
     "lower": "Wskaźnik jest ostatnio niższy niż zwykle — warto porozmawiać z lekarzem.",
     "calibrating_one": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenie).",
     "calibrating_few": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenia).",
     "calibrating_many": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczeń).",
-    "calibrating_other": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenia)."
+    "calibrating_other": "Poznajemy zwykły poziom seniora (jeszcze {{count}} ćwiczenia).",
+    "calibratingNoCount": "Poznajemy zwykły poziom seniora.",
+    "usual": "Zwykły poziom",
+    "usualUnknown": "poznajemy"
+  },
+  "norm": {
+    "calibrating_one": "Poznajemy zwykły poziom (jeszcze {{count}} ćwiczenie)",
+    "calibrating_few": "Poznajemy zwykły poziom (jeszcze {{count}} ćwiczenia)",
+    "calibrating_many": "Poznajemy zwykły poziom (jeszcze {{count}} ćwiczeń)",
+    "calibrating_other": "Poznajemy zwykły poziom (jeszcze {{count}} ćwiczenia)",
+    "calibratingNoCount": "Poznajemy zwykły poziom",
+    "usual": "W normie",
+    "lower": "Gorzej niż zwykle",
+    "higher": "Lepiej niż zwykle"
+  },
+  "consent": {
+    "NONE": "Senior nie wyraził zgody na ćwiczenia głosowe.",
+    "EXPIRED": "Zgoda seniora na ćwiczenia głosowe wygasła.",
+    "WITHDRAWN": "Senior wycofał zgodę na ćwiczenia głosowe.",
+    "noNew": "Nowe ćwiczenia nie są zbierane, poniżej są wcześniejsze wyniki."
   }
 }

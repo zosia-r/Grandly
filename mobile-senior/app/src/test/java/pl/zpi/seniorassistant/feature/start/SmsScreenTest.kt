@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.mockk.every
@@ -30,10 +31,12 @@ class SmsScreenTest : ScreenTestBase() {
     private val contactsFlow = MutableStateFlow<List<SeniorContact>>(emptyList())
     private val messagesFlow = MutableStateFlow<List<SmsMessage>>(emptyList())
     private val loadingFlow = MutableStateFlow(false)
+    private val contactsLoadingFlow = MutableStateFlow(false)
     private val vm = mockk<CallViewModel>(relaxed = true) {
         every { contacts } returns contactsFlow
         every { messages } returns messagesFlow
         every { isLoading } returns loadingFlow
+        every { isContactsLoading } returns contactsLoadingFlow
     }
 
     private val anna = contact(1, "Anna Nowak", favorite = true, number = "500100200")
@@ -78,6 +81,44 @@ class SmsScreenTest : ScreenTestBase() {
         show(contacts = emptyList())
 
         rule.onNodeWithText(str(R.string.empty_contacts)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertDoesNotExist()
+    }
+
+    @Test
+    fun contactList_whileLoading_showsSpinnerInsteadOfEmptyMessage() {
+        contactsLoadingFlow.value = true
+        show(contacts = emptyList())
+
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.empty_contacts)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.btn_enter_number)).assertIsDisplayed()
+    }
+
+    @Test
+    fun contactList_afterLoading_showsContacts() {
+        contactsLoadingFlow.value = true
+        show(contacts = emptyList())
+
+        contactsFlow.value = listOf(anna, jan)
+        contactsLoadingFlow.value = false
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription(str(R.string.contacts_loading)).assertDoesNotExist()
+        rule.onNodeWithText("Anna Nowak").assertIsDisplayed()
+    }
+
+    @Test
+    fun contactsPermissionDenied_stopsLoading() {
+        ctx.roleManager = mockk<RoleManager> {
+            every { isRoleAvailable(RoleManager.ROLE_SMS) } returns true
+            every { isRoleHeld(RoleManager.ROLE_SMS) } returns false
+            every { createRequestRoleIntent(RoleManager.ROLE_SMS) } returns Intent("test.REQUEST_ROLE")
+        }
+        registry.permissionGranted = { false }
+        show(contacts = emptyList())
+
+        verify(exactly = 0) { vm.fetchContacts() }
+        verify(atLeast = 1) { vm.onContactsUnavailable() }
     }
 
     @Test
@@ -185,6 +226,7 @@ class SmsScreenTest : ScreenTestBase() {
         show()
 
         assertTrue(registry.intentRequests.none { it.action == "test.REQUEST_ROLE" })
+        verify(exactly = 1) { vm.onContactsUnavailable() }
     }
 
     @Test
@@ -242,6 +284,7 @@ class SmsScreenLegacySdkTest : ScreenTestBase() {
             every { contacts } returns MutableStateFlow(emptyList())
             every { messages } returns MutableStateFlow(emptyList())
             every { isLoading } returns MutableStateFlow(false)
+            every { isContactsLoading } returns MutableStateFlow(false)
         }
         setScreen { SmsScreen(onBackClick = {}, onContactClick = {}, viewModel = vm) }
         rule.waitForIdle()

@@ -35,11 +35,16 @@ x-backend: &backend
     AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
     AZURE_STORAGE_ACCOUNT_URL: ${AZURE_STORAGE_ACCOUNT_URL:-}
     AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-voice-recordings}
+    # Profile photos: the photo_data volume, or a container in the same storage account
+    PHOTO_STORAGE_BACKEND: ${PHOTO_STORAGE_BACKEND:-local}
+    PHOTO_STORAGE_CONTAINER: ${PHOTO_STORAGE_CONTAINER:-profile-photos}
   volumes:
     - ${FIREBASE_CREDENTIALS_PATH:?Set FIREBASE_CREDENTIALS_PATH in deploy/.env}:/run/secrets/firebase-credentials.json:ro
     # Voice exercise recordings until they are processed (VOICE_STORAGE_DIR); outside the
     # containers, so an update does not lose them
     - voice_data:/data/voice
+    # Profile photos with PHOTO_STORAGE_BACKEND=local (PHOTO_STORAGE_DIR)
+    - photo_data:/data/photos
 
 services:
   postgres:
@@ -145,6 +150,7 @@ services:
 volumes:
   pgdata:
   voice_data:
+  photo_data:
   caddy_data:
   caddy_config:
   voice_models:

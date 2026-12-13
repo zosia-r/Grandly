@@ -2,6 +2,7 @@
   "title": "Reports - voice exercise analysis",
   "subtitle": "Results of the senior's voice exercises",
   "period": {
+    "all": "All time",
     "1m": "Last month",
     "3m": "Last 3 months",
     "6m": "Last 6 months"
@@ -13,30 +14,47 @@
   "ofUnits": "of {{max}}",
   "speechShare": "Description fluency",
   "speechShareUnit": "% speech",
-  "changeInPeriod": "{{value}} in the selected period",
   "tasks": {
     "SFT": "Category fluency",
     "PFT": "Letter fluency",
     "CTD": "Picture description"
   },
+  "hints": {
+    "CTD": "Number of picture elements the senior named",
+    "speechShare": "Share of the description time filled with speech (the rest are pauses)"
+  },
   "score": {
     "title": "Overall fitness index",
     "description": "ML model result from all three voice exercises · 0–100 (higher = better)",
     "legend": "Index",
-    "trend": "Trend",
-    "usual": "Usual level"
+    "usual": "Usual level",
+    "band": "Normal range"
   },
   "summary": {
     "title": "Summary",
     "sessions": "Exercises",
     "last": "Last",
     "score": "Index",
-    "trend": "Trend",
-    "points": "{{value}} pts",
     "stable": "The index is as usual.",
-    "falling": "The index is lower than at the start of the period.",
     "lower": "The index has lately been lower than usual — consider talking to a doctor.",
     "calibrating_one": "Learning the senior's usual level ({{count}} more exercise).",
-    "calibrating_other": "Learning the senior's usual level ({{count}} more exercises)."
+    "calibrating_other": "Learning the senior's usual level ({{count}} more exercises).",
+    "calibratingNoCount": "Learning the senior's usual level.",
+    "usual": "Usual level",
+    "usualUnknown": "learning"
+  },
+  "norm": {
+    "calibrating_one": "Learning the usual level ({{count}} more exercise)",
+    "calibrating_other": "Learning the usual level ({{count}} more exercises)",
+    "calibratingNoCount": "Learning the usual level",
+    "usual": "As usual",
+    "lower": "Worse than usual",
+    "higher": "Better than usual"
+  },
+  "consent": {
+    "NONE": "The senior has not consented to the voice exercises.",
+    "EXPIRED": "The senior's consent to the voice exercises has expired.",
+    "WITHDRAWN": "The senior has withdrawn consent to the voice exercises.",
+    "noNew": "New exercises are not collected; earlier results are shown below."
   }
 }

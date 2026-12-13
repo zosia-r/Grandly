@@ -1,8 +1,9 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 import uuid
+from datetime import datetime
 
-from sqlalchemy import String
+from sqlalchemy import DateTime, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.db.session import Base
@@ -21,5 +22,7 @@ class Caregiver(Base):
     firebase_uid: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
     # Digits with an optional leading +, e.g. +48600100200; NULL = not given
     phone_number: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # The profile photo itself is in the photo storage; NULL = no photo
+    photo_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     seniors: Mapped[list[Senior]] = relationship("Senior", back_populates="caregiver", cascade="all, delete-orphan")

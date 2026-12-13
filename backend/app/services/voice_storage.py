@@ -12,19 +12,18 @@ import shutil
 import tempfile
 import wave
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
 from azure.core.exceptions import AzureError, ResourceNotFoundError
-from azure.identity.aio import DefaultAzureCredential
-from azure.storage.blob.aio import BlobServiceClient, ContainerClient
+from azure.storage.blob.aio import ContainerClient
 from fastapi import UploadFile
 
 from app.core.config import settings
+from app.services.blob_storage import StorageUnavailable, azure_container
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +41,6 @@ CHUNK_BYTES = 64 * 1024
 
 class InvalidRecording(ValueError):
     """The uploaded file is not a recording in the required format."""
-
-
-class StorageUnavailable(RuntimeError):
-    """The recording could not be stored: the storage service is unreachable or refuses access."""
 
 
 class RecordingNotFound(LookupError):
@@ -149,18 +144,8 @@ class AzureVoiceStorage(VoiceStorage):
     Azure being unreachable or refusing access is reported as StorageUnavailable.
     """
 
-    @asynccontextmanager
-    async def _container(self) -> AsyncIterator[ContainerClient]:
-        async with AsyncExitStack() as stack:
-            if settings.AZURE_STORAGE_CONNECTION_STRING:
-                service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
-            else:
-                # The identity of the machine (or `az login` on a developer's computer)
-                credential = await stack.enter_async_context(DefaultAzureCredential())
-                service = BlobServiceClient(settings.AZURE_STORAGE_ACCOUNT_URL, credential=credential)
-
-            await stack.enter_async_context(service)
-            yield service.get_container_client(settings.AZURE_STORAGE_CONTAINER)
+    def _container(self) -> AbstractAsyncContextManager[ContainerClient]:
+        return azure_container(settings.AZURE_STORAGE_CONTAINER)
 
     async def save(self, upload: UploadFile, path: str) -> float:
         with tempfile.TemporaryDirectory() as directory:

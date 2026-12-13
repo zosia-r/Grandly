@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.core.designsystem.LoadingIndicator
 import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
 import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
@@ -42,6 +43,8 @@ fun CallScreen(
 ) {
     val context = LocalContext.current
     val contacts by viewModel.contacts.collectAsState()
+    val isContactsLoading by viewModel.isContactsLoading.collectAsState()
+    val loadingLabel = stringResource(R.string.contacts_loading)
 
     val favorites = remember(contacts) { contacts.filter { it.isFavorite } }
     val otherContacts = remember(contacts) { contacts.filter { !it.isFavorite } }
@@ -51,6 +54,8 @@ fun CallScreen(
     ) { isGranted: Boolean ->
         if (isGranted) {
             viewModel.fetchContacts()
+        } else {
+            viewModel.onContactsUnavailable()
         }
     }
     LaunchedEffect(Unit) {
@@ -107,6 +112,12 @@ fun CallScreen(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (isContactsLoading && contacts.isEmpty()) {
+                item {
+                    LoadingIndicator(label = loadingLabel, modifier = Modifier.fillParentMaxSize())
+                }
+            }
+
             if (favorites.isNotEmpty()) {
                 item {
                     Row(
@@ -197,7 +208,7 @@ fun CallScreen(
                 }
             }
 
-            if (contacts.isEmpty()) {
+            if (contacts.isEmpty() && !isContactsLoading) {
                 item {
                     Text(
                         text = stringResource(R.string.empty_contacts),

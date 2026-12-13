@@ -27,5 +27,11 @@
     "reauthHint": "For security reasons you may need to sign in with Google again.",
     "password": "Your password",
     "passwordHint": "For security reasons, confirm with your password."
+  },
+  "photo": {
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "checking": "Checking the photo…"
   }
 }

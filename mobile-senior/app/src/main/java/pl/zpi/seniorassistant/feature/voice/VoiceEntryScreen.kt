@@ -39,8 +39,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,7 +79,8 @@ fun VoiceEntryScreen(
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             Spacer(Modifier.height(24.dp))
             BigButton(
@@ -101,7 +104,8 @@ fun VoiceEntryScreen(
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() }
             )
             state.nextWindowText?.let { next ->
                 Spacer(Modifier.height(16.dp))
@@ -291,7 +295,7 @@ private fun ConsentContent(
                 enabled = state.consentChecked && !state.isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp),
+                    .heightIn(min = 80.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -313,7 +317,7 @@ private fun ConsentContent(
                 enabled = !state.isBusy,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp),
+                    .heightIn(min = 80.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -381,7 +385,8 @@ private fun HubContent(
             lineHeight = 38.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(Modifier.height(16.dp))
         Text(
@@ -423,12 +428,18 @@ private fun HubContent(
             title = { Text(stringResource(R.string.voice_withdraw_dialog_title), fontSize = 26.sp) },
             text = { Text(stringResource(R.string.voice_withdraw_dialog_text), fontSize = 20.sp, lineHeight = 28.sp) },
             confirmButton = {
-                TextButton(onClick = onWithdrawConfirm) {
+                TextButton(
+                    onClick = onWithdrawConfirm,
+                    modifier = Modifier.heightIn(min = 64.dp)
+                ) {
                     Text(stringResource(R.string.voice_withdraw_confirm), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onWithdrawDismiss) {
+                TextButton(
+                    onClick = onWithdrawDismiss,
+                    modifier = Modifier.heightIn(min = 64.dp)
+                ) {
                     Text(stringResource(R.string.voice_cancel), fontSize = 22.sp)
                 }
             }

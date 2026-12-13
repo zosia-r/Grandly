@@ -156,7 +156,7 @@ private fun PairedDialog(onContinue: () -> Unit) {
                 onClick = onContinue,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(72.dp),
+                    .heightIn(min = 72.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = MaterialTheme.seniorColors.green.strong,
@@ -195,7 +195,7 @@ private fun SkipPairingInfoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) 
                     onClick = onConfirm,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(72.dp),
+                        .heightIn(min = 72.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.elevatedButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -212,7 +212,7 @@ private fun SkipPairingInfoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) 
                     onClick = onDismiss,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(72.dp),
+                        .heightIn(min = 72.dp),
                     shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                 ) {

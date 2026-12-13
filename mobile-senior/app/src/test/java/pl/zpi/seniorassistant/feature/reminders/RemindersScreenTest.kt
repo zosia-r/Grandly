@@ -4,6 +4,7 @@ import io.mockk.verify
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
@@ -20,9 +21,11 @@ class RemindersScreenTest : ScreenTestBase() {
 
     private val remindersFlow = MutableStateFlow<List<ReminderItem>>(emptyList())
     private val refreshingFlow = MutableStateFlow(false)
+    private val loadingFlow = MutableStateFlow(false)
     private val vm = mockk<RemindersViewModel>(relaxed = true) {
         every { reminders } returns remindersFlow
         every { isRefreshing } returns refreshingFlow
+        every { isLoading } returns loadingFlow
     }
     private val wakeUpVm = mockk<WakeUpViewModel>(relaxed = true) {
         every { isPending } returns MutableStateFlow(false)
@@ -52,6 +55,29 @@ class RemindersScreenTest : ScreenTestBase() {
         rule.onNodeWithText(str(R.string.reminders_title_today)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.reminders_empty_list)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.btn_add_new_reminder)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.reminders_loading)).assertDoesNotExist()
+    }
+
+    @Test
+    fun whileLoading_showsSpinnerInsteadOfEmptyMessage() {
+        loadingFlow.value = true
+        show(emptyList())
+
+        rule.onNodeWithContentDescription(str(R.string.reminders_loading)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.reminders_empty_list)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.btn_add_new_reminder)).assertIsDisplayed()
+    }
+
+    @Test
+    fun afterLoadingWithNoReminders_spinnerIsReplacedByEmptyMessage() {
+        loadingFlow.value = true
+        show(emptyList())
+
+        loadingFlow.value = false
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription(str(R.string.reminders_loading)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.reminders_empty_list)).assertIsDisplayed()
     }
 
     @Test

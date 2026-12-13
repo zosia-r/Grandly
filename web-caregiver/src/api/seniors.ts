@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
 import type { Senior, SeniorFormData, SeniorSex } from "../features/seniors/seniors-data";
 
-interface SeniorResponse {
+export interface SeniorResponse {
   id: string;
   first_name: string;
   last_name: string;
@@ -10,6 +10,7 @@ interface SeniorResponse {
   timezone: string;
   wake_up_alert_time: string | null; // "HH:MM:SS"
   paired_at: string | null; // ISO date-time, UTC; when a phone last claimed a pairing code
+  photo_updated_at: string | null;
 }
 
 interface SeniorPage {
@@ -28,13 +29,14 @@ export interface PairingCode {
 // The backend's maximum page size
 const PAGE_LIMIT = 100;
 
-const toSenior = (senior: SeniorResponse): Senior => ({
+export const toSenior = (senior: SeniorResponse): Senior => ({
   id: senior.id,
   first_name: senior.first_name,
   last_name: senior.last_name,
   sex: senior.sex,
   timezone: senior.timezone,
   wake_up_alert_time: senior.wake_up_alert_time?.slice(0, 5) ?? null,
+  photo_updated_at: senior.photo_updated_at,
 });
 
 // All seniors of the signed-in caregiver (the backend takes the caregiver from the token)

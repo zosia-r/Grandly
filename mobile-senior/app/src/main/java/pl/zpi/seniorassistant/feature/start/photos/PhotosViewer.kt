@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.data.model.Photo
+import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable
 internal fun PhotosViewer(
@@ -126,9 +128,21 @@ internal fun PhotosViewer(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            PhotosTakePhotoButton(
+                onClick = onTakePhotoClick,
+                fontSize = 16.sp,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+            )
             Button(
                 onClick = onSendPhotoClick,
                 contentPadding = PaddingValues(horizontal = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.seniorColors.green.strong,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 64.dp)
@@ -145,14 +159,6 @@ internal fun PhotosViewer(
                     textAlign = TextAlign.Center
                 )
             }
-            PhotosTakePhotoButton(
-                onClick = onTakePhotoClick,
-                fontSize = 16.sp,
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 64.dp)
-            )
         }
     }
 }

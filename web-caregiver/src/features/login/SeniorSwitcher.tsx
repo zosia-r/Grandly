@@ -3,7 +3,7 @@ import { Check, ChevronDown, RotateCw, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSeniorFullName } from '../seniors/seniors-data';
 import { useSeniors } from '../seniors/seniors-context';
-import { SeniorAvatar } from '../seniors/SeniorAvatar';
+import { SeniorProfileAvatar } from '../seniors/SeniorAvatar';
 import { useSelectSeniorWithPopup } from '../seniors/useSelectSeniorWithPopup';
 import { useDismiss } from '../../hooks/useDismiss';
 import { MenuAction, menuPanelClass } from '../../components/menu';
@@ -59,12 +59,7 @@ export const SeniorSwitcher = ({
         }
       >
         {selected ? (
-          <SeniorAvatar
-            firstName={selected.first_name}
-            lastName={selected.last_name}
-            photoUrl={selected.photo_url}
-            size={isTopbar ? 'sm' : undefined}
-          />
+          <SeniorProfileAvatar senior={selected} size={isTopbar ? 'sm' : undefined} />
         ) : (
           <div
             className={`rounded-full bg-gradient-to-br from-[#8873AD] to-[#6B4D8C] text-white flex items-center justify-center font-bold text-sm flex-shrink-0 ${
@@ -124,12 +119,7 @@ export const SeniorSwitcher = ({
                       isSelected ? 'bg-[#F0EBF7] text-[#3A1A5C]' : 'hover:bg-gray-50'
                     }`}
                   >
-                    <SeniorAvatar
-                      firstName={senior.first_name}
-                      lastName={senior.last_name}
-                      photoUrl={senior.photo_url}
-                      size="sm"
-                    />
+                    <SeniorProfileAvatar senior={senior} size="sm" />
                     <span className="flex-1 min-w-0 font-medium leading-snug wrap-break-word">{getSeniorFullName(senior)}</span>
                     {isSelected && <Check size={16} className="text-[#6B4D8C] flex-shrink-0" />}
                   </button>

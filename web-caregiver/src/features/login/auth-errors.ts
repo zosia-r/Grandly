@@ -50,7 +50,6 @@ const POPUP_BLOCKED_ERROR = "auth/popup-blocked";
 const WRONG_PASSWORD_ERRORS = ["auth/invalid-credential", "auth/wrong-password", "auth/missing-password"];
 const TOO_MANY_REQUESTS_ERROR = "auth/too-many-requests";
 
-// Message for a failed irreversible delete, which signs the user in again first (DeleteConfirmDialog)
 export const describeDeleteError = (err: unknown, reauthMessage: string, errorFallback: string): string => {
   const code = authErrorCode(err);
   const needsSignIn = err instanceof ApiError && err.detail === RECENT_LOGIN_REQUIRED;

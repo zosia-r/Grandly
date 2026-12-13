@@ -58,6 +58,6 @@ export interface VoiceReport {
 
 // Sessions completed on days from `from` on ('YYYY-MM-DD' in the senior's zone); the norm uses the whole history
 export const getSeniorVoiceReport = (seniorId: string, from: string): Promise<VoiceReport> => {
-  const query = new URLSearchParams({ from });
-  return apiFetch<VoiceReport>(`/api/v1/seniors/${encodeURIComponent(seniorId)}/voice/report?${query}`);
+  const query = from ? `?${new URLSearchParams({ from })}` : '';
+  return apiFetch<VoiceReport>(`/api/v1/seniors/${encodeURIComponent(seniorId)}/voice/report${query}`);
 };

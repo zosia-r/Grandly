@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Star
@@ -147,11 +150,20 @@ private fun CallButton(
                     modifier = Modifier.size(iconSize)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                BasicText(
                     text = stringResource(id = buttonTextRes),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    style = TextStyle(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 11.sp,
+                        maxFontSize = 16.sp,
+                        stepSize = 0.5.sp
+                    ),
+                    modifier = Modifier.weight(1f, fill = false)
                 )
             }
         }
@@ -243,6 +255,7 @@ private fun FavoriteTilePhotoContent(name: String, photoUri: String, actionIcon:
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = FAVOURITE_TILE_HEIGHT)
+            .fillMaxHeight()
     ) {
         AsyncImage(
             model = photoRequest(photoUri),
@@ -299,6 +312,7 @@ private fun FavoriteTileInitialsContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = FAVOURITE_TILE_HEIGHT)
+            .fillMaxHeight()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -383,7 +397,10 @@ fun SeniorContactCard(
                     text = name,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = NavyText
+                    color = NavyText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (isFavorite) {
                     Spacer(modifier = Modifier.width(8.dp))

@@ -157,16 +157,20 @@ fun CallScreen(
                     val pairs = favorites.chunked(2)
                     items(pairs, key = { pair -> "fav_row_${pair.first().id}" }) { pair ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             for (contact in pair) {
-                                            SeniorFavoriteContactCard(
+                                SeniorFavoriteContactCard(
                                     initials = contact.initials,
                                     name = contact.name,
                                     circleColor = avatarColorFor(contact.id),
                                     onCallClick = { onContactClick(contact.name, contact.number, contact.id) },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
                                     isFullWidth = false,
                                     photoUri = contact.photoUri
                                 )

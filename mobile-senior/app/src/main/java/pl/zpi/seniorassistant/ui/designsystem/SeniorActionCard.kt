@@ -39,12 +39,14 @@ fun SeniorActionCard(
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isShortAndWide = maxHeight < 160.dp && maxWidth > maxHeight * 1.5f
+            val iconSize = if (maxHeight < 120.dp) 40.dp else 64.dp
+            val iconSpacing = if (maxHeight < 120.dp) 8.dp else 16.dp
 
             if (isShortAndWide) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -52,10 +54,10 @@ fun SeniorActionCard(
                         imageVector = icon,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(iconSize)
                     )
                     Spacer(modifier = Modifier.width(16.dp))
-                    Text(
+                    FitText(
                         text = title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
@@ -65,7 +67,9 @@ fun SeniorActionCard(
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -73,16 +77,18 @@ fun SeniorActionCard(
                         imageVector = icon,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(iconSize)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
+                    Spacer(modifier = Modifier.height(iconSpacing))
+                    FitText(
                         text = title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = contentColor,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 8.dp)
                     )
                 }
             }

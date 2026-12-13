@@ -129,7 +129,8 @@ fun SmsBubble(message: SmsMessage, isSpeaking: Boolean = false, onClick: () -> U
                         contentDescription = stringResource(R.string.mms_photo_spoken),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .width(240.dp)
+                            .widthIn(max = 240.dp)
+                            .fillMaxWidth()
                             .heightIn(max = 320.dp)
                             .clip(RoundedCornerShape(12.dp))
                     )

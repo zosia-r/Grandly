@@ -1,35 +1,17 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { i18n } from '../i18n';
 import { Modal, SecondaryButton, DangerButton, TextInput } from './ui';
-import { ApiError, RECENT_LOGIN_REQUIRED } from '../api/client';
-import { describeApiError } from '../api/errors';
-import { usesPasswordSignIn } from '../firebase';
-import { authErrorCode } from '../features/login/auth-errors';
 
-const POPUP_CANCELLED_ERRORS = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
-const POPUP_BLOCKED_ERROR = 'auth/popup-blocked';
-const WRONG_PASSWORD_ERRORS = ['auth/invalid-credential', 'auth/wrong-password', 'auth/missing-password'];
-const TOO_MANY_REQUESTS_ERROR = 'auth/too-many-requests';
-
-const describeDeleteError = (err: unknown, reauthMessage: string, errorFallback: string): string => {
-  const code = authErrorCode(err);
-  const needsSignIn = err instanceof ApiError && err.detail === RECENT_LOGIN_REQUIRED;
-  if (needsSignIn || (code && POPUP_CANCELLED_ERRORS.includes(code))) return reauthMessage;
-  if (code === POPUP_BLOCKED_ERROR) return i18n.t('errors:popupBlocked');
-  if (code && WRONG_PASSWORD_ERRORS.includes(code)) return i18n.t('errors:wrongPassword');
-  if (code === TOO_MANY_REQUESTS_ERROR) return i18n.t('errors:tooManyAttempts');
-  return describeApiError(err, errorFallback);
-};
-
+// Presentational only: whether to ask for a password and how to word an error come from the caller,
+// so the shared components do not depend on the API client or Firebase
 export const DeleteConfirmDialog = ({
   title,
   name,
   description,
   deletedItems,
   submitLabel,
-  reauthMessage,
-  errorFallback,
+  needsPassword,
+  describeError,
   onConfirm,
   onClose,
 }: {
@@ -38,8 +20,9 @@ export const DeleteConfirmDialog = ({
   description: string;
   deletedItems: string[];
   submitLabel: string;
-  reauthMessage: string;
-  errorFallback: string;
+  // A password account signs in again with its password; other accounts in a popup
+  needsPassword: boolean;
+  describeError: (err: unknown) => string;
   // A password account gets its password here, to sign in again before the delete
   onConfirm: (password?: string) => Promise<void>;
   onClose: () => void;
@@ -49,7 +32,6 @@ export const DeleteConfirmDialog = ({
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [needsPassword] = useState(() => usesPasswordSignIn());
   const isConfirmed = confirmation.trim() === name && (!needsPassword || password.length > 0);
 
   const handleConfirm = async () => {
@@ -60,7 +42,7 @@ export const DeleteConfirmDialog = ({
       await onConfirm(needsPassword ? password : undefined);
     } catch (err) {
       console.error('Failed to delete:', err);
-      setSubmitError(describeDeleteError(err, reauthMessage, errorFallback));
+      setSubmitError(describeError(err));
       setIsSubmitting(false);
     }
   };

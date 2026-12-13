@@ -7,7 +7,7 @@ import { useAlerts } from '../alerts/alerts-context';
 import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
-import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
+import { timeInZone, todayKeyInZone } from '../../utils/time-zone';
 import { SummaryRow, TrendValue } from '../reports/reports-ui';
 import { DEFAULT_REPORT_PERIOD, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeSessions, signed } from '../reports/ml-reports-data';
 import { useVoiceReport } from '../reports/useVoiceReport';

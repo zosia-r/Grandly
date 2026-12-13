@@ -2,7 +2,7 @@ import React from 'react';
 import type { Tone } from '../../components/tone';
 import { AlertTriangle, CalendarX, Clock, Sunrise } from 'lucide-react';
 import type { AlertOccurrence, AlertResponse, AlertType } from '../../api/alerts';
-import { dateKeyInZone, timeInZone } from '../seniors/senior-time';
+import { dateKeyInZone, timeInZone } from '../../utils/time-zone';
 import { i18n } from '../../i18n';
 import { formatDate } from '../../i18n/format';
 

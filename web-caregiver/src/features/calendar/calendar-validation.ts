@@ -1,6 +1,6 @@
 // Date validation of calendar entries, in the senior's time zone. Date keys are 'YYYY-MM-DD'.
-import { dateKeyInZone, zonedDateTimeToIso } from '../features/seniors/senior-time';
-import { i18n } from '../i18n';
+import { dateKeyInZone, zonedDateTimeToIso } from '../../utils/time-zone';
+import { i18n } from '../../i18n';
 
 export const MAX_YEARS_AHEAD = 5;
 export const MAX_RECURRENCE_COUNT = 500;

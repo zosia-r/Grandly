@@ -1,4 +1,6 @@
 import { i18n } from "../../i18n";
+import { ApiError, RECENT_LOGIN_REQUIRED } from "../../api/client";
+import { describeApiError } from "../../api/errors";
 
 // The user closing the popup is not an error worth showing
 const IGNORED_AUTH_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
@@ -41,4 +43,20 @@ export const getAuthErrorMessage = (err: unknown): string | null => {
   const code = authErrorCode(err);
   if (code && IGNORED_AUTH_ERRORS.includes(code)) return null;
   return i18n.t(`login:authErrors.${code && isKnownAuthError(code) ? AUTH_ERROR_KEYS[code] : "default"}`);
+};
+
+const REAUTH_CANCELLED_ERRORS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
+const POPUP_BLOCKED_ERROR = "auth/popup-blocked";
+const WRONG_PASSWORD_ERRORS = ["auth/invalid-credential", "auth/wrong-password", "auth/missing-password"];
+const TOO_MANY_REQUESTS_ERROR = "auth/too-many-requests";
+
+// Message for a failed irreversible delete, which signs the user in again first (DeleteConfirmDialog)
+export const describeDeleteError = (err: unknown, reauthMessage: string, errorFallback: string): string => {
+  const code = authErrorCode(err);
+  const needsSignIn = err instanceof ApiError && err.detail === RECENT_LOGIN_REQUIRED;
+  if (needsSignIn || (code && REAUTH_CANCELLED_ERRORS.includes(code))) return reauthMessage;
+  if (code === POPUP_BLOCKED_ERROR) return i18n.t("errors:popupBlocked");
+  if (code && WRONG_PASSWORD_ERRORS.includes(code)) return i18n.t("errors:wrongPassword");
+  if (code === TOO_MANY_REQUESTS_ERROR) return i18n.t("errors:tooManyAttempts");
+  return describeApiError(err, errorFallback);
 };

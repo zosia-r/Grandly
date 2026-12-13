@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getTone } from '../../components/tone';
 import { alertAccentTone, alertCategoryLabel, alertIcon, alertTitle, type AlertItem } from './alerts-data';
 import { i18n } from '../../i18n';
-import { dateKeyInZone, timeInZone } from '../seniors/senior-time';
+import { dateKeyInZone, timeInZone } from '../../utils/time-zone';
 
 const formatDateTime = (iso: string, timeZone: string) => {
   const [year, month, day] = dateKeyInZone(iso, timeZone).split('-');

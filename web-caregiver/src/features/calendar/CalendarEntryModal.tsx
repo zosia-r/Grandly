@@ -38,7 +38,7 @@ import {
   validateEntryDate,
   validateEntryTime,
   validateRecurrence,
-} from '../../validation/datetime';
+} from './calendar-validation';
 import {
   ALL_DAY_TIME,
   EVENT_TYPES,

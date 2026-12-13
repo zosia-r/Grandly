@@ -20,8 +20,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.SeniorDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.SeniorDto
 import retrofit2.HttpException
 import retrofit2.Response
 

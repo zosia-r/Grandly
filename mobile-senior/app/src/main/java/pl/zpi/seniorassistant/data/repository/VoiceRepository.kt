@@ -6,10 +6,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
-import pl.zpi.seniorassistant.feature.voice.VoiceConsentRequestDto
-import pl.zpi.seniorassistant.feature.voice.VoiceSessionDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.mapper.toModel
+import pl.zpi.seniorassistant.data.model.VoiceAvailability
+import pl.zpi.seniorassistant.data.model.VoiceSession
+import pl.zpi.seniorassistant.data.network.VoiceConsentRequestDto
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,10 +27,10 @@ private val PERMANENT_UPLOAD_ERRORS = setOf(404, 409, 422)
 class VoiceRepository @Inject constructor(
     private val api: BackendApiService
 ) {
-    suspend fun startSession(): VoiceSessionDto? {
+    suspend fun startSession(): VoiceSession? {
         try {
             val apiResult = api.startVoiceSession()
-            return if (apiResult.isSuccessful) apiResult.body()
+            return if (apiResult.isSuccessful) apiResult.body()?.toModel()
             else null
         } catch (e: CancellationException) {
             throw e
@@ -39,10 +40,10 @@ class VoiceRepository @Inject constructor(
         }
     }
 
-    suspend fun getAvailability(): VoiceAvailabilityDto? {
+    suspend fun getAvailability(): VoiceAvailability? {
         return try {
             val response = api.getVoiceAvailability()
-            if (response.isSuccessful) response.body() else null
+            if (response.isSuccessful) response.body()?.toModel() else null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

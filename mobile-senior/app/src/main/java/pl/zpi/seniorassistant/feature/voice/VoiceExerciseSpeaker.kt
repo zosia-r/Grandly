@@ -2,9 +2,9 @@ package pl.zpi.seniorassistant.feature.voice
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import pl.zpi.seniorassistant.core.speech.SpeakerStatus
-import pl.zpi.seniorassistant.core.speech.TextSpeaker
-import pl.zpi.seniorassistant.core.speech.rememberTextSpeaker
+import pl.zpi.seniorassistant.ui.speech.SpeakerStatus
+import pl.zpi.seniorassistant.ui.speech.TextSpeaker
+import pl.zpi.seniorassistant.ui.speech.rememberTextSpeaker
 
 class VoiceExerciseSpeaker(private val textSpeaker: TextSpeaker) {
 

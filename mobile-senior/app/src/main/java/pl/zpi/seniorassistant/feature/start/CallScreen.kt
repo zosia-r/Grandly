@@ -26,11 +26,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
-import pl.zpi.seniorassistant.core.designsystem.LoadingIndicator
-import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
-import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
-import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
+import pl.zpi.seniorassistant.ui.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.ui.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.ui.designsystem.avatarColorFor
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable

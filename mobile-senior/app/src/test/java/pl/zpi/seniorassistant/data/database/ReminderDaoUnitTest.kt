@@ -285,6 +285,30 @@ class ReminderDaoUnitTest {
     }
 
     @Test
+    fun attachDoneToRemote_movesOnlyDoneCopiesOfThatBatchOutOfIt() = runTest {
+        val doneId = reminderDao.insertReminder(
+            occurrence(null, null, title = "A1", isSynced = false).copy(localBatchId = "b1", isDone = true)
+        )
+        val openId = reminderDao.insertReminder(
+            occurrence(null, null, title = "A2", isSynced = false).copy(localBatchId = "b1")
+        )
+        val otherId = reminderDao.insertReminder(
+            occurrence(null, null, title = "B1", isSynced = false).copy(localBatchId = "b2", isDone = true)
+        )
+
+        reminderDao.attachDoneToRemote("b1", "r-new")
+        reminderDao.deleteByBatchId("b1")
+
+        val done = reminderDao.getReminderById(doneId)!!
+        assertEquals("r-new", done.remoteId)
+        assertEquals(null, done.localBatchId)
+        assertTrue(done.isDone)
+        assertFalse(done.isSynced)
+        assertEquals(null, reminderDao.getReminderById(openId))
+        assertEquals("b2", reminderDao.getReminderById(otherId)!!.localBatchId)
+    }
+
+    @Test
     fun markDone_marksTheRowRemembersWhenAndWaitsForSending() = runTest {
         val id = reminderDao.insertReminder(occurrence("r1", "2025-05-10T06:00:00Z"))
 

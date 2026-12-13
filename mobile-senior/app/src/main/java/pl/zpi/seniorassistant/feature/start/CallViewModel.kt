@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +59,10 @@ class CallViewModel @Inject constructor(
             _isLoading.value = false
         }
     }
+
+    fun messageChanges(): Flow<Unit> = smsRepository.observeMessageChanges()
+
+    fun sendSms(phoneNumber: String, text: String) = smsRepository.sendSms(phoneNumber, text)
 
     fun sendMms(phoneNumber: String, imageUris: List<Uri>, text: String, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {

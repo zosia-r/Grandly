@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -8,6 +9,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.coroutineScope
 import pl.zpi.seniorassistant.core.utils.endOfWeek
 import pl.zpi.seniorassistant.core.utils.startOfWeek
 import pl.zpi.seniorassistant.data.repository.RemindersRepository
@@ -19,10 +22,11 @@ import kotlinx.coroutines.flow.flow
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withTimeout
 import java.time.Clock
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
+
+private val MIN_REFRESH_INDICATOR = 500.milliseconds
 
 @HiltViewModel
 class RemindersViewModel @Inject constructor(
@@ -48,7 +52,10 @@ class RemindersViewModel @Inject constructor(
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                withTimeout(2_000.milliseconds) { fetch.join() }
+                coroutineScope {
+                    launch { delay(MIN_REFRESH_INDICATOR) }
+                    withTimeoutOrNull(2_000.milliseconds) { fetch.join() }
+                }
             } finally {
                 _isRefreshing.value = false
             }

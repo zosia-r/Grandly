@@ -16,7 +16,9 @@ import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,14 +30,14 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.LimitedFontScale
+import androidx.compose.ui.platform.LocalConfiguration
+import pl.zpi.seniorassistant.ui.designsystem.FitText
+import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
 import pl.zpi.seniorassistant.data.model.Photo
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val PHOTO_DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("pl", "PL"))
 
 @Composable
 internal fun PhotosTopBar(
@@ -112,10 +114,10 @@ internal fun PhotosTakePhotoButton(
             contentDescription = null
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
+        FitText(
             text = stringResource(R.string.btn_photos_take),
             fontSize = fontSize,
-            maxLines = 2,
+            color = LocalContentColor.current,
             textAlign = TextAlign.Center
         )
     }
@@ -138,10 +140,10 @@ internal fun PhotosCreateCardButton(
             contentDescription = null
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
+        FitText(
             text = stringResource(R.string.btn_photos_create_card),
             fontSize = fontSize,
-            maxLines = 2,
+            color = LocalContentColor.current,
             textAlign = TextAlign.Center
         )
     }
@@ -151,5 +153,7 @@ internal fun PhotosCreateCardButton(
 @Composable
 internal fun photoDescription(photo: Photo): String {
     val date = Instant.ofEpochMilli(photo.dateTaken).atZone(ZoneId.systemDefault())
-    return stringResource(R.string.photo_description, PHOTO_DATE_FORMAT.format(date))
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMMM yyyy", locale) }
+    return stringResource(R.string.photo_description, formatter.format(date))
 }

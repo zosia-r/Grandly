@@ -1,5 +1,9 @@
 package pl.zpi.seniorassistant.core.notifications
 
+import pl.zpi.seniorassistant.data.alarm.ReminderScheduler
+import pl.zpi.seniorassistant.receiver.ReminderNotificationReceiver
+import pl.zpi.seniorassistant.ui.navigation.PendingReminderOpen
+import pl.zpi.seniorassistant.ui.navigation.ReminderNotificationRouter
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -15,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.core.navigation.NavRoute
+import pl.zpi.seniorassistant.ui.navigation.NavRoute
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 
 @RunWith(AndroidJUnit4::class)
@@ -43,14 +47,14 @@ class ReminderNotificationRoutingTest {
     @Test
     fun consumeIntent_readsTargetAndRemovesExtras() {
         val intent = Intent()
-            .putExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID, 12L)
-            .putExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT, true)
+            .putExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID, 12L)
+            .putExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT, true)
 
         val target = ReminderNotificationRouter.consumeIntent(intent)
 
         assertEquals(PendingReminderOpen(12L, isEvent = true), target)
-        assertFalse(intent.hasExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID))
-        assertFalse(intent.hasExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT))
+        assertFalse(intent.hasExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID))
+        assertFalse(intent.hasExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT))
         assertNull(ReminderNotificationRouter.consumeIntent(intent))
     }
 
@@ -62,11 +66,11 @@ class ReminderNotificationRoutingTest {
 
     private fun receive(entityId: Long?, category: String): Intent {
         val intent = Intent(context, ReminderNotificationReceiver::class.java)
-            .putExtra(ReminderNotificationReceiver.EXTRA_REMINDER_ID, 77L)
-            .putExtra(ReminderNotificationReceiver.EXTRA_TITLE, "Leki")
-            .putExtra(ReminderNotificationReceiver.EXTRA_CATEGORY, category)
-            .putExtra(ReminderNotificationReceiver.EXTRA_TIME_LABEL, "08:00")
-        if (entityId != null) intent.putExtra(ReminderNotificationReceiver.EXTRA_ENTITY_ID, entityId)
+            .putExtra(ReminderNotifications.EXTRA_REMINDER_ID, 77L)
+            .putExtra(ReminderNotifications.EXTRA_TITLE, "Leki")
+            .putExtra(ReminderNotifications.EXTRA_CATEGORY, category)
+            .putExtra(ReminderNotifications.EXTRA_TIME_LABEL, "08:00")
+        if (entityId != null) intent.putExtra(ReminderNotifications.EXTRA_ENTITY_ID, entityId)
 
         ReminderNotificationReceiver().onReceive(context, intent)
 
@@ -79,23 +83,23 @@ class ReminderNotificationRoutingTest {
     fun notificationClick_forReminder_carriesReminderId() {
         val opened = receive(entityId = 42L, category = "MEDICATION")
 
-        assertEquals(42L, opened.getLongExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID, -1L))
-        assertFalse(opened.getBooleanExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT, true))
+        assertEquals(42L, opened.getLongExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID, -1L))
+        assertFalse(opened.getBooleanExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT, true))
     }
 
     @Test
     fun notificationClick_forEvent_isMarkedAsEvent() {
         val opened = receive(entityId = 43L, category = "DOCTOR")
 
-        assertEquals(43L, opened.getLongExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID, -1L))
-        assertTrue(opened.getBooleanExtra(ReminderNotificationReceiver.EXTRA_OPEN_IS_EVENT, false))
+        assertEquals(43L, opened.getLongExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID, -1L))
+        assertTrue(opened.getBooleanExtra(ReminderNotifications.EXTRA_OPEN_IS_EVENT, false))
     }
 
     @Test
     fun notificationClick_fromAlarmWithoutReminderId_opensTheAppWithoutTarget() {
         val opened = receive(entityId = null, category = "MEDICATION")
 
-        assertFalse(opened.hasExtra(ReminderNotificationReceiver.EXTRA_OPEN_ENTITY_ID))
+        assertFalse(opened.hasExtra(ReminderNotifications.EXTRA_OPEN_ENTITY_ID))
     }
 
     @Test
@@ -121,6 +125,6 @@ class ReminderNotificationRoutingTest {
         val alarm = shadowOf(alarmManager).peekNextScheduledAlarm()
         assertNotNull(alarm)
         val scheduled = shadowOf(alarm!!.operation).savedIntent
-        assertEquals(31L, scheduled.getLongExtra(ReminderNotificationReceiver.EXTRA_ENTITY_ID, -1L))
+        assertEquals(31L, scheduled.getLongExtra(ReminderNotifications.EXTRA_ENTITY_ID, -1L))
     }
 }

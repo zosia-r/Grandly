@@ -12,7 +12,7 @@ import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -23,15 +23,18 @@ class AddEventScreenTest : ScreenTestBase() {
 
     private val morning = LocalDateTime.of(2025, 5, 12, 8, 0)
     private val today = LocalDate.of(2025, 5, 12)
+    private val tomorrow = today.plusDays(1)
 
     private fun show(
         onBack: () -> Unit = {},
         onSaved: () -> Unit = {},
-        now: LocalDateTime = morning
+        now: LocalDateTime = morning,
+        initialDate: LocalDate? = null
     ) = setScreen {
         AddEventScreen(
             onBackClick = onBack,
             onEventSaved = onSaved,
+            initialDate = initialDate,
             now = { now },
             viewModel = vm
         )
@@ -101,7 +104,7 @@ class AddEventScreenTest : ScreenTestBase() {
 
     @Test
     fun birthday_isSavedAtMidnight() {
-        show()
+        show(initialDate = tomorrow)
         rule.onNodeWithText(str(R.string.category_birthday)).performClick()
 
         typeTitle()
@@ -112,7 +115,7 @@ class AddEventScreenTest : ScreenTestBase() {
                 title = "Kontrola",
                 category = ReminderCategory.BIRTHDAY,
                 timeLabel = "00:00",
-                date = today
+                date = tomorrow
             )
         }
     }
@@ -197,9 +200,47 @@ class AddEventScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun birthdayToday_isAllowedEvenLateInTheEvening() {
+    fun birthdayToday_isNotSaved() {
         var saved = false
-        show(onSaved = { saved = true }, now = LocalDateTime.of(2025, 5, 12, 23, 30))
+        show(onSaved = { saved = true })
+        rule.onNodeWithText(str(R.string.category_birthday)).performClick()
+
+        typeTitle()
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(false, saved)
+        verify(exactly = 0) { vm.addEvent(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun birthdayToday_showsAMessage() {
+        show()
+        rule.onNodeWithText(str(R.string.category_birthday)).performClick()
+
+        typeTitle()
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_birthday_today)).assertIsDisplayed()
+    }
+
+    @Test
+    fun birthdayToday_withoutTitle_showsTheTitleMessageFirst() {
+        show()
+        rule.onNodeWithText(str(R.string.category_birthday)).performClick()
+
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        rule.onNodeWithText(str(R.string.error_title_required)).assertIsDisplayed()
+    }
+
+    @Test
+    fun birthdayTomorrow_isAllowedEvenLateInTheEvening() {
+        var saved = false
+        show(
+            onSaved = { saved = true },
+            now = LocalDateTime.of(2025, 5, 12, 23, 30),
+            initialDate = tomorrow
+        )
         rule.onNodeWithText(str(R.string.category_birthday)).performClick()
 
         typeTitle()
@@ -211,9 +252,21 @@ class AddEventScreenTest : ScreenTestBase() {
                 title = "Kontrola",
                 category = ReminderCategory.BIRTHDAY,
                 timeLabel = "00:00",
-                date = today
+                date = tomorrow
             )
         }
+    }
+
+    @Test
+    fun otherCategoryToday_isStillAllowed() {
+        var saved = false
+        show(onSaved = { saved = true })
+        rule.onNodeWithText(str(R.string.category_event)).performClick()
+
+        typeTitle()
+        rule.onNodeWithText(str(R.string.btn_save)).performClick()
+
+        assertEquals(true, saved)
     }
 
     @Test

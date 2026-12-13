@@ -32,10 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.LoadingIndicator
-import pl.zpi.seniorassistant.core.designsystem.SeniorContactCard
-import pl.zpi.seniorassistant.core.designsystem.SeniorFavoriteContactCard
-import pl.zpi.seniorassistant.core.designsystem.avatarColorFor
+import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
+import pl.zpi.seniorassistant.ui.designsystem.SeniorContactCard
+import pl.zpi.seniorassistant.ui.designsystem.SeniorFavoriteContactCard
+import pl.zpi.seniorassistant.ui.designsystem.avatarColorFor
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 

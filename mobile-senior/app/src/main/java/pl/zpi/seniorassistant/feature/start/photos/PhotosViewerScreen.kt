@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.designsystem.MessageDialog
+import pl.zpi.seniorassistant.ui.designsystem.MessageDialog
 import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerPane
 import pl.zpi.seniorassistant.feature.start.photos.picker.MediaSendResult
 

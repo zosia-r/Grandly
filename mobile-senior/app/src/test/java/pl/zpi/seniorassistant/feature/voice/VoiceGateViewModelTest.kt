@@ -1,5 +1,9 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import pl.zpi.seniorassistant.data.model.VoiceAvailability
+import pl.zpi.seniorassistant.data.repository.VOICE_ALWAYS_AVAILABLE_FOR_TESTING
+import pl.zpi.seniorassistant.data.repository.VoiceRecordingRepository
+import pl.zpi.seniorassistant.data.repository.VoiceUploadScheduler
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -49,10 +53,11 @@ class VoiceGateViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = VoiceGateViewModel(repository, scheduler)
+    private fun createViewModel() =
+        VoiceGateViewModel(repository, VoiceRecordingRepository(mockk(relaxed = true), mockk(relaxed = true), scheduler))
 
     private fun availability(available: Boolean, reason: String?, next: String? = null) =
-        VoiceAvailabilityDto(available, reason, next, null)
+        VoiceAvailability(available, reason, next, null)
 
     @Test
     fun startsInLoadingState() = runTest(dispatcher) {

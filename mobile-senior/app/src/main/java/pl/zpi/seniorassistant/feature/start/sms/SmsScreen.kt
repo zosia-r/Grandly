@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
+import pl.zpi.seniorassistant.ui.navigation.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.PhoneUtils
 import pl.zpi.seniorassistant.data.model.SeniorContact
 import pl.zpi.seniorassistant.feature.start.CallViewModel

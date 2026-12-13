@@ -1,6 +1,6 @@
 package pl.zpi.seniorassistant.data.mapper
 
-import pl.zpi.seniorassistant.core.network.OccurrenceDto
+import pl.zpi.seniorassistant.data.network.OccurrenceDto
 import pl.zpi.seniorassistant.data.database.ReminderEntity
 import java.time.OffsetDateTime
 import java.time.ZoneId

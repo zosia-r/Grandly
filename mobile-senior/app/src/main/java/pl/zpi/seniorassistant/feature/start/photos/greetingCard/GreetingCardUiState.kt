@@ -1,7 +1,7 @@
 package pl.zpi.seniorassistant.feature.start.photos.greetingCard
 
 import android.net.Uri
-import pl.zpi.seniorassistant.core.network.GreetingCategory
+import pl.zpi.seniorassistant.data.model.GreetingCategory
 import pl.zpi.seniorassistant.feature.start.photos.picker.CardSendResult
 import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerState
 

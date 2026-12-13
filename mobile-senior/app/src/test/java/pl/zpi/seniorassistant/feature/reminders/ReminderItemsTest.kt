@@ -1,10 +1,11 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.model.Reminder
 import java.time.Instant
 
 class ReminderItemsTest {
@@ -20,7 +21,7 @@ class ReminderItemsTest {
         done: Boolean = false,
         date: String = today,
         allDay: Boolean = false
-    ) = ReminderEntity(
+    ) = Reminder(
         id = id,
         remoteId = "r$id",
         originalScheduledAt = "${date}T$time:00Z",

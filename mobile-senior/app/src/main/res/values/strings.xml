@@ -128,6 +128,7 @@
     <string name="label_missed">ZALEGŁE</string>
     <string name="error_reminder_in_past">Nie można dodać przypomnienia na godzinę, która już minęła. Wybierz późniejszą godzinę.</string>
     <string name="error_event_in_past">Nie można dodać wydarzenia w przeszłości. Wybierz późniejszą datę i godzinę.</string>
+    <string name="error_birthday_today">Urodzin nie można dodać na dzisiaj. Wybierz późniejszy dzień.</string>
     <string name="open_reminder">Otwórz przypomnienie</string>
     <string name="error_title_required">Wpisz nazwę, aby zapisać.</string>
     <string name="wake_up_title">Dzień dobry!</string>
@@ -270,4 +271,26 @@
     <string name="greeting_card_error_unknown">Coś poszło nie tak. Sprawdź internet i spróbuj ponownie.</string>
 
     <string name="btn_connect_caregiver">POŁĄCZ Z OPIEKUNEM</string>
+
+    <string name="pane_onboarding">Powitanie</string>
+    <string name="pane_pairing">Łączenie z opiekunem</string>
+    <string name="pane_start">Ekran główny</string>
+    <string name="pane_call">Dzwonienie</string>
+    <string name="pane_call_confirmation">Potwierdzenie połączenia</string>
+    <string name="pane_sos">Wezwanie pomocy</string>
+    <string name="pane_dialpad">Klawiatura numeryczna</string>
+    <string name="pane_sms">Wiadomości</string>
+    <string name="pane_sms_conversation">Rozmowa z %1$s</string>
+    <string name="pane_photos">Zdjęcia</string>
+    <string name="pane_photos_viewer">Podgląd zdjęcia</string>
+    <string name="pane_photos_fullscreen">Zdjęcie na pełnym ekranie</string>
+    <string name="pane_photos_camera">Aparat</string>
+    <string name="pane_greeting_card">Kartka z życzeniami</string>
+    <string name="pane_reminders">Przypomnienia</string>
+    <string name="pane_add_reminder">Nowe przypomnienie</string>
+    <string name="pane_reminder_confirmation">Zadanie</string>
+    <string name="pane_calendar">Kalendarz</string>
+    <string name="pane_add_event">Nowe wydarzenie</string>
+    <string name="pane_calendar_confirmation">Wydarzenie</string>
+    <string name="pane_voice_exercise">Ćwiczenie głosowe</string>
 </resources>

@@ -7,9 +7,8 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.notifications.SmsNotificationRouter
-import pl.zpi.seniorassistant.core.utils.sendDirectSms
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.sms.SystemSms
 import javax.inject.Inject
 import javax.inject.Singleton
 import pl.zpi.seniorassistant.R
@@ -42,8 +41,8 @@ class SosRepository @Inject constructor(
             return false
         }
         val message = context.getString(R.string.sos_sms_text, profileRepository.cachedName() ?: context.getString(R.string.sos_sms_default_name))
-        sendDirectSms(context, number, message)
-        SmsNotificationRouter.saveSentSmsToSystemDb(context, number, message)
+        SystemSms.send(context, number, message)
+        SystemSms.saveSent(context, number, message)
         return true
     }
 

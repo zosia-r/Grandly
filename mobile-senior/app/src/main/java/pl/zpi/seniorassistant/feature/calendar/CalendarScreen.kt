@@ -16,7 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -27,7 +29,6 @@ import pl.zpi.seniorassistant.core.utils.daysOfWeek
 import pl.zpi.seniorassistant.core.utils.startOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.material.icons.filled.Add
 import androidx.lifecycle.Lifecycle
@@ -67,8 +68,9 @@ fun CalendarScreen(
         currentMonday.daysOfWeek()
     }
 
-    val monthYearFormatter = remember {
-        DateTimeFormatter.ofPattern("LLLL yyyy", Locale("pl", "PL"))
+    val locale = LocalConfiguration.current.locales[0]
+    val monthYearFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("LLLL yyyy", locale)
     }
 
     LaunchedEffect(currentMonday) {
@@ -209,8 +211,9 @@ fun CalendarDayRow(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val dayNameFormatter = remember {
-        DateTimeFormatter.ofPattern("EEEE", Locale("pl", "PL"))
+    val locale = LocalConfiguration.current.locales[0]
+    val dayNameFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern("EEEE", locale)
     }
 
     val cardShape = RoundedCornerShape(20.dp)
@@ -251,7 +254,9 @@ fun CalendarDayRow(
                     text = date.format(dayNameFormatter).replaceFirstChar { it.uppercase() },
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -324,7 +329,9 @@ fun CalendarEventItem(
                 text = event.title.uppercase(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

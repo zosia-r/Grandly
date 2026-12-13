@@ -10,8 +10,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.CategoryDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.CategoryDto
 import pl.zpi.seniorassistant.data.database.CategoryDao
 import pl.zpi.seniorassistant.data.database.CategoryEntity
 import java.io.IOException

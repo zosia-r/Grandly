@@ -11,7 +11,7 @@ import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.core.network.GreetingCategory
+import pl.zpi.seniorassistant.data.model.GreetingCategory
 import pl.zpi.seniorassistant.feature.start.ScreenTestBase
 
 class GreetingCardScreenTest : ScreenTestBase() {

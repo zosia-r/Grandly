@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import pl.zpi.seniorassistant.feature.common.TaskConfirmationContent
-import pl.zpi.seniorassistant.feature.reminders.ReminderCategory
+import pl.zpi.seniorassistant.ui.components.TaskConfirmationContent
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import java.time.LocalDate
 
 @Composable

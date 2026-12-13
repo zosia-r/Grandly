@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.data.repository
 
+import pl.zpi.seniorassistant.data.mapper.toModel
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -17,13 +18,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.feature.voice.VoiceAvailabilityDto
-import pl.zpi.seniorassistant.feature.voice.VoiceConsentRequestDto
-import pl.zpi.seniorassistant.feature.voice.VoiceConsentStatusDto
-import pl.zpi.seniorassistant.feature.voice.VoiceRecordingDto
-import pl.zpi.seniorassistant.feature.voice.VoiceSessionDto
-import pl.zpi.seniorassistant.feature.voice.VoiceVariantDto
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.VoiceAvailabilityDto
+import pl.zpi.seniorassistant.data.network.VoiceConsentRequestDto
+import pl.zpi.seniorassistant.data.network.VoiceConsentStatusDto
+import pl.zpi.seniorassistant.data.network.VoiceRecordingDto
+import pl.zpi.seniorassistant.data.network.VoiceSessionDto
+import pl.zpi.seniorassistant.data.network.VoiceVariantDto
 import retrofit2.Response
 import java.io.IOException
 
@@ -66,7 +67,7 @@ class VoiceRepositoryTest {
     fun startSession_returnsSessionOnSuccess() = runTest {
         coEvery { api.startVoiceSession() } returns Response.success(session)
 
-        assertEquals(session, repository.startSession())
+        assertEquals(session.toModel(), repository.startSession())
     }
 
     @Test
@@ -168,7 +169,7 @@ class VoiceRepositoryTest {
         val availability = VoiceAvailabilityDto(true, null, "2026-11-21T10:00:00+01:00", null)
         coEvery { api.getVoiceAvailability() } returns Response.success(availability)
 
-        assertEquals(availability, repository.getAvailability())
+        assertEquals(availability.toModel(), repository.getAvailability())
     }
 
     @Test

@@ -18,14 +18,15 @@ export const TASK_METRIC: Record<VoiceTaskCode, TaskMetricKey> = {
 // The second indicator of the picture description, not in the mock before
 export const SPEECH_SHARE_KEY = 'CTD.speech_share' satisfies TaskMetricKey;
 
-export type ReportPeriod = '1m' | '3m' | '6m';
+export type ReportPeriod = 'all' | '1m' | '3m' | '6m';
 // Labels in reports:period.<value>
-export const REPORT_PERIODS: ReportPeriod[] = ['1m', '3m', '6m'];
-export const DEFAULT_REPORT_PERIOD: ReportPeriod = '3m';
-const PERIOD_MONTHS: Record<ReportPeriod, number> = { '1m': 1, '3m': 3, '6m': 6 };
+export const REPORT_PERIODS: ReportPeriod[] = ['all', '1m', '3m', '6m'];
+export const DEFAULT_REPORT_PERIOD: ReportPeriod = 'all';
+const PERIOD_MONTHS: Record<Exclude<ReportPeriod, 'all'>, number> = { '1m': 1, '3m': 3, '6m': 6 };
 
 // First day of the period, counted back from today's date key
 export const periodStartKey = (todayKey: string, period: ReportPeriod): string => {
+  if (period === 'all') return '';
   const [y, m, d] = todayKey.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1 - PERIOD_MONTHS[period], d)).toISOString().slice(0, 10);
 };

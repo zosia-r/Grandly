@@ -5,7 +5,9 @@ import { useAuth } from '../../auth/auth-context';
 import type { CaregiverFormData } from '../../api/caregivers';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
 import { MenuAction, menuPanelClass } from '../../components/menu';
+import { usesPasswordSignIn } from '../../firebase';
 import { useDismiss } from '../../hooks/useDismiss';
+import { describeDeleteError } from '../login/auth-errors';
 import { getCaregiverDisplayName, getCaregiverInitials } from './account-data';
 import { CaregiverFormModal } from './CaregiverFormModal';
 import { LanguageMenuSection } from './LanguageMenuSection';
@@ -97,8 +99,8 @@ export const AccountMenu = () => {
           description={t('delete.description')}
           deletedItems={t('delete.items', { returnObjects: true })}
           submitLabel={t('menu.deleteAccount')}
-          reauthMessage={t('delete.reauth')}
-          errorFallback={t('delete.error')}
+          needsPassword={usesPasswordSignIn()}
+          describeError={(err) => describeDeleteError(err, t('delete.reauth'), t('delete.error'))}
           onConfirm={deleteAccount}
           onClose={closeDelete}
         />

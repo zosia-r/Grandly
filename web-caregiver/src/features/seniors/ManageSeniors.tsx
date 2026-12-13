@@ -10,6 +10,8 @@ import {
   SectionHeader,
 } from '../../components/ui';
 import { DeleteConfirmDialog } from '../../components/DeleteConfirmDialog';
+import { usesPasswordSignIn } from '../../firebase';
+import { describeDeleteError } from '../login/auth-errors';
 import { useSeniors } from './seniors-context';
 import { getSeniorFullName, type Senior, type SeniorFormData } from './seniors-data';
 import type { PhotoChange } from '../photos/photo-draft';
@@ -121,8 +123,8 @@ export const ManageSeniors = () => {
           description={t('delete.description')}
           deletedItems={t('delete.items', { returnObjects: true })}
           submitLabel={t('delete.submit')}
-          reauthMessage={t('delete.reauth')}
-          errorFallback={t('delete.error')}
+          needsPassword={usesPasswordSignIn()}
+          describeError={(err) => describeDeleteError(err, t('delete.reauth'), t('delete.error'))}
           onConfirm={handleDelete}
           onClose={closeDelete}
         />

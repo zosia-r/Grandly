@@ -2,6 +2,7 @@
   "title": "Raporty - analiza ćwiczeń głosowych",
   "subtitle": "Wyniki ćwiczeń głosowych seniora",
   "period": {
+    "all": "Cały okres",
     "1m": "Ostatni miesiąc",
     "3m": "Ostatnie 3 miesiące",
     "6m": "Ostatnie 6 miesięcy"

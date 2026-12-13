@@ -3,7 +3,7 @@ import { Check, AlertTriangle, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Card, SectionHeader, Pill, IconTile, ErrorBanner, LoadingState } from '../../components/ui';
 import { useSeniorWakeUp } from '../seniors/useSeniorWakeUp';
-import { timeInZone, zonedDateTimeToIso } from '../seniors/senior-time';
+import { timeInZone, zonedDateTimeToIso } from '../../utils/time-zone';
 
 // Today's morning check-in of the selected senior; shown only when the senior has a wake-up alert set
 export const MorningCheckInCard = ({

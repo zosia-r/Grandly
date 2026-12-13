@@ -8,19 +8,21 @@ import { useAlerts } from '../alerts/alerts-context';
 import { useAuth } from '../../auth/auth-context';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
-import { timeInZone, todayKeyInZone } from '../seniors/senior-time';
+import { timeInZone, todayKeyInZone } from '../../utils/time-zone';
 import { NormText } from '../reports/reports-ui';
 import { type NormStatus, useNormStatus } from '../reports/useNormStatus';
-import { DEFAULT_REPORT_PERIOD, OVERALL_KEY, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeReport, consentProblem } from '../reports/ml-reports-data';
+import { type ReportPeriod, OVERALL_KEY, VOICE_TASKS, TASK_METRIC, SPEECH_SHARE_KEY, summarizeReport, consentProblem } from '../reports/ml-reports-data';
 import { useVoiceReport } from '../reports/useVoiceReport';
 import { getListPreview } from './dashboard-utils';
 import { ROUTES } from '../../routes';
 import { AlertList } from '../alerts/AlertList';
 import { MorningCheckInCard } from './MorningCheckInCard';
 
+const DASHBOARD_REPORT_PERIOD: ReportPeriod = '3m';
+
 export const Dashboard = () => {
   const { t } = useTranslation(['dashboard', 'alerts', 'calendar', 'common', 'reports']);
-  const { report, loading: voiceLoading, error: voiceError, reload: reloadVoice } = useVoiceReport(DEFAULT_REPORT_PERIOD);
+  const { report, loading: voiceLoading, error: voiceError, reload: reloadVoice } = useVoiceReport(DASHBOARD_REPORT_PERIOD);
   const voice = summarizeReport(report);
   const voiceConsent = consentProblem(report);
   const normStatus = useNormStatus();
@@ -63,7 +65,7 @@ export const Dashboard = () => {
         {/* VOICE ANALYSIS AI */}
         <Card className={showMorning ? 'min-[1100px]:col-span-2' : 'min-[1100px]:col-span-3'}>
           <Link to={ROUTES.reports} className="block hover:opacity-80 transition-opacity">
-            <SectionHeader title={`${t('voiceAnalysis')} - ${t(`reports:period.${DEFAULT_REPORT_PERIOD}`)}`} />
+            <SectionHeader title={`${t('voiceAnalysis')} - ${t(`reports:period.${DASHBOARD_REPORT_PERIOD}`)}`} />
           </Link>
           {voiceError ? (
             <ErrorBanner message={voiceError} onRetry={reloadVoice} />

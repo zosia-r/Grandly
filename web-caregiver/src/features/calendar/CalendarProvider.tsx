@@ -13,7 +13,7 @@ import {
 } from '../../api/reminders';
 import { useSeniors } from '../seniors/seniors-context';
 import { useSeniorOccurrences } from '../seniors/useSeniorOccurrences';
-import { addDaysToKey, dateKeyInZone } from '../seniors/senior-time';
+import { addDaysToKey, dateKeyInZone } from '../../utils/time-zone';
 import { CalendarContext } from './calendar-context';
 import { formatDateKey } from './calendar-utils';
 import {

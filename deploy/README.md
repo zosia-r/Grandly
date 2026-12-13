@@ -102,6 +102,7 @@ Then open `https://<DOMAIN>`.
 
 ```
 dc exec backend python -m app.db.seed_demo
+dc exec backend python -m app.db.seed_voice    # voice report history for two more seniors
 ```
 
 ## Voice-worker

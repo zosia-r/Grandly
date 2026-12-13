@@ -2,8 +2,10 @@ package pl.zpi.seniorassistant.feature.start.sms
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -102,7 +104,9 @@ fun SmsContactList(
                     val pairs = favorites.chunked(2)
                     items(pairs, key = { pair -> "fav_row_${pair.first().id}" }) { pair ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             for (contact in pair) {
@@ -111,7 +115,9 @@ fun SmsContactList(
                                     name = contact.name,
                                     circleColor = avatarColorFor(contact.id),
                                     onCallClick = { onContactClick(contact) },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
                                     isFullWidth = false,
                                     photoUri = contact.photoUri,
                                     actionIcon = Icons.Default.Message

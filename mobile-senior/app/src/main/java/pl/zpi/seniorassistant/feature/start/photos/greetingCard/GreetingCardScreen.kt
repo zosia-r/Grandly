@@ -79,6 +79,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -292,12 +293,14 @@ private fun CategoryCard(
                 modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
-            FitText(
+            Text(
                 text = stringResource(categoryLabel(category)),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = BrandDark,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -6,8 +6,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.TextStyle
+import pl.zpi.seniorassistant.ui.designsystem.FitText
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,104 +56,124 @@ fun CallConfirmationScreen(
         numberToCall = null
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        if (!photoUri.isNullOrEmpty()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(photoUri)
-                        .size(Size(1024, 1024))
-                        .build(),
-                    contentDescription = contactName,
-                    contentScale = ContentScale.Crop,
+    val hasPhoto = !photoUri.isNullOrEmpty()
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = if (hasPhoto) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+            }.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (hasPhoto) {
+                Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        .clip(RoundedCornerShape(32.dp))
-                        .border(4.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(32.dp))
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(photoUri)
+                            .size(Size(1024, 1024))
+                            .build(),
+                        contentDescription = contactName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                            .clip(RoundedCornerShape(32.dp))
+                            .border(4.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(32.dp))
+                    )
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            val displayIdentifier = if (contactName.isNotBlank() && contactName != "null") {
+                contactName
+            } else {
+                contactNumber
+            }
+
+            Text(
+                text = stringResource(id = R.string.call_confirm_message),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            BasicText(
+                text = displayIdentifier,
+                style = TextStyle(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                ),
+                maxLines = 2,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 20.sp,
+                    maxFontSize = 40.sp
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            ElevatedButton(
+                onClick = {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                        makeDirectCall(context, contactNumber)
+                    } else {
+                        numberToCall = contactNumber
+                        callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 100.dp),
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.elevatedButtonColors(
+                    containerColor = MaterialTheme.seniorColors.green.strong,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                FitText(
+                    text = stringResource(id = R.string.btn_call),
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalContentColor.current,
+                    textAlign = TextAlign.Center
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
-        }
 
-        val displayIdentifier = if (contactName.isNotBlank() && contactName != "null") {
-            contactName
-        } else {
-            contactNumber
-        }
-
-        Text(
-            text = stringResource(id = R.string.call_confirm_message),
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = displayIdentifier,
-            fontSize = 40.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        ElevatedButton(
-            onClick = {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                    makeDirectCall(context, contactNumber)
-                } else {
-                    numberToCall = contactNumber
-                    callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            shape = RoundedCornerShape(32.dp),
-            colors = ButtonDefaults.elevatedButtonColors(
-                containerColor = MaterialTheme.seniorColors.green.strong,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Text(
-                text = stringResource(id = R.string.btn_call),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-
-        OutlinedButton(
-            onClick = onCancelClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            shape = RoundedCornerShape(32.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.seniorColors.red.strong
-            )
-        ) {
-            Text(
-                text = stringResource(id = R.string.btn_cancel),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold
-            )
+            OutlinedButton(
+                onClick = onCancelClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 100.dp),
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.seniorColors.red.strong
+                )
+            ) {
+                FitText(
+                    text = stringResource(id = R.string.btn_cancel),
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalContentColor.current,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

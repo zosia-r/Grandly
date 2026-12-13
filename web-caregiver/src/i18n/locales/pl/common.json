@@ -27,5 +27,11 @@
     "reauthHint": "Ze względów bezpieczeństwa może być wymagane ponowne zalogowanie przez Google.",
     "password": "Twoje hasło",
     "passwordHint": "Ze względów bezpieczeństwa potwierdź operację swoim hasłem."
+  },
+  "photo": {
+    "add": "Dodaj zdjęcie",
+    "change": "Zmień zdjęcie",
+    "remove": "Usuń zdjęcie",
+    "checking": "Sprawdzanie zdjęcia…"
   }
 }

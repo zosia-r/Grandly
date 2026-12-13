@@ -38,15 +38,33 @@ export const Card = ({ children, className = '' }: {
   className?: string;
 }) => <div className={`bg-white rounded-2xl p-6 shadow-sm ${className}`}>{children}</div>;
 
-export const SectionHeader = ({ title, subtitle, badge }: { title: string; subtitle?: string; badge?: React.ReactNode }) => (
-  <div className="flex items-start justify-between gap-3 mb-4">
-    <div className="min-w-0 flex-1">
-      <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">{title}</h2>
-      {subtitle && <p className="text-sm text-gray-600 mt-0.5 truncate">{subtitle}</p>}
+export const SectionHeader = ({
+  title,
+  subtitle,
+  badge,
+  subtitleBelow = false,
+}: {
+  title: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  subtitleBelow?: boolean;
+}) => {
+  const subtitleText = subtitle && (
+    <p className={`text-sm text-gray-600 mt-0.5 ${subtitleBelow ? '' : 'truncate'}`}>{subtitle}</p>
+  );
+  return (
+    <div className="mb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xs font-bold text-gray-900 tracking-wide uppercase">{title}</h2>
+          {!subtitleBelow && subtitleText}
+        </div>
+        {badge && <div className="flex-shrink-0">{badge}</div>}
+      </div>
+      {subtitleBelow && subtitleText}
     </div>
-    {badge && <div className="flex-shrink-0">{badge}</div>}
-  </div>
-);
+  );
+};
 
 // ============================================================
 // BADGES AND MARKERS

@@ -30,16 +30,14 @@
     "editTitle": "Edit profile",
     "adding": "Adding…",
     "addError": "Could not add the senior. Please try again.",
-    "addPhoto": "Add photo",
-    "changePhoto": "Change photo",
-    "removePhoto": "Remove photo",
     "sex": {
       "label": "Sex",
       "FEMALE": "Female",
       "MALE": "Male"
     },
     "wakeUpAlert": "Missed wake-up alert",
-    "wakeUpAlertHint": "You will get a notification if the senior does not confirm waking up by this time."
+    "wakeUpAlertHint": "You will get a notification if the senior does not confirm waking up by this time.",
+    "photoNotSaved": "The other changes were saved, but not the photo. {{reason}}"
   },
   "delete": {
     "title": "Delete the senior's profile?",

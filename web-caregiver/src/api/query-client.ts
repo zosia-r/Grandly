@@ -31,4 +31,12 @@ export const queryKeys = {
   wakeUps: (seniorId: string, dayKey: string) => ['wakeUps', seniorId, dayKey] as const,
   voiceReport: (seniorId: string, from: string) => ['voiceReport', seniorId, from] as const,
   categories: ['categories'] as const,
+  photo: (owner: string, id: string, version: string) => ['photo', owner, id, version] as const,
 };
+
+// Frees a photo's object URL together with its cache entry (also on logout)
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type !== 'removed' || event.query.queryKey[0] !== 'photo') return;
+  const url: unknown = event.query.state.data;
+  if (typeof url === 'string') URL.revokeObjectURL(url);
+});

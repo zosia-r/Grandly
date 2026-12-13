@@ -4,17 +4,16 @@ import {
   createSenior,
   deleteSenior as deleteSeniorRequest,
   listSeniors,
+  toSenior,
   updateSenior as updateSeniorRequest,
+  type SeniorResponse,
 } from '../../api/seniors';
+import { deletePhoto, uploadPhoto } from '../../api/photos';
+import { PhotoSaveError } from '../photos/photo-file';
+import type { PhotoChange } from '../photos/photo-draft';
 import { ensureRecentSignIn } from '../../firebase';
 import { SeniorsContext } from './seniors-context';
-import type { Senior, SeniorFormData } from './seniors-data';
-import {
-  applySeniorChanges,
-  nextSeniorId,
-  NO_SENIOR_CHANGES,
-  type SeniorLocalChanges,
-} from './senior-local-changes';
+import { nextSeniorId, type Senior, type SeniorFormData } from './seniors-data';
 
 const SELECTED_SENIOR_KEY = 'grandly:selectedSeniorId';
 
@@ -47,8 +46,7 @@ const clearSelectedId = (): void => {
 // Mounted inside ProtectedRoute, so the list is fetched for the signed-in caregiver
 // and dropped on logout
 export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
-  const [fetchedSeniors, setFetchedSeniors] = useState<Senior[]>([]);
-  const [localChanges, setLocalChanges] = useState<SeniorLocalChanges>(NO_SENIOR_CHANGES);
+  const [seniors, setSeniors] = useState<Senior[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -59,7 +57,7 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
     listSeniors()
       .then((loaded) => {
         if (cancelled) return;
-        setFetchedSeniors(loaded);
+        setSeniors(loaded);
         const storedId = readSelectedId();
         const restored = loaded.find((senior) => senior.id === storedId) ?? loaded[0];
         setSelectedId((current) => current ?? restored?.id ?? null);
@@ -94,19 +92,42 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
 
   const addSenior = useCallback(async (data: SeniorFormData) => {
     const newSenior = await createSenior(data);
-    setFetchedSeniors((current) => [...current, newSenior]);
+    setSeniors((current) => [...current, newSenior]);
     selectSenior(newSenior.id);
     return newSenior;
   }, [selectSenior]);
 
-  const seniors = useMemo(() => applySeniorChanges(fetchedSeniors, localChanges), [fetchedSeniors, localChanges]);
+  const replaceSenior = useCallback(
+    (updated: Senior) => setSeniors((current) => current.map((senior) => (senior.id === updated.id ? updated : senior))),
+    [],
+  );
 
-  // The photo is a mock kept in the page's state only, see senior-local-changes.ts
-  const updateSenior = useCallback(async (id: string, data: SeniorFormData, photoUrl: string | null) => {
-    const updated = await updateSeniorRequest(id, data);
-    setFetchedSeniors((current) => current.map((senior) => (senior.id === id ? updated : senior)));
-    setLocalChanges((current) => ({ ...current, [id]: { photo_url: photoUrl } }));
-  }, []);
+  const changeSeniorPhoto = useCallback(
+    async (id: string, photo: PhotoChange) => {
+      if (photo.type === 'keep') return;
+      try {
+        if (photo.type === 'set') {
+          replaceSenior(toSenior(await uploadPhoto<SeniorResponse>('seniors', id, photo.file)));
+        } else {
+          await deletePhoto('seniors', id);
+          setSeniors((current) =>
+            current.map((senior) => (senior.id === id ? { ...senior, photo_updated_at: null } : senior)),
+          );
+        }
+      } catch (err) {
+        throw new PhotoSaveError(err);
+      }
+    },
+    [replaceSenior],
+  );
+
+  const updateSenior = useCallback(
+    async (id: string, data: SeniorFormData, photo: PhotoChange) => {
+      replaceSenior(await updateSeniorRequest(id, data));
+      await changeSeniorPhoto(id, photo);
+    },
+    [replaceSenior, changeSeniorPhoto],
+  );
 
   // May open a Google sign-in popup first (a password account passes its password instead),
   // the backend requires a recent sign-in.
@@ -120,12 +141,7 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
         if (!(err instanceof ApiError && err.status === 404)) throw err;
       }
 
-      setFetchedSeniors((current) => current.filter((senior) => senior.id !== id));
-      setLocalChanges((current) => {
-        const edits = { ...current };
-        delete edits[id];
-        return edits;
-      });
+      setSeniors((current) => current.filter((senior) => senior.id !== id));
       if (id !== selectedId) return;
       const nextId = nextSeniorId(seniors, id);
       if (nextId) {
@@ -150,9 +166,21 @@ export const SeniorsProvider = ({ children }: { children: ReactNode }) => {
       selectSenior,
       addSenior,
       updateSenior,
+      changeSeniorPhoto,
       deleteSenior,
     }),
-    [seniors, selectedSenior, isLoading, loadFailed, reloadSeniors, selectSenior, addSenior, updateSenior, deleteSenior],
+    [
+      seniors,
+      selectedSenior,
+      isLoading,
+      loadFailed,
+      reloadSeniors,
+      selectSenior,
+      addSenior,
+      updateSenior,
+      changeSeniorPhoto,
+      deleteSenior,
+    ],
   );
 
   return <SeniorsContext.Provider value={value}>{children}</SeniorsContext.Provider>;

@@ -6,6 +6,7 @@ export interface Caregiver {
   last_name: string;
   email: string;
   phone_number: string | null;
+  photo_updated_at: string | null;
 }
 
 // Mirrors CaregiverUpdate on the backend; the email comes from Google and cannot be edited

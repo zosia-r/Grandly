@@ -30,16 +30,14 @@
     "editTitle": "Edytuj profil",
     "adding": "Dodawanie…",
     "addError": "Nie udało się dodać podopiecznego. Spróbuj ponownie.",
-    "addPhoto": "Dodaj zdjęcie",
-    "changePhoto": "Zmień zdjęcie",
-    "removePhoto": "Usuń zdjęcie",
     "sex": {
       "label": "Płeć",
       "FEMALE": "Kobieta",
       "MALE": "Mężczyzna"
     },
     "wakeUpAlert": "Alert o braku pobudki",
-    "wakeUpAlertHint": "Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny."
+    "wakeUpAlertHint": "Dostaniesz powiadomienie, jeśli senior nie potwierdzi pobudki do tej godziny.",
+    "photoNotSaved": "Pozostałe zmiany zapisano, ale nie zdjęcie. {{reason}}"
   },
   "delete": {
     "title": "Usunąć profil podopiecznego?",

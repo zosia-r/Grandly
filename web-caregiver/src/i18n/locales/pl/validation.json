@@ -61,7 +61,9 @@
     "type": "Wybierz zdjęcie JPG, PNG lub WebP.",
     "tooLarge": "Zdjęcie może mieć najwyżej {{size}} MB.",
     "invalid": "Plik nie jest poprawnym zdjęciem.",
-    "readError": "Nie udało się wczytać zdjęcia."
+    "readError": "Nie udało się wczytać zdjęcia.",
+    "tooManyPixels": "Zdjęcie może mieć najwyżej {{megapixels}} Mpx. Wybierz mniejsze zdjęcie.",
+    "rejected": "Serwer nie przyjął tego pliku. Wybierz inne zdjęcie JPG, PNG lub WebP."
   },
   "email": {
     "required": "Podaj adres e-mail.",

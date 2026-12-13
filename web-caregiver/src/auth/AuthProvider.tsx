@@ -6,6 +6,9 @@ import { deleteCaregiver, getCaregiver, registerCaregiver, updateCaregiver as up
 import type { Caregiver, CaregiverFormData } from "../api/caregivers";
 import { auth, ensureRecentSignIn, logout, usesPasswordSignIn } from "../firebase";
 import { queryClient } from "../api/query-client";
+import { deletePhoto, uploadPhoto } from "../api/photos";
+import { PhotoSaveError } from "../features/photos/photo-file";
+import { KEEP_PHOTO, type PhotoChange } from "../features/photos/photo-draft";
 import { AuthContext } from "./auth-context";
 import type { AuthContextValue, AuthState } from "./auth-context";
 import { isSessionIdle, readCaregiverId, storeCaregiverId } from "./session";
@@ -154,10 +157,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const caregiverId = state.caregiver?.id;
 
   const updateCaregiver = useCallback(
-    async (data: CaregiverFormData) => {
+    async (data: CaregiverFormData, photo: PhotoChange = KEEP_PHOTO) => {
       if (!caregiverId) return;
       const caregiver = await updateCaregiverRequest(caregiverId, data);
       setState((prev) => ({ ...prev, caregiver }));
+      if (photo.type === "keep") return;
+
+      try {
+        if (photo.type === "set") {
+          const withPhoto = await uploadPhoto<Caregiver>("caregivers", caregiverId, photo.file);
+          setState((prev) => ({ ...prev, caregiver: withPhoto }));
+        } else {
+          await deletePhoto("caregivers", caregiverId);
+          setState((prev) => ({ ...prev, caregiver: prev.caregiver && { ...prev.caregiver, photo_updated_at: null } }));
+        }
+      } catch (err) {
+        throw new PhotoSaveError(err);
+      }
     },
     [caregiverId],
   );

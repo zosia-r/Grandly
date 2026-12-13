@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Trans, useTranslation } from 'react-i18next';
-import { LoaderCircle, TimerOff } from 'lucide-react';
+import { ImageOff, LoaderCircle, TimerOff } from 'lucide-react';
 import { Modal, PrimaryButton } from '../../components/ui';
 import { ModalFooter, ModalTextButton, modalTitleClass } from '../../components/FormModal';
 import logoDark from '../../assets/logo_dark.svg';
@@ -43,9 +43,11 @@ const formatCode = (code: string) => code.replace(/^(.{4})(?=.)/, '$1-');
 
 export const PairingQrModal = ({
   senior,
+  photoWarning = null,
   onClose,
 }: {
   senior: Senior;
+  photoWarning?: string | null;
   onClose: () => void;
 }) => {
   const { t } = useTranslation(['login', 'common']);
@@ -185,6 +187,15 @@ export const PairingQrModal = ({
           <p className={bodyTextClass}>
             <Trans t={t} i18nKey="pairing.scan" values={{ name: seniorName }} components={nameComponents} />
           </p>
+          {photoWarning && (
+            <div
+              role="alert"
+              className="mx-auto mt-4 flex max-w-sm items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-left text-[13px] leading-relaxed text-amber-900"
+            >
+              <ImageOff size={16} className="mt-0.5 flex-shrink-0" />
+              <span>{t('pairing.photoNotSaved', { reason: photoWarning })}</span>
+            </div>
+          )}
 
           <div className="mx-auto mt-6 w-fit rounded-2xl border border-[#E3DEF0] bg-white p-4 shadow-[0_12px_32px_rgba(58,26,92,0.08)]">
             {pairing.status === 'ready' ? (

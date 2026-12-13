@@ -6,7 +6,7 @@ import { type SeverityFilter, type DateFilter, SEVERITY_FILTERS, DATE_FILTERS, f
 import { AlertList } from './AlertList';
 import { useAlerts } from './alerts-context';
 import { useSeniors } from '../seniors/seniors-context';
-import { todayKeyInZone } from '../seniors/senior-time';
+import { todayKeyInZone } from '../../utils/time-zone';
 
 export const Alerts = () => {
   const { t } = useTranslation(['alerts', 'common', 'layout']);

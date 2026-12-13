@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWholeNumber, validateEntryDate, validateEntryTime, validateRecurrence } from '../../src/validation/datetime';
+import { parseWholeNumber, validateEntryDate, validateEntryTime, validateRecurrence } from '../../../src/features/calendar/calendar-validation';
 
 const timeZone = 'Europe/Warsaw';
 // 2026-11-16 12:00 in Warsaw (UTC+1)

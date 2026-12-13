@@ -90,9 +90,9 @@ class DesignSystemUnitTest : ScreenTestBase() {
         }
 
         rule.onNodeWithText("Anna Nowak").assertIsDisplayed()
-        rule.onNodeWithText("AN").assertIsDisplayed()
+        rule.onNodeWithText("AN").assertDoesNotExist()
         rule.onNodeWithText("Jan Kowalski").assertIsDisplayed()
-        rule.onNodeWithText("JK").assertIsDisplayed()
+        rule.onNodeWithText("JK").assertDoesNotExist()
     }
 
     @Test
@@ -109,7 +109,7 @@ class DesignSystemUnitTest : ScreenTestBase() {
         }
 
         rule.onNodeWithText("Marek Lis").assertIsDisplayed()
-        rule.onNodeWithText("ML").assertIsDisplayed()
+        rule.onNodeWithText("ML").assertDoesNotExist()
         rule.onNodeWithContentDescription(str(R.string.favorite_contact)).assertIsDisplayed()
 
         rule.onNodeWithText("Marek Lis").performClick()

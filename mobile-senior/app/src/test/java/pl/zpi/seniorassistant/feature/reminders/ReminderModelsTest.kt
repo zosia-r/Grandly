@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

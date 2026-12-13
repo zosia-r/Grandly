@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick

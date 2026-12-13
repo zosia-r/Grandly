@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pl.zpi.seniorassistant.data.model.QualityIssue
+import pl.zpi.seniorassistant.data.repository.VoiceRecordingRepository
 import pl.zpi.seniorassistant.data.repository.VoiceReminderRepository
 import pl.zpi.seniorassistant.data.repository.VoiceRepository
 import java.io.File
@@ -21,21 +23,17 @@ import javax.inject.Inject
 
 @HiltViewModel
 class VoiceExerciseViewModel(
-    private val recorder: WavRecorder,
-    private val checker: RecordingQualityChecker,
+    private val recordingRepository: VoiceRecordingRepository,
     private val repository: VoiceRepository,
-    private val scheduler: VoiceUploadScheduler,
     private val reminderRepository: VoiceReminderRepository,
     private val defaultDispatcher: CoroutineDispatcher
 ): ViewModel() {
     @Inject
     constructor(
-        recorder: WavRecorder,
-        checker: RecordingQualityChecker,
+        recordingRepository: VoiceRecordingRepository,
         repository: VoiceRepository,
-        scheduler: VoiceUploadScheduler,
         reminderRepository: VoiceReminderRepository
-    ) : this(recorder, checker, repository, scheduler, reminderRepository, Dispatchers.Default)
+    ) : this(recordingRepository, repository, reminderRepository, Dispatchers.Default)
 
     private val recordings = mutableMapOf<String, File>()
 
@@ -99,7 +97,7 @@ class VoiceExerciseViewModel(
         val task = state.tasks.getOrNull(state.currentIndex) ?: return
 
         _uiState.update { it.copy(phase = TaskPhase.Running, secondsLeft = task.durationSeconds) }
-        recorder.start(viewModelScope)
+        recordingRepository.startRecording(viewModelScope)
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
             while(_uiState.value.secondsLeft > 0) {
@@ -122,13 +120,13 @@ class VoiceExerciseViewModel(
     }
 
     private suspend fun finishRecording(task: VoiceTaskItem) {
-        val file = recorder.stop()
+        val file = recordingRepository.stopRecording()
         if (file == null) {
             _uiState.update { it.copy(phase = TaskPhase.Rejected(QualityIssue.SILENCE)) }
             return
         }
         val issue = withContext(defaultDispatcher) {
-            checker.check(file, recorder.durationSeconds(file))
+            recordingRepository.checkQuality(file)
         }
         if (issue == null) {
             recordings[task.recordingId] = file
@@ -144,7 +142,7 @@ class VoiceExerciseViewModel(
             if (_uiState.value.currentIndex == _uiState.value.tasks.size - 1) {
                 val sessionId = _uiState.value.sessionId
                 if (sessionId != null) {
-                    scheduler.enqueue(sessionId, recordings.toList())
+                    recordingRepository.enqueueUpload(sessionId, recordings.toList())
                     recordings.clear()
                 } else {
                     Log.w("VoiceExerciseVM", "No sessionId at the end of the exercise, ${recordings.size} recordings not uploaded")
@@ -164,7 +162,7 @@ class VoiceExerciseViewModel(
     }
 
     override fun onCleared() {
-        recorder.release()
+        recordingRepository.release()
         super.onCleared()
     }
 }

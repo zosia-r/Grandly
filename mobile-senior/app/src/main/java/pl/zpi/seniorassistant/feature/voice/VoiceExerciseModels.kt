@@ -1,5 +1,7 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import pl.zpi.seniorassistant.data.model.QualityIssue
+
 enum class VoiceTask() { SFT, PFT, CTD}
 
 data class VoiceTaskItem(

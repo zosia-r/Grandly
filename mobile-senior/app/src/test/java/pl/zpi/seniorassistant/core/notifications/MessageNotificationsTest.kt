@@ -1,5 +1,7 @@
 package pl.zpi.seniorassistant.core.notifications
 
+import pl.zpi.seniorassistant.data.sms.SystemSms
+import pl.zpi.seniorassistant.receiver.IncomingSmsReceiver
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
@@ -118,7 +120,7 @@ class MessageNotificationsTest {
 
     @Test
     fun saveSentSms_storesItAsReadOutgoingMessage() {
-        SmsNotificationRouter.saveSentSmsToSystemDb(ctx, "500100200", "Wysłana")
+        SystemSms.saveSent(ctx, "500100200", "Wysłana")
 
         verify(exactly = 1) {
             ctx.resolver.insert(Telephony.Sms.CONTENT_URI, match<ContentValues> {
@@ -134,7 +136,7 @@ class MessageNotificationsTest {
     fun saveSentSms_providerError_doesNotCrash() {
         every { ctx.resolver.insert(any(), any()) } throws SecurityException()
 
-        SmsNotificationRouter.saveSentSmsToSystemDb(ctx, "500100200", "Wysłana")
+        SystemSms.saveSent(ctx, "500100200", "Wysłana")
     }
 
     private fun defaultSmsApp(isDefault: Boolean) {

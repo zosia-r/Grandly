@@ -1,8 +1,9 @@
 package pl.zpi.seniorassistant.feature.reminders
 
-import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.model.Reminder
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 
-fun buildReminderItems(reminderList: List<ReminderEntity>, nowMillis: Long, todaysDate: String): List<ReminderItem> {
+fun buildReminderItems(reminderList: List<Reminder>, nowMillis: Long, todaysDate: String): List<ReminderItem> {
     val rows = reminderList
         .filter { it.date == todaysDate && !it.isDone }
         .sortedBy { it.timeLabel }

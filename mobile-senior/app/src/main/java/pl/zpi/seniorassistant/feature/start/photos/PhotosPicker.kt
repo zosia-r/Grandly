@@ -62,7 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.data.model.Photo
-import pl.zpi.seniorassistant.feature.common.FormErrorMessage
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 
 @Composable

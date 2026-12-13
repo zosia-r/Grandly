@@ -9,8 +9,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
-import pl.zpi.seniorassistant.core.network.GreetingCardApiService
-import pl.zpi.seniorassistant.core.network.GreetingCardRequestDto
+import pl.zpi.seniorassistant.data.network.GreetingCardApiService
+import pl.zpi.seniorassistant.data.model.GreetingCardRequest
+import pl.zpi.seniorassistant.data.network.GreetingCardRequestDto
 import java.io.IOException
 import javax.inject.Inject
 
@@ -20,10 +21,10 @@ class GreetingCardRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: GreetingCardApiService
 ) {
-    suspend fun createCard(request: GreetingCardRequestDto): Result<Uri> =
+    suspend fun createCard(request: GreetingCardRequest): Result<Uri> =
         withContext(Dispatchers.IO) {
             try {
-                val response = api.createGreetingCard(request)
+                val response = api.createGreetingCard(request.toDto())
                 val body = response.body()
                 if (!response.isSuccessful || body == null) {
                     response.errorBody()?.close()
@@ -69,3 +70,11 @@ class GreetingCardRepository @Inject constructor(
         }
     }
 }
+
+private fun GreetingCardRequest.toDto() = GreetingCardRequestDto(
+    category = category.name,
+    character = character,
+    text = text,
+    notes = notes,
+    language = language
+)

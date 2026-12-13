@@ -10,7 +10,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import pl.zpi.seniorassistant.core.sync.MmsSendWorker
+import pl.zpi.seniorassistant.data.mms.MmsSendWorker
 import pl.zpi.seniorassistant.core.utils.PhoneUtils
 import pl.zpi.seniorassistant.data.mms.MmsFileProvider
 import pl.zpi.seniorassistant.data.mms.MmsImagePreparer

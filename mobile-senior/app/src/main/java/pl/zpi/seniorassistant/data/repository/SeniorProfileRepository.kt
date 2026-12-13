@@ -6,7 +6,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
-import pl.zpi.seniorassistant.core.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.BackendApiService
 import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton

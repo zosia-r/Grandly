@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.voice
 
+import pl.zpi.seniorassistant.data.model.QualityIssue
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,7 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.feature.common.FormErrorMessage
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 
 @Composable
 fun VoiceExerciseScreen(

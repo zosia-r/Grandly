@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import io.mockk.verify
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput

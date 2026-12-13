@@ -1,5 +1,6 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
-import pl.zpi.seniorassistant.feature.common.AddFormScreen
-import pl.zpi.seniorassistant.feature.common.FormSection
-import pl.zpi.seniorassistant.feature.common.EntryFormSections
-import pl.zpi.seniorassistant.feature.common.rememberEntryFormState
+import pl.zpi.seniorassistant.ui.components.AddFormScreen
+import pl.zpi.seniorassistant.ui.components.FormSection
+import pl.zpi.seniorassistant.ui.components.EntryFormSections
+import pl.zpi.seniorassistant.ui.components.rememberEntryFormState
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import java.time.LocalDateTime
 

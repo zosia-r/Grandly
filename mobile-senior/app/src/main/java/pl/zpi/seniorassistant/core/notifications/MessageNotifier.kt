@@ -5,17 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import pl.zpi.seniorassistant.MainActivity
 import pl.zpi.seniorassistant.R
 
 object MessageNotifier {
+    const val EXTRA_SMS_NUMBER = "EXTRA_SMS_NUMBER"
     private const val CHANNEL_ID = "senior_sms_channel"
 
     fun getContactName(context: Context, phoneNumber: String): String? {
@@ -56,9 +55,8 @@ object MessageNotifier {
             notificationManager.createNotificationChannel(channel)
         }
 
-        val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("EXTRA_SMS_NUMBER", phoneNumber)
+        val openAppIntent = openAppIntent(context).apply {
+            putExtra(EXTRA_SMS_NUMBER, phoneNumber)
         }
 
         val pendingIntent = PendingIntent.getActivity(

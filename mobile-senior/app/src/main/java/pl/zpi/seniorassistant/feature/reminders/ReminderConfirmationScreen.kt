@@ -1,11 +1,12 @@
 package pl.zpi.seniorassistant.feature.reminders
 
+import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import pl.zpi.seniorassistant.feature.common.TaskConfirmationContent
+import pl.zpi.seniorassistant.ui.components.TaskConfirmationContent
 
 @Composable
 fun ReminderConfirmationScreen(

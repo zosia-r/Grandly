@@ -26,17 +26,18 @@ import org.junit.Assert.assertNotNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import pl.zpi.seniorassistant.core.network.BackendApiService
-import pl.zpi.seniorassistant.core.network.CategoryDto
-import pl.zpi.seniorassistant.core.network.CreateReminderBodyDto
-import pl.zpi.seniorassistant.core.network.OccurrenceDto
-import pl.zpi.seniorassistant.core.network.ReminderResponseDto
-import pl.zpi.seniorassistant.core.notifications.ReminderScheduler
+import pl.zpi.seniorassistant.data.network.BackendApiService
+import pl.zpi.seniorassistant.data.network.CategoryDto
+import pl.zpi.seniorassistant.data.network.CreateReminderBodyDto
+import pl.zpi.seniorassistant.data.network.OccurrenceDto
+import pl.zpi.seniorassistant.data.network.ReminderResponseDto
+import pl.zpi.seniorassistant.data.alarm.ReminderScheduler
 import pl.zpi.seniorassistant.data.database.CategoryEntity
 import pl.zpi.seniorassistant.data.database.ReminderDao
 import pl.zpi.seniorassistant.data.database.ReminderEntity
+import pl.zpi.seniorassistant.data.mapper.toModel
 import okhttp3.ResponseBody.Companion.toResponseBody
-import pl.zpi.seniorassistant.core.network.CompleteOccurrenceRequestDto
+import pl.zpi.seniorassistant.data.network.CompleteOccurrenceRequestDto
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
@@ -99,6 +100,7 @@ class RemindersRepositoryTest {
         mockkObject(ReminderScheduler)
         every { ReminderScheduler.syncAlarms(any(), any()) } just Runs
         coEvery { reminderDao.getAllOnce() } returns emptyList()
+        coEvery { reminderDao.attachDoneToRemote(any(), any()) } returns Unit
     }
 
     @After
@@ -196,7 +198,7 @@ class RemindersRepositoryTest {
 
         val result = repository.getAllReminders().first()
 
-        assertEquals(list, result)
+        assertEquals(list.map { it.toModel() }, result)
         coVerify(exactly = 1) { reminderDao.getAllReminders() }
     }
 
@@ -1159,6 +1161,94 @@ class RemindersRepositoryTest {
         repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
 
         assertEquals(1, replaced.captured.size)
+    }
+
+    private fun doneCopyOfNewReminder(id: Long = 7L, date: String = "2025-05-12") = ReminderEntity(
+        id = id,
+        remoteId = "r1",
+        title = "Leki",
+        categoryName = "MEDICATION",
+        timeLabel = "08:00",
+        date = date,
+        isDone = true,
+        status = "DONE",
+        completedAt = "2025-05-12T06:05:00Z",
+        isSynced = false
+    )
+
+    @Test
+    fun syncPendingLocalChanges_sentBatch_keepsTheDoneCopiesBeforeDroppingTheRest() = runTest {
+        val copies = listOf(unsentCopy(1, "b1", "2025-05-12"))
+        coEvery { reminderDao.getPendingDeleteReminders() } returns emptyList()
+        coEvery { reminderDao.getUnsyncedReminders() } returns copies
+        coEvery { reminderDao.getByBatchId("b1") } returns copies
+        stubCreateAccepted()
+
+        repository.syncPendingLocalChanges()
+
+        coVerifyOrder {
+            reminderDao.attachDoneToRemote("b1", "r-new")
+            reminderDao.deleteByBatchId("b1")
+        }
+    }
+
+    @Test
+    fun fetchAndSyncRemindersForRange_doneCopyOfNewReminder_getsTheOccurrenceKeyAndIsSent() = runTest {
+        coEvery { reminderDao.getPendingDeleteReminders() } returns emptyList()
+        coEvery { reminderDao.getUnsyncedReminders() } returns listOf(doneCopyOfNewReminder())
+        coEvery { apiService.getOccurrences(any(), any(), any()) } returns listOf(
+            occurrenceDto(reminderId = "r1", originalScheduledAt = "2025-05-12T06:00:00Z"),
+            occurrenceDto(reminderId = "r1", originalScheduledAt = "2025-05-13T06:00:00Z")
+        )
+        coEvery { reminderDao.insertReminder(any()) } returns 7L
+        coEvery { apiService.completeOccurrence(any(), any()) } returns occurrenceDto(
+            reminderId = "r1",
+            originalScheduledAt = "2025-05-12T06:00:00Z",
+            status = "DONE",
+            completedAt = "2025-05-12T06:05:00Z"
+        )
+        val replaced = slot<List<ReminderEntity>>()
+        coEvery { reminderDao.replaceRemindersForRange(any(), any(), capture(replaced)) } returns Unit
+
+        repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
+
+        assertEquals(listOf("2025-05-13T06:00:00Z"), replaced.captured.map { it.originalScheduledAt })
+        coVerify {
+            reminderDao.insertReminder(match { it.id == 7L && it.originalScheduledAt == "2025-05-12T06:00:00Z" && !it.isSynced })
+        }
+        coVerify(exactly = 1) {
+            apiService.completeOccurrence(
+                "r1",
+                CompleteOccurrenceRequestDto("2025-05-12T06:00:00Z", "2025-05-12T06:05:00Z")
+            )
+        }
+    }
+
+    @Test
+    fun fetchAndSyncRemindersForRange_doneCopyOfNewReminderMissingOnTheBackend_isDropped() = runTest {
+        coEvery { reminderDao.getPendingDeleteReminders() } returns emptyList()
+        coEvery { reminderDao.getUnsyncedReminders() } returns listOf(doneCopyOfNewReminder())
+        coEvery { apiService.getOccurrences(any(), any(), any()) } returns emptyList()
+        coEvery { reminderDao.deleteReminderDirectly(7L) } returns Unit
+        coEvery { reminderDao.replaceRemindersForRange(any(), any(), any()) } returns Unit
+
+        repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
+
+        coVerify(exactly = 1) { reminderDao.deleteReminderDirectly(7L) }
+        coVerify(exactly = 0) { apiService.completeOccurrence(any(), any()) }
+    }
+
+    @Test
+    fun fetchAndSyncRemindersForRange_doneCopyOfNewReminderOutsideTheRange_waits() = runTest {
+        coEvery { reminderDao.getPendingDeleteReminders() } returns emptyList()
+        coEvery { reminderDao.getUnsyncedReminders() } returns listOf(doneCopyOfNewReminder(date = "2025-05-20"))
+        coEvery { apiService.getOccurrences(any(), any(), any()) } returns emptyList()
+        coEvery { reminderDao.replaceRemindersForRange(any(), any(), any()) } returns Unit
+
+        repository.fetchAndSyncRemindersForRange(LocalDate.of(2025, 5, 12), LocalDate.of(2025, 5, 18))
+
+        coVerify(exactly = 0) { reminderDao.deleteReminderDirectly(any()) }
+        coVerify(exactly = 0) { reminderDao.insertReminder(any()) }
     }
 
     @Test

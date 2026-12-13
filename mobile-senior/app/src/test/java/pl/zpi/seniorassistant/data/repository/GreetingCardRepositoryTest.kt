@@ -23,9 +23,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import pl.zpi.seniorassistant.core.network.GreetingCardApiService
-import pl.zpi.seniorassistant.core.network.GreetingCardRequestDto
-import pl.zpi.seniorassistant.core.network.GreetingCategory
+import pl.zpi.seniorassistant.data.network.GreetingCardApiService
+import pl.zpi.seniorassistant.data.model.GreetingCardRequest
+import pl.zpi.seniorassistant.data.network.GreetingCardRequestDto
+import pl.zpi.seniorassistant.data.model.GreetingCategory
 import retrofit2.Response
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -41,7 +42,8 @@ class GreetingCardRepositoryTest {
     private val api = mockk<GreetingCardApiService>()
     private val repository = GreetingCardRepository(context, api)
 
-    private val request = GreetingCardRequestDto(GreetingCategory.BIRTHDAY, "kotek", "Sto lat")
+    private val request = GreetingCardRequest(GreetingCategory.BIRTHDAY, "kotek", "Sto lat")
+    private val dto = GreetingCardRequestDto("BIRTHDAY", "kotek", "Sto lat")
     private val savedUri = Uri.parse("content://media/external/images/media/7")
 
     private fun httpCode(result: Result<Uri>): Int? =
@@ -49,12 +51,12 @@ class GreetingCardRepositoryTest {
 
     private fun backendReturnsImage(bytes: String = "IMAGE", contentType: String? = "image/png") {
         val body = if (contentType == null) bytes.toResponseBody() else bytes.toResponseBody(contentType.toMediaType())
-        coEvery { api.createGreetingCard(request) } returns Response.success(body)
+        coEvery { api.createGreetingCard(dto) } returns Response.success(body)
     }
 
     @Test
     fun backendError_keepsHttpCode() = runTest {
-        coEvery { api.createGreetingCard(request) } returns Response.error(429, "".toResponseBody())
+        coEvery { api.createGreetingCard(dto) } returns Response.error(429, "".toResponseBody())
 
         val result = repository.createCard(request)
 
@@ -64,7 +66,7 @@ class GreetingCardRepositoryTest {
 
     @Test
     fun emptySuccessfulResponse_isFailure() = runTest {
-        coEvery { api.createGreetingCard(request) } returns Response.success<ResponseBody>(null)
+        coEvery { api.createGreetingCard(dto) } returns Response.success<ResponseBody>(null)
 
         val result = repository.createCard(request)
 
@@ -73,7 +75,7 @@ class GreetingCardRepositoryTest {
 
     @Test
     fun noConnection_isFailureWithoutHttpCode() = runTest {
-        coEvery { api.createGreetingCard(request) } throws IOException("offline")
+        coEvery { api.createGreetingCard(dto) } throws IOException("offline")
 
         val result = repository.createCard(request)
 

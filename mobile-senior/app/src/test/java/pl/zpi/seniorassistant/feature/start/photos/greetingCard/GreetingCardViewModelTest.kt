@@ -20,8 +20,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import pl.zpi.seniorassistant.core.network.GreetingCardRequestDto
-import pl.zpi.seniorassistant.core.network.GreetingCategory
+import pl.zpi.seniorassistant.data.model.GreetingCardRequest
+import pl.zpi.seniorassistant.data.model.GreetingCategory
 import pl.zpi.seniorassistant.data.repository.GreetingCardException
 import pl.zpi.seniorassistant.data.repository.GreetingCardRepository
 import pl.zpi.seniorassistant.feature.start.photos.picker.ContactPickerDelegate
@@ -115,7 +115,7 @@ class GreetingCardViewModelTest {
     @Test
     fun create_sendsTrimmedRequestAndShowsGeneratingThenDone() = runTest(dispatcher) {
         val uri = mockk<Uri>()
-        val request = slot<GreetingCardRequestDto>()
+        val request = slot<GreetingCardRequest>()
         coEvery { repository.createCard(capture(request)) } returns Result.success(uri)
         val vm = filledViewModel()
         vm.onNotesChanged("   ")
@@ -126,7 +126,7 @@ class GreetingCardViewModelTest {
 
         assertEquals(GreetingCardStatus.Done(uri), vm.uiState.value.status)
         assertEquals(
-            GreetingCardRequestDto(
+            GreetingCardRequest(
                 category = GreetingCategory.BIRTHDAY,
                 character = "kotek",
                 text = "Sto lat!",
@@ -140,7 +140,7 @@ class GreetingCardViewModelTest {
     @Test
     fun create_englishPhone_asksForEnglishCard() = runTest(dispatcher) {
         Locale.setDefault(Locale.ENGLISH)
-        val request = slot<GreetingCardRequestDto>()
+        val request = slot<GreetingCardRequest>()
         coEvery { repository.createCard(capture(request)) } returns Result.success(mockk())
         val vm = filledViewModel()
 

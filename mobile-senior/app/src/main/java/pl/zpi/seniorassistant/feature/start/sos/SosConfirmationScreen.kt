@@ -62,7 +62,7 @@ import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.core.utils.dialNumber
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
-import pl.zpi.seniorassistant.feature.common.FormErrorMessage
+import pl.zpi.seniorassistant.ui.components.FormErrorMessage
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import kotlin.time.Duration.Companion.milliseconds
 

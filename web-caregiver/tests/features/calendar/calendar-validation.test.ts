@@ -10,6 +10,15 @@ describe('validateEntryDate', () => {
     expect(validateEntryDate({ date: '2026-11-15', timeZone, now })).toBeDefined();
   });
 
+  it('does not plan a birthday (all-day) for today, but from tomorrow on', () => {
+    expect(validateEntryDate({ date: '2026-11-16', timeZone, now, isAllDay: true })).toBe(
+      'Urodzin nie można zaplanować na dziś. Wybierz jutro lub późniejszy dzień.',
+    );
+    expect(validateEntryDate({ date: '2026-11-17', timeZone, now, isAllDay: true })).toBeUndefined();
+    // Editing a birthday that already starts today keeps it
+    expect(validateEntryDate({ date: '2026-11-16', timeZone, now, isAllDay: true, allowPast: true })).toBeUndefined();
+  });
+
   it('accepts today and later', () => {
     expect(validateEntryDate({ date: '2026-11-16', timeZone, now })).toBeUndefined();
     expect(validateEntryDate({ date: '2027-01-01', timeZone, now })).toBeUndefined();

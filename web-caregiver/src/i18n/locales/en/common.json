@@ -33,5 +33,9 @@
     "change": "Change photo",
     "remove": "Remove photo",
     "checking": "Checking the photo…"
+  },
+  "timePicker": {
+    "hours": "Hour",
+    "minutes": "Minutes"
   }
 }

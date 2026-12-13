@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANGUAGES } from '../../src/i18n/languages';
+import { LANGUAGES, toLanguage } from '../../src/i18n/languages';
 import { resources } from '../../src/i18n/resources';
 import { i18n } from '../../src/i18n';
 
@@ -34,5 +34,26 @@ describe('locales', () => {
   it('switches validation messages to English', async () => {
     const t = i18n.getFixedT('en', 'validation');
     expect(t('entryTitle.tooShort', { count: 2 })).toBe('The title must have at least 2 characters.');
+  });
+});
+
+describe('toLanguage', () => {
+  it.each([
+    ['en', 'en'],
+    ['en-US', 'en'],
+    ['en_GB', 'en'],
+    ['pl-PL', 'pl'],
+    ['de-DE', 'pl'],
+    [undefined, 'pl'],
+  ])('maps %j to %s', (input, expected) => {
+    expect(toLanguage(input)).toBe(expected);
+  });
+});
+
+describe('nested translations', () => {
+  it('fills in the allowed characters of a title', () => {
+    const message = i18n.getFixedT('en', 'validation')('entryTitle.pattern');
+    expect(message).not.toContain('allowedChars');
+    expect(message).toContain('letters, digits');
   });
 });

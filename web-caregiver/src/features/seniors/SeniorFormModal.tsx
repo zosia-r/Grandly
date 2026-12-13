@@ -1,8 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Mars, UserPlus, Venus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Collapse, OptionCardGroup, Switch, TimeInput, type IconOption } from '../../components/ui';
+import { Collapse, errorTextClass, OptionCardGroup, Switch, TimeInput, type IconOption } from '../../components/ui';
 import { FormModal, FormModalField } from '../../components/FormModal';
+import { hasErrors, useInvalidSubmit } from '../../hooks/useFormFeedback';
 import {
   sanitizePersonName,
   SENIOR_NAME_MAX_LENGTH,
@@ -47,6 +48,7 @@ export const SeniorFormModal = ({
   const [errors, setErrors] = useState<SeniorFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { invalidAttempts, reportInvalid } = useInvalidSubmit();
 
   const sexOptions: IconOption<SeniorSex>[] = SENIOR_SEXES.map((value) => ({
     value,
@@ -59,6 +61,8 @@ export const SeniorFormModal = ({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSubmitting || photo.isChecking) return;
+    // A new attempt: the server's answer to the previous one no longer applies
+    setSubmitError(null);
     const draft = {
       first_name: sanitizePersonName(firstName),
       last_name: sanitizePersonName(lastName),
@@ -67,11 +71,13 @@ export const SeniorFormModal = ({
     };
     const fieldErrors = validateSeniorForm(draft);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0 || !draft.sex) return;
+    if (hasErrors(fieldErrors) || !draft.sex) {
+      reportInvalid();
+      return;
+    }
     const data: SeniorFormData = { ...draft, sex: draft.sex };
 
     setIsSubmitting(true);
-    setSubmitError(null);
     try {
       await onSubmit(data, photo.change);
     } catch (err) {
@@ -91,6 +97,8 @@ export const SeniorFormModal = ({
       submittingLabel={copy.submitting}
       isSubmitting={isSubmitting}
       submitError={submitError}
+      hasFieldErrors={hasErrors(errors)}
+      invalidAttempts={invalidAttempts}
       onSubmit={handleSubmit}
       onClose={onClose}
     >
@@ -163,9 +171,10 @@ export const SeniorFormModal = ({
           options={sexOptions}
           size="sm"
           className="grid-cols-2"
+          invalid={Boolean(errors.sex)}
         />
         {errors.sex && (
-          <p id="senior-sex-error" className="mt-1.5 text-xs font-medium text-[#6B4D8C]">
+          <p id="senior-sex-error" className={`mt-1.5 ${errorTextClass}`}>
             {errors.sex}
           </p>
         )}

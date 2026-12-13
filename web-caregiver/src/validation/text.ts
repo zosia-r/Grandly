@@ -5,8 +5,6 @@ export const PERSON_NAME_MAX_LENGTH = 100;
 export const ENTRY_TITLE_MIN_LENGTH = 2;
 // Limits of ReminderCreate on the backend
 export const ENTRY_TITLE_MAX_LENGTH = 255;
-// Room for a 15-digit number with spaces, e.g. "+48 600 000 000"
-export const PHONE_INPUT_MAX_LENGTH = 20;
 
 // Control characters (except the newline, when allowed) and invisible format characters (zero-width, bidi)
 const CONTROL_CHARS = /[\p{Cc}\p{Cf}]/gu;

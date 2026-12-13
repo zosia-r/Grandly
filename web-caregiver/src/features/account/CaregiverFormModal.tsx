@@ -2,16 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Caregiver, CaregiverFormData } from '../../api/caregivers';
 import { FormModal, FormModalField } from '../../components/FormModal';
+import { hasErrors, useInvalidSubmit } from '../../hooks/useFormFeedback';
 import { SeniorAvatar } from '../seniors/SeniorAvatar';
 import { PhotoSaveError } from '../photos/photo-file';
 import { PhotoError, PhotoPicker } from '../photos/PhotoPicker';
 import { usePhotoDraft, type PhotoChange } from '../photos/photo-draft';
 import { usePhotoUrl } from '../photos/usePhotoUrl';
 import { sanitizePersonName } from '../seniors/seniors-data';
-import { PHONE_INPUT_MAX_LENGTH } from '../../validation/text';
+import { normalizePhoneNumber, PHONE_INPUT_MAX_LENGTH } from '../../validation/phone';
 import {
   CAREGIVER_NAME_MAX_LENGTH,
-  normalizePhoneNumber,
   validateCaregiverForm,
   type CaregiverFieldErrors,
 } from './account-data';
@@ -32,6 +32,7 @@ export const CaregiverFormModal = ({
   const [errors, setErrors] = useState<CaregiverFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { invalidAttempts, reportInvalid } = useInvalidSubmit();
   const photo = usePhotoDraft(usePhotoUrl('caregivers', caregiver.id, caregiver.photo_updated_at));
 
   const previewName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
@@ -39,6 +40,8 @@ export const CaregiverFormModal = ({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSubmitting || photo.isChecking) return;
+    // A new attempt: the server's answer to the previous one no longer applies
+    setSubmitError(null);
     const data: CaregiverFormData = {
       first_name: sanitizePersonName(firstName),
       last_name: sanitizePersonName(lastName),
@@ -46,10 +49,12 @@ export const CaregiverFormModal = ({
     };
     const fieldErrors = validateCaregiverForm(data);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    if (hasErrors(fieldErrors)) {
+      reportInvalid();
+      return;
+    }
 
     setIsSubmitting(true);
-    setSubmitError(null);
     try {
       await onSubmit(
         { ...data, phone_number: data.phone_number && normalizePhoneNumber(data.phone_number) },
@@ -72,6 +77,8 @@ export const CaregiverFormModal = ({
       submittingLabel={t('common:saving')}
       isSubmitting={isSubmitting}
       submitError={submitError}
+      hasFieldErrors={hasErrors(errors)}
+      invalidAttempts={invalidAttempts}
       onSubmit={handleSubmit}
       onClose={onClose}
     >

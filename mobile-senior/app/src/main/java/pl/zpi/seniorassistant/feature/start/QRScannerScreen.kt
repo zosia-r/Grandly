@@ -127,7 +127,7 @@ fun QRScannerScreen(
 }
 
 @Composable
-private fun PairedDialog(onContinue: () -> Unit) {
+internal fun PairedDialog(onContinue: () -> Unit) {
     AlertDialog(
         // Only the button closes it, so the senior sees the confirmation
         onDismissRequest = {},
@@ -174,7 +174,7 @@ private fun PairedDialog(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun SkipPairingInfoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun SkipPairingInfoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -292,7 +292,7 @@ private fun PairingStatus(pairingState: PairingState) {
 }
 
 @Composable
-private fun QRScannerContent(
+internal fun QRScannerContent(
     hasCameraPermission: Boolean,
     onRequestPermission: () -> Unit,
     pairingState: PairingState,

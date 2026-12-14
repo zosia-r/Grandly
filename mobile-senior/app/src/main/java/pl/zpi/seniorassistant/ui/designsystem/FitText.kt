@@ -35,3 +35,25 @@ fun FitText(
         autoSize = TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = fontSize)
     )
 }
+
+@Composable
+fun OneLineFitText(
+    text: String,
+    fontSize: TextUnit,
+    color: Color,
+    modifier: Modifier = Modifier,
+    fontWeight: FontWeight? = null,
+    minFontSize: TextUnit = 12.sp
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = TextStyle(
+            color = color,
+            fontWeight = fontWeight
+        ),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = fontSize, stepSize = 0.5.sp)
+    )
+}

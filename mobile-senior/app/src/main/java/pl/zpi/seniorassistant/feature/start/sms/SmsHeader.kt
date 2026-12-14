@@ -18,11 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.ScreenTitle
 
 @Composable
 fun SmsHeader(
@@ -50,13 +50,8 @@ fun SmsHeader(
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
+            ScreenTitle(
                 text = title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
         }

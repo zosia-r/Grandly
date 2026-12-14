@@ -56,6 +56,36 @@ fun RemindersScreen(
         wakeUpViewModel.refresh()
     }
 
+    RemindersContent(
+        reminders = reminders,
+        isLoading = isLoading,
+        isRefreshing = isRefreshing,
+        wakeUpPending = wakeUpPending,
+        wakeUpSending = wakeUpSending,
+        onRefresh = remindersViewModel::pullToRefresh,
+        onWakeUpClick = wakeUpViewModel::checkIn,
+        onAddNewClick = onAddNewClick,
+        onReminderClick = onReminderClick,
+        topContent = topContent,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RemindersContent(
+    reminders: List<ReminderItem>,
+    isLoading: Boolean,
+    isRefreshing: Boolean,
+    wakeUpPending: Boolean,
+    wakeUpSending: Boolean,
+    onRefresh: () -> Unit,
+    onWakeUpClick: () -> Unit,
+    onAddNewClick: () -> Unit,
+    onReminderClick: (Long) -> Unit,
+    topContent: @Composable () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val showLoading = isLoading && reminders.isEmpty()
     val showEmpty = !isLoading && reminders.isEmpty() && !wakeUpPending
 
@@ -67,7 +97,7 @@ fun RemindersScreen(
     ) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
-            onRefresh = remindersViewModel::pullToRefresh,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -105,7 +135,7 @@ fun RemindersScreen(
                     item(key = "wake_up") {
                         WakeUpCard(
                             isSending = wakeUpSending,
-                            onClick = wakeUpViewModel::checkIn
+                            onClick = onWakeUpClick
                         )
                     }
                 }

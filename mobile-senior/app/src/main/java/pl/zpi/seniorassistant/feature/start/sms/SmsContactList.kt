@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
+import pl.zpi.seniorassistant.ui.designsystem.OneLineFitText
 import pl.zpi.seniorassistant.ui.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.ui.designsystem.SeniorFavoriteContactCard
 import pl.zpi.seniorassistant.ui.designsystem.avatarColorFor
@@ -176,7 +178,7 @@ fun SmsContactList(
             onClick = onDialpadClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .heightIn(min = 72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
@@ -187,11 +189,12 @@ fun SmsContactList(
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
+            OneLineFitText(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }

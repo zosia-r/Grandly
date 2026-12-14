@@ -27,6 +27,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.OneLineFitText
+import pl.zpi.seniorassistant.ui.designsystem.ScreenTitle
 import pl.zpi.seniorassistant.ui.designsystem.LoadingIndicator
 import pl.zpi.seniorassistant.ui.designsystem.SeniorContactCard
 import pl.zpi.seniorassistant.ui.designsystem.SeniorFavoriteContactCard
@@ -96,12 +98,8 @@ fun CallScreen(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
 
-                Text(
+                ScreenTitle(
                     text = stringResource(R.string.title_who_to_call),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 24.sp,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -229,17 +227,18 @@ fun CallScreen(
             onClick = onDialpadClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
+                .heightIn(min = 72.dp),
             shape = RoundedCornerShape(24.dp),
             colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Icon(Icons.Default.Dialpad, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
+            OneLineFitText(
                 text = stringResource(R.string.btn_enter_number),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }

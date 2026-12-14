@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.ScreenTitle
 import pl.zpi.seniorassistant.ui.navigation.SmsNotificationRouter
 import pl.zpi.seniorassistant.core.utils.makeDirectCall
 import pl.zpi.seniorassistant.ui.theme.seniorColors
@@ -120,11 +121,8 @@ fun DialpadScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(
+                ScreenTitle(
                     text = stringResource(R.string.btn_enter_number),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
             }

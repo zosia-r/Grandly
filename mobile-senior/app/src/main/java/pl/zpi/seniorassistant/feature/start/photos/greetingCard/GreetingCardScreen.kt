@@ -226,7 +226,7 @@ fun GreetingCardContent(
 }
 
 @Composable
-private fun CategoryList(onCategorySelected: (GreetingCategory) -> Unit) {
+internal fun CategoryList(onCategorySelected: (GreetingCategory) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -299,7 +299,7 @@ private fun CategoryCard(
                 fontWeight = FontWeight.Bold,
                 color = BrandDark,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }

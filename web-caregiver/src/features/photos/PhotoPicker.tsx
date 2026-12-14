@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from 'react';
 import { Camera, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { errorTextClass } from '../../components/ui';
 import { PHOTO_TYPES } from './photo-file';
 import type { PhotoDraft } from './photo-draft';
 
@@ -50,7 +51,7 @@ export const PhotoPicker = ({ draft, disabled = false }: { draft: PhotoDraft; di
 
 export const PhotoError = ({ draft }: { draft: PhotoDraft }) =>
   draft.error ? (
-    <p role="alert" className="mt-2 text-xs font-medium text-[#6B4D8C]">
+    <p role="alert" className={`mt-2 ${errorTextClass}`}>
       {draft.error}
     </p>
   ) : null;

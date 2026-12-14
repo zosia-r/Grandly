@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Modal, SecondaryButton, DangerButton, TextInput } from './ui';
+import { SubmitErrorNotice } from './form-feedback';
 
 export const DeleteConfirmDialog = ({
   title,
@@ -107,11 +108,7 @@ export const DeleteConfirmDialog = ({
           </label>
         )}
 
-        {submitError && (
-          <p role="alert" className="rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-            {submitError}
-          </p>
-        )}
+        <SubmitErrorNotice message={submitError} />
 
         <div className="flex justify-end gap-3 pt-5 border-t border-gray-100">
           <SecondaryButton variant="gray" onClick={onClose}>{t('cancel')}</SecondaryButton>

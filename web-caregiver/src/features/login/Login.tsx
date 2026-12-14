@@ -156,7 +156,9 @@ export const Login: React.FC = () => {
       </aside>
 
       {/* Login form */}
-      <main className="relative flex flex-1 items-center justify-center p-6 sm:p-10">
+      {/* Anchored at the top, not centered: a card that grows (registration, error messages) only
+          extends downwards instead of jumping up */}
+      <main className="relative flex flex-1 items-start justify-center p-6 sm:p-10 sm:pt-[8vh] lg:pt-[12vh]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#EEEAF5_0%,transparent_60%)] lg:hidden" />
 
         <div className="relative w-full max-w-md">

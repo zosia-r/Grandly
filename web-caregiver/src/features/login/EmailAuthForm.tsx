@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import type { FormEvent, InputHTMLAttributes } from "react";
 import { Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { FormModalField } from "../../components/FormModal";
 import { modalInputClass } from "../../components/form-input";
+import { FixErrorsNotice } from "../../components/form-feedback";
+import { hasErrors, shakeClass, useFocusOnInvalid, useInvalidSubmit } from "../../hooks/useFormFeedback";
+import { errorTextClass } from "../../components/ui";
 import { loginWithEmail, registerWithEmail, resetPassword } from "../../firebase";
 import { sanitizeText, validatePersonName, PERSON_NAME_MAX_LENGTH } from "../../validation/text";
 import {
@@ -57,7 +60,7 @@ const PasswordField = ({
         </button>
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-xs font-medium text-[#6B4D8C]">
+        <p id={`${id}-error`} className={`mt-1.5 ${errorTextClass}`}>
           {error}
         </p>
       ) : (
@@ -92,14 +95,9 @@ export const EmailAuthForm: React.FC<{
   const [errors, setErrors] = useState<FieldErrors>({});
   // The address a reset link was sent to
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  // Bumped by a submit that failed validation, to move focus to the first invalid field
-  const [invalidSubmits, setInvalidSubmits] = useState(0);
-
-  useEffect(() => {
-    if (invalidSubmits === 0) return;
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [invalidSubmits]);
+  // A submit that failed validation shakes the button and moves focus to the first invalid field
+  const { invalidAttempts, reportInvalid } = useInvalidSubmit();
+  const { formRef } = useFocusOnInvalid(invalidAttempts);
 
   const changeMode = (next: EmailAuthMode) => {
     if (busy) return;
@@ -126,16 +124,17 @@ export const EmailAuthForm: React.FC<{
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    // A new attempt: the banner with the previous attempt's error goes away
+    onError(null);
 
     const fieldErrors = validate();
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) {
-      setInvalidSubmits((n) => n + 1);
+    if (hasErrors(fieldErrors)) {
+      reportInvalid();
       return;
     }
 
     onSubmittingChange(true);
-    onError(null);
     try {
       if (mode === "signIn") {
         await loginWithEmail(email, password);
@@ -267,10 +266,17 @@ export const EmailAuthForm: React.FC<{
         )}
       </div>
 
+      {hasErrors(errors) && (
+        <div className="mt-6">
+          <FixErrorsNotice show />
+        </div>
+      )}
+
       <button
+        key={invalidAttempts}
         type="submit"
         disabled={busy}
-        className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B4D8C] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(107,77,140,0.25)] transition-colors hover:bg-[#5A3F75] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 disabled:cursor-not-allowed disabled:opacity-60"
+        className={`mt-6 ${invalidAttempts > 0 ? shakeClass : ""} flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#6B4D8C] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(107,77,140,0.25)] transition-colors hover:bg-[#5A3F75] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8873AD]/30 disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {submitting && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
         {submitLabel}

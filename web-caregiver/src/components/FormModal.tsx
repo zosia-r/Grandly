@@ -1,13 +1,9 @@
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorTextClass, Modal, PrimaryButton } from './ui';
-
-const inputClass = (hasError: boolean) =>
-  `h-11 w-full rounded-xl border bg-[#FAF9FC] px-3.5 text-[15px] text-[#2A1045] placeholder:text-slate-400 outline-none transition-[border-color,background-color,box-shadow] duration-150 focus:bg-white focus:ring-4 ${
-    hasError
-      ? 'border-rose-500 bg-rose-50/60 ring-2 ring-rose-500/20 focus:border-rose-500 focus:ring-rose-500/20'
-      : 'border-[#E3DEF0] hover:border-[#D2C8E6] focus:border-[#8873AD] focus:ring-[#8873AD]/15'
-  }`;
+import { modalInputClass } from './form-input';
+import { FixErrorsNotice, SubmitErrorNotice } from './form-feedback';
+import { shakeClass, useFocusOnInvalid } from '../hooks/useFormFeedback';
 
 // Shared look of the small dialogs: title, footer with a divider and the text-style secondary button
 export const modalTitleClass = 'text-center text-[22px] font-bold tracking-tight text-[#2A1045]';
@@ -43,7 +39,7 @@ export const FormModalField = ({
       id={id}
       aria-invalid={Boolean(error)}
       aria-describedby={error ? `${id}-error` : undefined}
-      className={inputClass(Boolean(error))}
+      className={modalInputClass(Boolean(error))}
     />
     {error && (
       <p id={`${id}-error`} className={`mt-1.5 ${errorTextClass}`}>
@@ -64,6 +60,8 @@ export const FormModal = ({
   onClose,
   children,
   cancelLabel,
+  hasFieldErrors = false,
+  invalidAttempts = 0,
 }: {
   title: string;
   cancelLabel?: string;
@@ -75,11 +73,16 @@ export const FormModal = ({
   onSubmit: (event: FormEvent) => void;
   onClose: () => void;
   children: ReactNode;
+  // Any field is invalid now: the notice above the button
+  hasFieldErrors?: boolean;
+  // Rejected submits so far: each one shakes the button and focuses the first invalid field
+  invalidAttempts?: number;
 }) => {
   const { t } = useTranslation();
+  const { formRef } = useFocusOnInvalid(invalidAttempts);
   return (
     <Modal onClose={onClose} closeOnBackdrop={false} labelledBy={titleId} maxWidth="max-w-[440px]" contentClassName="">
-      <form onSubmit={onSubmit} noValidate>
+      <form ref={formRef} onSubmit={onSubmit} noValidate>
         <div className="px-7 pt-7 sm:px-8 sm:pt-8">
           <h2 id={titleId} className={modalTitleClass}>
             {title}
@@ -87,16 +90,22 @@ export const FormModal = ({
 
           {children}
 
-          {submitError && (
-            <p role="alert" className="mt-5 rounded-xl bg-[#F2F0F8] px-3.5 py-2.5 text-[13px] text-[#6B4D8C]">
-              {submitError}
-            </p>
+          {(hasFieldErrors || submitError) && (
+            <div className="mt-5 flex flex-col gap-2">
+              <FixErrorsNotice show={hasFieldErrors} />
+              <SubmitErrorNotice message={submitError} />
+            </div>
           )}
         </div>
 
         <ModalFooter>
           <ModalTextButton onClick={onClose}>{cancelLabel ?? t('cancel')}</ModalTextButton>
-          <PrimaryButton type="submit" disabled={isSubmitting} className="h-11 px-6">
+          <PrimaryButton
+            key={invalidAttempts}
+            type="submit"
+            disabled={isSubmitting}
+            className={`h-11 px-6 ${invalidAttempts > 0 ? shakeClass : ''}`}
+          >
             {isSubmitting ? submittingLabel : submitLabel}
           </PrimaryButton>
         </ModalFooter>

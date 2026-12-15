@@ -246,7 +246,7 @@ private fun defaultSmsIntent(context: Context): Intent? =
     }
 
 @Composable
-private fun SelectableContactRow(
+internal fun SelectableContactRow(
     contact: SeniorContact,
     isSelected: Boolean,
     enabled: Boolean,
@@ -305,7 +305,7 @@ private fun SelectableContactRow(
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )

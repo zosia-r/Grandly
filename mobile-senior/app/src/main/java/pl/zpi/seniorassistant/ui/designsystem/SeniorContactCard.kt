@@ -398,7 +398,7 @@ fun SeniorContactCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = NavyText,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )

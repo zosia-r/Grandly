@@ -136,7 +136,7 @@ fun VoiceEntryScreen(
 }
 
 @Composable
-private fun ConsentContent(
+internal fun ConsentContent(
     state: VoiceGateUiState,
     onCheckedChange: (Boolean) -> Unit,
     onAccept: () -> Unit,
@@ -370,7 +370,7 @@ private fun ConsentStep(
 }
 
 @Composable
-private fun HubContent(
+internal fun HubContent(
     state: VoiceGateUiState,
     onStart: () -> Unit,
     onWithdraw: () -> Unit,

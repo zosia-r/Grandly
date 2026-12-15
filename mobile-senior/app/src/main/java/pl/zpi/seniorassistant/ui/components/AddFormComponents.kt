@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -67,6 +68,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.zpi.seniorassistant.R
 import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.ScreenTitle
+import pl.zpi.seniorassistant.ui.designsystem.WordSafeText
 import pl.zpi.seniorassistant.ui.components.ReminderCategory
 import pl.zpi.seniorassistant.ui.theme.seniorColors
 import java.time.LocalDate
@@ -234,14 +237,9 @@ private fun FormHeader(
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
+            ScreenTitle(
                 text = title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -403,7 +401,7 @@ fun FormPickerButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .heightIn(min = 64.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.elevatedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -414,11 +412,13 @@ fun FormPickerButton(
             modifier = Modifier.size(28.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Text(
+        WordSafeText(
             text = text,
-            fontSize = textSize,
+            maxFontSize = textSize,
             fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }

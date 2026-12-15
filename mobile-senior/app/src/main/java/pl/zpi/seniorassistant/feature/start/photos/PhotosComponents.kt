@@ -22,11 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +31,7 @@ import pl.zpi.seniorassistant.R
 import androidx.compose.ui.platform.LocalConfiguration
 import pl.zpi.seniorassistant.ui.designsystem.FitText
 import pl.zpi.seniorassistant.ui.designsystem.LimitedFontScale
+import pl.zpi.seniorassistant.ui.designsystem.ScreenTitle
 import pl.zpi.seniorassistant.data.model.Photo
 import java.time.Instant
 import java.time.ZoneId
@@ -54,17 +52,9 @@ internal fun PhotosTopBar(
             PhotosBackButton(text = backText, onClick = onBackClick)
             if (title != null) {
                 Spacer(modifier = Modifier.width(16.dp))
-                Text(
+                ScreenTitle(
                     text = title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 24.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() }
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
